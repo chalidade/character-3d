@@ -2,9 +2,10 @@
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates
-from tailor import ease, join, smin, tube, unit, waves
-from wear import (X, Y, Z, arm_line, armhole, blouse, block, bump, button, cloth_height, curve, hijab, outfit, shirt_field, sleeve_end, stamp)
-from wear_more import bands, held, lap, on_arm, tall_room
+from tailor import Piece, ease, join, smin, tube, unit, waves
+from wear import (X, Y, Z, arm_line, armhole, ball_cap, belt, blouse, block, box, bump, button, canvas_shoes, cloth_height, combed_back, curve, flap_pocket, helmet, hijab, kemeja, lanyard, locks, neck_chain, outfit, peci, rider_jacket, sash, shirt_collar,
+                  shirt_field, shoes, skirted, sleeve_end, stamp, trousers, undershirt, wristwatch)
+from wear_more import bands, cargo_paint, held, lap, on_arm, tall_room
 
 
 # --- cloth ------------------------------------------------------------------------
@@ -209,3 +210,106 @@ def bu_tini(b):
     bands(b, (.20, .28, .43), [lambda u, x, y: np.minimum(.17 - np.abs(u - .60 + .05 * x), .60 - y)], (.17, .24, .38), .10, .10)
     notes = [block([.02 + .035 * i, .30 + .03 * np.sin(i * 2.1), .03 * np.cos(i * 1.7)], (.014, .72, .34), 14, 16, 6) for i in range(5)]
     held(b, "Money", "Left", [(*join(*notes[::2]), (.62, .72, .66), .85), (*join(*notes[1::2]), (.72, .78, .74), .85)])
+
+
+# --- men of the alley -------------------------------------------------------------------
+def sarong(b, r, S, cloth, top, low, side=.0, roll=.15, room=.42):
+    """A wrapped cloth from `top` to `low`, worn over the shirt in field S and rolled at the top. cloth(u, y): its colours;
+    side: where the rolled knot sits. Returns the field."""
+    mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2
+    F = b.trunk(r.x, curve([(low - 1, room), (b.knee, room - .04), (b.hip - .3, .20), (top, .10)]), square=2.25, loose=lambda y: ease(-y, -b.hip, -b.knee))
+    y = r.x[..., 1]; F = F - .05 * waves(r.x, (.9, .12, .9), 441) * ease(b.hip - y, 0, 2)
+    S = S + 9 * ease(np.abs(r.x[..., 0]), 2.2, 2.7)          # not the sleeves
+    F = smin(F, S - .05 + 3 * ease(b.hip + .3 - y, 0, .5), .12)
+    paint = lambda P: cloth(1.9 * np.arctan2(P[..., 0], P[..., 2] - mid), P[..., 1])
+
+    def wrap(P, N):
+        x, y = P[..., 0], P[..., 1]; front = P[..., 2] > mid
+        at = -.95 + .10 * (top - y); fold = bump(x - at, .028) * front                       # where the outer end lies
+        h = .9 * cloth_height(P, N, b, 442) - .026 * fold + .012 * bump(x - at + .10, .06) * front - .010 * bump(y - low - .12, .013)
+        for k in range(4):                                   # pleats running down from the knot
+            h = h + .020 * bump(x - side - (k - 1.5) * (.16 + .13 * (top - y)), .05 + .02 * (top - y)) * front * ease(y, top - 2.6, top - .3)
+        return paint(P) * (1 - .45 * fold)[..., None], h
+    b.add("Robe", r, F, 7000, wrap, [lambda p: p[..., 1] - low - .05 * np.sin(p[..., 0] * 1.3), lambda p: top - p[..., 1]], weigh=lap(b), size=1536, hide=.3, calm=8,
+          allow=lambda p, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand")) < .1)
+    a = np.linspace(0, 2 * np.pi, 96, endpoint=False); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); c = np.array([0, top - .04, mid]); t = np.linspace(.3, 3.4, 320)
+    G = np.minimum(F, S)
+    q = r.at(G, (c + d[:, None] * t[None, :, None]).reshape(-1, 3)).reshape(96, -1); path = c + d * gaussian_filter(t[(q > .0).argmax(1)], 1.5, mode="wrap")[:, None]
+    path[:, 1] += .03 * np.sin(a * 3 + 1) - .05 * np.cos(a); fat = roll * (1 + .10 * np.sin(a * 7) + .45 * np.exp(-((path[:, 0] - side) / .45) ** 2) * (path[:, 2] > mid))
+    v, f = tube(path + d * .02, fat, 12, .62, d, closed=True); lump = path[np.argmin(np.abs(path[:, 0] - side) + 9 * (path[:, 2] < mid))]
+    knot = [block(lump + [-.10, .03, .09], (.30, .17, .12), 2.3, 22, 12), block(lump + [.20, -.05, .08], (.24, .15, .11), 2.3, 20, 10)]
+    v, f = join((v, f), *knot); w = b.body.weights(v, lambda p, w: sum(w[:, b.J[i + j]] for i in ("Left", "Right") for j in ("Arm", "ForeArm", "Hand", "Leg")) < .2)
+    w = w * .3 + b.bone(Hips=1) * .7
+    b.pieces.append(Piece("SarongRoll", v, f, w, lambda P, N: (paint(P * [1, .8, 1] + N * [0, .3, 0]) * .96, .010 * waves(P, (1.2, .5, 1.2), 443, sharp=.6)), size=512, thick=0, rough=.9))
+    return F, lump
+
+
+def plain_tee(b, r, S, colour, hem, crew=None, paint=None, tucked=False, tris=9000, size=1536, cut=.82):
+    """A round-necked T-shirt."""
+    c = np.array(colour); crew = crew or (lambda p: b.neck + .24 - .36 * ease(p[..., 2], -.3, .9) - p[..., 1]); low = lambda p: p[..., 1] - hem
+
+    def jersey(P, N):
+        h = cloth_height(P, N, b, 451) - .010 * bump(crew(P) - .15, .014) - .009 * arm_line(b, P, cut - .06, .03) - .008 * armhole(b, P, 1.72) - (0 if tucked else .008 * bump(low(P) - .12, .013))
+        a = c * (1 + .03 * waves(P, (.6, .6, .6), 452))[..., None]
+        return paint(P, N, a, h) if paint else (a, h)
+    return b.add("Tee", r, S, tris, jersey, [crew, low, sleeve_end(b, cut, .4)], weigh=None if tucked else skirted(b, .3), size=size, calm=8)
+
+
+@outfit
+def dodi(b):
+    """The student next door: faded navy tee, maroon checked sarong with his phone in the roll, blue flip-flops, a black watch."""
+    top, low = b.hip + .28, b.ground + 1.25
+    r = tall_room(b, low - .6, 6.2, .085)
+    S = shirt_field(b, r, .08, [(0, .07), (.4, .09), (.8, .13), (1.2, .15)], [(top - 1, .13), (b.hip, .13), (b.waist, .13), (b.shoulder - .5, .10)], folds=.055, loose=.7)
+    S = S + .16 * ease(top + .5 - r.x[..., 1], 0, .5)          # it blouses over the roll
+
+    def worn(P, N, a, h):
+        k = np.clip(waves(P, (.55, .45, .55), 453) - .25, 0, 1) * (N[..., 2] > 0) * ease(P[..., 1], b.shoulder - 2.4, b.shoulder - 1.0) * .30
+        return a * (1 - k[..., None]) + np.array([.42, .45, .50]) * k[..., None], h
+    tee = plain_tee(b, r, S, (.175, .235, .345), top - .35, paint=worn, tucked=True)
+    maroon = lambda u, y: checks(u, y, (.47, .27, .29), [(.25, .17, (.20, .12, .135), .62), (.75, .06, (.66, .47, .47), .55), (.60, .012, (.80, .68, .66), .7), (.90, .012, (.80, .68, .66), .7)], .72)
+    F, knot = sarong(b, r, S, maroon, top, low, side=.55)
+    v, f = block([0, 0, 0], (.235, .50, .045), 6, 24, 12); c, s = np.cos(-.22), np.sin(-.22)
+    lens = [block([-.13, .36 - .14 * i, .045], (.05, .05, .02), 2.4, 10, 5) for i in range(2)]; turn = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]); at = knot + [.12, .30, .0]
+    pos, _, w = b.drop(np.array([[at[0] + .05, at[1] + .15, 4.0]]), Z[None], [tee], 4); at[2] = max(at[2] + .10, pos[0][2] + .16)
+    b.solid("PocketPhone", v @ turn + at, f, w[0], (.09, .10, .12), .25); b.solid("PhoneLens", *[(q[0] @ turn + at, q[1]) for q in [join(*lens)]][0], w[0], (.02, .02, .03), .1)
+    wristwatch(b, "Left", (.05, .05, .055))
+    bands(b, (.20, .33, .56), [lambda u, x, y: np.minimum(.10 - np.abs(np.abs(x - .02) - 1.35 * (.80 - u) * (u < .80)), np.minimum(u - .36, .84 - u))], (.62, .66, .70), .10, .09)
+    b.pieces[-1].rough = .5; phone(b)
+
+
+def phone(b, colour=(.06, .065, .075)):
+    """A phone in the right hand, for the clip Phone."""
+    q = lambda p: (np.stack([p[0][:, 0], p[0][:, 2], p[0][:, 1]], 1), p[1][:, ::-1])
+    lens = [block([.17, .28 - .22 * (i % 2), .66 - .20 * (i // 2)], (.03, .09, .09), 2.4, 12, 6) for i in range(3)]
+    held(b, "Phone", "Right", [(*q(block([.10, .10, .10], (.05, .46, .80), 6, 24, 10)), colour, .3), (*q(join(*lens)), (.02, .02, .03), .15)])
+
+
+def notes(b):
+    """A few banknotes in the left hand, for the clip Count."""
+    n = [block([.02 + .035 * i, .30 + .03 * np.sin(i * 2.1), .03 * np.cos(i * 1.7)], (.014, .72, .34), 14, 16, 6) for i in range(5)]
+    held(b, "Money", "Left", [(*join(*n[::2]), (.62, .72, .66), .85), (*join(*n[1::2]), (.72, .78, .74), .85)])
+
+
+@outfit
+def kakek_darmo(b):
+    """The old neighbour: black cap, cream batik shirt with long sleeves, brown checked sarong, slippers and a wooden walking stick."""
+    top, low = b.waist - .02, b.ground + 1.15
+    r = tall_room(b, low - .6, 6.2, .085)
+    tile = flower_cloth((.80, .73, .60), [(.70, .60, .44), (.72, .62, .47), (.69, .58, .43)], [(.71, .61, .46), (.73, .64, .49)], 1.5, count=24, reach=.075, seed=13)
+
+    def dye(P, N, a, h):
+        shell = np.abs(a - np.array([.52, .44, .33])).sum(-1) < 1e-6
+        u, v = along(b, P); return np.where(shell[..., None], a, tile(u, v)), h
+    shirt, S = kemeja(b, r, [.80, .73, .60], top - .45, tuck=top, sleeve=1.97, extra=dye, buttons=(.52, .44, .33), pockets=((.86, -1.12),), pocket=lambda P, N, h, at: flap_pocket(P, N, h, at, (.42, .46), flap=False), neck_v=.10, collar_=False,
+                      rooms=[(top - .5, .10), (top, .12), (top + .45, .24), (b.waist + .9, .22), (b.shoulder - .5, .12)])
+    shirt_collar(b, r, S, [.8, .73, .6], .10, paint=lambda P, N: tile(P[..., 0] + .4, P[..., 1] - P[..., 2] * .5))
+    brown = lambda u, y: checks(u, y, (.30, .20, .145), [(.22, .13, (.17, .115, .09), .7), (.62, .012, (.62, .45, .27), .75), (.72, .012, (.62, .45, .27), .75), (.67, .035, (.42, .29, .19), .6), (.97, .010, (.56, .41, .26), .6)], .80)
+    sarong(b, r, S, brown, top + .06, low, side=.30, roll=.17)
+    peci(b, (.055, .055, .06))
+    bands(b, (.23, .165, .12), [lambda u, x, y: .20 - np.abs(u - .62 + .05 * x), lambda u, x, y: .07 - np.abs(u - .40)], (.17, .12, .09), .09, .10)
+    wood = (.40, .24, .13); L = 7.25                          # a stick with a curved handle; its shaft runs down between the fingers
+    t = np.linspace(0, 1, 40); shaft = np.stack([.012 * np.sin(t * 21), .10 + (L - .10) * t, .30 + .02 * np.sin(t * 15)], 1); q = np.linspace(0, 1, 26)
+    head = np.stack([0 * q, .10 - .20 * np.sin(np.clip(q * 1.35, 0, 1) * np.pi / 2) + .16 * ease(q, .72, 1), .30 - 1.02 * q], 1)
+    held(b, "Cane", "Left", [(*tube(shaft, .088 + .010 * np.sin(t * 40) * (t < .9), 10, 1, np.tile(X, (40, 1))), wood, .45), (*tube(head, np.interp(q, [0, .3, .8, 1], [.10, .115, .11, .07]), 10, 1, np.tile(X, (26, 1))), wood, .42),
+                             (*tube(np.array([[0, .42, .30], [0, .60, .30]]), .112, 14, 1, np.tile(X, (2, 1))), (.70, .54, .26), .3), (*tube(np.array([[0, L - .05, .30], [0, L + .28, .30]]), .125, 12, 1, np.tile(X, (2, 1))), (.07, .07, .07), .85)])

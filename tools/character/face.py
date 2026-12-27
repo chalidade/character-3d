@@ -148,6 +148,8 @@ class Face:
         t = np.maximum(x - a, 0) / (line - a)
         eased = np.where(x > a, a + (line - a) * np.tanh(t), x)
         w = smooth(z, *(-1.15, -.7) if BROAD in (True, False) else (BROAD[0] - .2, BROAD[0])) * smooth(y, *JAW_BASE) * (1 - smooth(y, ys[5], ys[2])) * (x < 1.1)
+        if JAW[-1, 1] < 92:                                 # a chin drawn to a point must not pinch the neck behind it
+            w *= 1 - smooth(self.mid[1] - y, .62, .95) * (1 - smooth(z, -.70, -.30))
         base[:, 0] += np.sign(base[:, 0]) * (eased - np.abs(base[:, 0])) * w
 
     def soften(self, base, faces):

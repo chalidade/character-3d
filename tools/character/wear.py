@@ -764,14 +764,14 @@ def rompi(b):
     shoes(b, (.19, .19, .19), (.33, .33, .33), top=.95, low=.55, mouth=.42)
 
 
-def rider_jacket(b, colour, marks, top=None, neck_open=None):
+def rider_jacket(b, colour, marks, top=None, neck_open=None, legs=None):
     """A zipped nylon jacket with ribbed hem and cuffs. marks(P, N, a, h, on, along, trunk, front) paints it."""
     colour = np.array(colour)
     hem = b.hip - .15
     r = b.room([-6.2, hem - .5, -2.4], [6.2, b.neck + 1.1, 3.2], .09)
     J = shirt_field(b, r, .20, [(0, .13), (.5, .15), (1, .20), (1.6, .23), (1.85, .16), (2.2, .12)],
                     [(hem - 1, .16), (hem, .18), (hem + .35, .36), (b.waist + .3, .36), (b.shoulder - .4, .20)], neck=.12, folds=.05, slouch=.08, loose=.9)
-    trousers(b, [.16, .165, .18], SLACKS, .30, b.waist - .3, folds=.03, under=(r, J, hem + .05))
+    legs(r, J, hem) if legs else trousers(b, [.16, .165, .18], SLACKS, .30, b.waist - .3, folds=.03, under=(r, J, hem + .05))
     top = top or (lambda p: b.neck + .58 - .50 * ease(p[..., 2], -.4, 1.0) - p[..., 1])
     low = lambda p: p[..., 1] - hem
     neck_open = neck_open or (lambda p: np.maximum(np.abs(p[..., 0]) - .20 * ease(p[..., 1], b.neck - .25, b.neck + .1), np.where(p[..., 2] > .2, b.neck - .25 - p[..., 1], 9)))
@@ -827,7 +827,7 @@ def ojol(b):
     shoes(b, (.22, .23, .25), (.42, .42, .42), top=.95, low=.50, mouth=.45)
 
 
-def helmet(b, colour, stamp=stamp, word="OJOL", visor=True, chin=None):
+def helmet(b, colour, stamp=stamp, word="OJOL", visor=True, chin=None, paint=None):
     """An open-face helmet: painted shell, black lining, clear visor."""
     r = head_room(b, .07, .30, low=.5, wide=1.0)
     x, y, z = np.moveaxis(r.x, -1, 0)
@@ -848,6 +848,8 @@ def helmet(b, colour, stamp=stamp, word="OJOL", visor=True, chin=None):
     def shell(P, N):
         a_ = np.array(colour) * np.ones(P.shape)
         h = -.012 * bump(np.minimum(rim(P), low(P)) - .10, .02)
+        if paint:
+            a_, h = paint(P, a_, h)
         edge = np.minimum(rim(P), low(P)) < .13
         a_ = np.where(edge[..., None], .04, a_)
         if mark:
@@ -1450,6 +1452,8 @@ def shirt_collar(b, r, S, colour, neck_v=.3, stand=.30, fall=.46, tip=.26, paint
     ax = np.array([0, 0, b.at["Neck"][2] + .10])
     if b.cut_shirt is not None or "school" in b.who:        # men's and children's collars lie close to the neck and low, so that the neck shows
         close, stand, fall, tip = max(close, .36), stand * .85, fall * .88, tip * .8
+    if b.cut_shirt is not None:                             # and end in points instead of lying round on the shoulders
+        fall, tip = fall * .78, tip * 1.55
     n = 53
     a = np.linspace(.36, 2 * np.pi - .36, n)
     d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
@@ -1538,7 +1542,7 @@ def block(at, half, square=4, n=20, m=10, taper=0.0):
 
 def undershirt(b, r, colour, low=1.2):
     """What shows of a T-shirt in the opening of a shirt."""
-    b.add("Under", r, (r.d if b.cut_shirt is None else np.minimum(r.d, r.skin)) - .035, 900, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * bump(b.neck + .02 - P[..., 1], .015)),
+    b.add("Under", r, (r.d - .035 if b.cut_shirt is None else np.minimum(r.d - .06, r.skin - .06)), 1600, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * bump(b.neck + .02 - P[..., 1], .015)),
           [lambda p: b.neck + .10 - .22 * ease(p[..., 2], 0, .9) - p[..., 1], lambda p: p[..., 1] - b.shoulder + low, lambda p: .75 - np.abs(p[..., 0]), lambda p: p[..., 2] - .1], size=256, hide=None if b.cut_shirt is None else .05, thick=.02, turn=.02)
 
 
@@ -1993,7 +1997,7 @@ def canvas_shoes(b, colour, sole=(.88, .87, .84)):
         u, y = t.u(P), P[..., 1] - t.low
         wave = np.abs(y - .30 - .10 * np.sin((u - .15) * 9)) < .028
         c = np.where((wave & (u > .15) & (u < .62) & (np.abs(N[..., 0]) > .3))[..., None], .88, c)
-        lace = (np.abs(((u - .40) / .055) % 1 - .5) < .22) & (u > .38) & (u < .66) & (N[..., 1] > .45)
+        lace = (np.abs(((u - .40) / .042) % 1 - .5) < .20) & (u > .38) & (u < .66) & (np.abs(P[..., 0] - t.shape.centroid.x) < .22) & (N[..., 1] > .45)
         return np.where(lace[..., None], .86, c), h + .02 * lace - .012 * bump(u - .72, .012)
     shoes(b, colour, sole, top=.78, low=.46, mouth=.44, paint=side, thick=.20)
 

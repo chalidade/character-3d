@@ -17,6 +17,7 @@ import trim
 import wear
 import wear_more  # noqa: F401  registers more outfits
 import wear_tokoh  # noqa: F401  and the story's own people
+import wear_warga  # noqa: F401  the working men among them
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()

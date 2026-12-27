@@ -1,0 +1,126 @@
+{
+ "name": "dodi",
+ "about": "Dodi, anak kos sebelah, dari model sheet: kaus biru tua, sarung kotak marun, HP terselip di sarung, sandal jepit.",
+ "scale": 1.05,
+ "head": 1.13,
+ "face_width": [0.03, 0.02],
+ "targets": {
+  "macrodetails/asian-male-young": 1,
+  "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "expression/units/asian/eye-left-opened-up": 0.35,
+  "expression/units/asian/eye-right-opened-up": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
+  "expression/units/asian/mouth-corner-puller": 0.2
+ },
+ "slim": {
+  "trunk_depth": 0.12,
+  "belly_depth": 0.09,
+  "chest_width": 0.02,
+  "belly_width": 0.12
+ },
+ "arms": {
+  "girth": [1.1, 1.1, 1.32],
+  "length": [0.07, -0.055],
+  "hand": -0.06
+ },
+ "legs": {
+  "girth": [1.08, 1.13, 1.0]
+ },
+ "eyes": {
+  "iris": [1.75, 1.3, 0.98]
+ },
+ "portrait": {
+  "soft": 0.7,
+  "small_mouth": 0.75,
+  "corner": [2307.6, 276.1],
+  "zoom": 4.012,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [196, 484]],
+   [63, [303, 490]],
+   [6804, [546, 484]],
+   [6847, [439, 490]],
+   [3, [261, 452]],
+   [6787, [481, 452]],
+   [1069, [261, 496]],
+   [7761, [481, 496]],
+   [5055, [314, 600]],
+   [11672, [428, 600]],
+   [302, [371, 624]],
+   [407, [279, 670]],
+   [7167, [463, 670]],
+   [362, [371, 672]],
+   [468, [371, 684]],
+   [591, [371, 710]],
+   [5225, [371, 820]],
+   [5177, [164, 600]],
+   [11789, [578, 600]],
+   [5264, [154, 475]],
+   [11872, [588, 475]]
+  ],
+  "jaw": [
+   [600, 207],
+   [620, 201],
+   [640, 195],
+   [660, 187],
+   [680, 177],
+   [700, 167],
+   [720, 149],
+   [740, 131],
+   [760, 111],
+   [780, 88],
+   [800, 65],
+   [816, 42]
+  ],
+  "skin_area": [
+   [158, 440],
+   [170, 396],
+   [240, 372],
+   [300, 364],
+   [400, 304],
+   [460, 250],
+   [500, 304],
+   [540, 388],
+   [585, 440],
+   [568, 520],
+   [562, 600],
+   [542, 660],
+   [504, 720],
+   [450, 770],
+   [427, 790],
+   [371, 806],
+   [314, 790],
+   [291, 770],
+   [237, 720],
+   [199, 660],
+   [180, 600],
+   [173, 520]
+  ],
+  "ink": 0.6,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.45,
+  "lower_lash": 0.4,
+  "teeth_back": 0.09,
+  "lid": [436, 446],
+  "mouth": 684
+ },
+ "hair": {
+  "style": "style",
+  "line": 215,
+  "crop": 0.12
+ },
+ "wear": "dodi",
+ "clips": ["Phone"]
+}

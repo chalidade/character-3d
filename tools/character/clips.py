@@ -74,6 +74,25 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
                 if nm.startswith(side) and any(k in nm for k in ("Arm", "Hand")):
                     W[..., i, :, :] = Rot.from_euler("z", sg * stout[0] * (1 if nm == side + "Arm" else .55)).as_matrix() @ W[..., i, :, :]
 
+    def bent(W):                                               # an old man's back, the face kept up
+        for nm, a in (("Spine", .05), ("Spine1", .06), ("Spine2", .06), ("Neck", .0), ("Head", -.13)) if "Cane" in extra else ():
+            i = J[nm]; kids = [i]
+            for k in range(i + 1, len(names)):
+                if parent[k] in kids:
+                    kids.append(k)
+            for k in kids:
+                W[..., k, :, :] = Rot.from_euler("x", a).as_matrix() @ W[..., k, :, :]
+
+    def cane(W, r, at, tilt=0):
+        """Left hand on a walking stick: `at` is the wrist (one point or one a frame), tilt: how far the stick leans, tip backwards."""
+        left = [i for i, nm in enumerate(names) if nm.startswith("LeftHand") and nm != "LeftHand"]
+        for k, (w, o, p, a) in enumerate(zip(W, r, np.broadcast_to(at, (len(W), 3)), np.broadcast_to(tilt, len(W)))):
+            sk.reach(w, o, "Left", np.array(p), np.array([.55, -.1, -1.0]))
+            sk.aim_hand(w, "Left", np.array([.0, -np.cos(a), -np.sin(a)]), np.array([-1.0, 0, 0]), share=.6)
+            q = w[None].copy(); sk.fingers(q, .78); w[left] = q[0][left]
+
+    stick = np.array([.325, .815, .13]); on_stick = dict(prop="Cane") if "Cane" in extra else {}
+
     def cycle(name, take, lo, hi, curl, contact):
         W, r = face_forward(*sk.retarget(bvh(take)))
         d, a, n = best_loop(W, r, lo, hi)
@@ -83,17 +102,22 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
         r = ground(sk, W, r, contact)
         speed = (r[-1, 2] - r[0, 2]) / (n / FPS)
         r[:, 2] -= np.linspace(r[0, 2], r[-1, 2], n + 1); r[:, 0] -= r[:, 0].mean(); r[:, 2] -= r[:, 2].mean()
-        sk.fingers(W, curl); clear(W)
+        sk.fingers(W, curl); clear(W); bent(W)
         # start on the left heel strike so walk and run stay in phase when blended
         f = sk.feet(W, r)[:-1]
         k = int((f[:, 0, 2] - f[:, 2, 2]).argmax())
+        if "Cane" in extra and name == "Walk":                 # the stick goes with the right foot: planted from its heel strike on
+            p = ((np.arange(n + 1) - k) / n - .5) % 1; hold = p < .62; u = np.where(hold, p / .62, (p - .62) / .38)
+            go = np.where(hold, 1 - 2 * u, -np.cos(np.pi * u))    # 1: far in front, -1: behind
+            up = np.where(hold, 0, np.sin(np.pi * u))
+            cane(W, r, stick + np.stack([0 * go, .035 * up - .02 * go ** 2, .10 * go], 1), -.27 * go)
         q, r = close_loop(sk.local(W), r)
         q = np.concatenate([q[k:-1], q[:k + 1]]); r = np.concatenate([r[k:-1], r[:k + 1]])
         for j in range(q.shape[1]):
             for i in range(1, len(q)):
                 if q[i, j] @ q[i - 1, j] < 0:
                     q[i, j] *= -1
-        emit(name, q, r, speed=round(float(speed), 3), loop=True)
+        emit(name, q, r, speed=round(float(speed), 3), loop=True, **(on_stick if name == "Walk" else {}))
 
     # Idle: a relaxed standing frame, kept alive with breathing
     b = bvh("16_01")
@@ -102,13 +126,15 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     for side, sg in (("Left", 1), ("Right", -1)):              # feet a little apart, as drawn
         for bone in ("UpLeg", "Leg"):
             stand[J[side + bone]] = Rot.from_euler("z", sg * .045).as_matrix() @ stand[J[side + bone]]
-    sk.square_up(stand); clear(stand)
+    sk.square_up(stand); clear(stand); bent(stand)
     Wi = breathe(sk, stand, 150); sk.fingers(Wi, .22)
     ri = ground(sk, Wi, np.repeat(r[3:4], 151, 0)); ri[:, [0, 2]] = 0
-    qi = sk.local(Wi)
     f = sk.feet(Wi[:1], ri[:1])[0]
     ri[:, [0, 2]] -= f[:, [0, 2]].mean(0) - [0, .0]
-    emit("Idle", qi, ri, loop=True, **({"peaceful": True} if peaceful else {}))
+    if "Cane" in extra:
+        cane(Wi, ri, stick)
+    qi = sk.local(Wi)
+    emit("Idle", qi, ri, loop=True, **({"peaceful": True} if peaceful else {}), **on_stick)
     idle = (qi[0], ri[0])
 
     cycle("Walk", "07_01", 28, 42, .35, True)
@@ -128,6 +154,8 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     r = ground(sk, W, r)
     f0 = sk.feet(W[s0:s0 + 1], r[s0:s0 + 1])[0][:, [0, 2]].mean(0)
     r[:, [0, 2]] += (sk.feet(np.asarray(Wi[:1]), ri[:1])[0][:, [0, 2]].mean(0) - f0)
+    if "Cane" in extra:                                        # it stays beside him, a little nearer once he sits
+        u = np.clip((r[:, 2] - r[s0, 2]) / (r[s1, 2] - r[s0, 2]), 0, 1)[:, None]; near = np.array([.285, .800, .03]); cane(W, r, stick * (1 - u) + near * u)
     q = sk.local(W)
     # rest the hands on the thighs
     hold = W[s1].copy()
@@ -138,6 +166,8 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
         sk.reach(hold, r[s1], side, hip + (knee - hip) * .62 + [sg * .015, .128 + stout[1], 0], np.array([sg * .9, -.25, -.5]))
         sk.aim_hand(hold, side, leg * .95 + np.array([-sg * .30, -.12, 0]), np.array([-sg * .15, -1.0, 0]))
     W[s1] = hold; sk.fingers(W[s1:s1 + 1], .22)
+    if "Cane" in extra:
+        cane(W[s1:s1 + 1], r[s1:s1 + 1], near)
     Wh = breathe(sk, W[s1], 150, .8); rh = np.repeat(r[s1:s1 + 1], 151, 0)
     qh = sk.local(Wh)
     # what the chair must match: lowest point of the thighs and seat of the trousers
@@ -146,10 +176,10 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     hip = P[J["Hips"]]
     under = v[(np.abs(v[:, 2] - hip[2]) < .10)]
     qd, rd = ease_ends(q[s0:s1 + 1], r[s0:s1 + 1], idle, (qh[0], rh[0]), 14)
-    emit("SitDown", qd, rd)
-    emit("SitIdle", qh, rh, loop=True, seat=round(float(np.percentile(under[:, 1], 3)), 3), back=round(float(hip[2]), 3))
+    emit("SitDown", qd, rd, **on_stick)
+    emit("SitIdle", qh, rh, loop=True, seat=round(float(np.percentile(under[:, 1], 3)), 3), back=round(float(hip[2]), 3), **on_stick)
     qu, ru = ease_ends(q[s2:s3 + 1], r[s2:s3 + 1], (qh[0], rh[0]), idle, 9)
-    emit("StandUp", qu, ru)
+    emit("StandUp", qu, ru, **on_stick)
 
     def shot(name, take, a, z, curl=.3, contact=True, **kw):
         W, r = face_forward(*sk.retarget(bvh(take), a, z, slice(0, 10)))
@@ -181,7 +211,7 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     for i, nm in enumerate(names):
         if not nm.startswith("Right"):
             Ww[:, i] = Wi[:n, i]
-    emit("Wave", *ease_ends(sk.local(Ww), rw, idle, idle, 4))
+    emit("Wave", *ease_ends(sk.local(Ww), rw, idle, idle, 4), **on_stick)
     # Dance: the take only moves the arms, so the hips, knees and chest get the beat added here
     W, _ = face_forward(*sk.retarget(bvh("143_35"), 0, 158, slice(0, 10)))
     sk.fingers(W, .15)

@@ -375,7 +375,7 @@ export class Character extends THREE.EventDispatcher {
     const activity = this.activity;
     if (activity !== this.reported) {
       this.reported = activity;
-      const prop = this.info[activity]?.prop;
+      const prop = (this.info[activity] ?? this.info.Idle)?.prop; // turning on the spot has no clip of its own
       for (const o of this.props) o.visible = !!prop && o.name.startsWith(`Prop_${prop}`);
       this.dispatchEvent({ type: 'activity', activity });
     }
