@@ -62,5 +62,6 @@ export const KATALOG = [
   { id: 'toko-lama', nama: 'Toko lama', jenis: 'bangunan', file: 'toko-lama.glb' },
   { id: 'ruko-4-lantai', nama: 'Ruko 4 lantai', jenis: 'bangunan', file: 'ruko-4-lantai.glb' },
   { id: 'kos-kosan', nama: 'Kos-kosan', jenis: 'bangunan', file: 'kos-kosan.glb' },
+  { id: 'ruko-hook', nama: 'Ruko pojok 3 lantai', jenis: 'bangunan', file: 'ruko-hook.glb' },
 ];
 export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot' };
