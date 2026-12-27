@@ -135,7 +135,7 @@ class Skeleton:
                 continue
             W[:, i] = b.rot[a:z, b[MAP[n]]] @ C
             if n.endswith("Shoulder"):      # let the collarbones drop: natural, sloping shoulders
-                W[:, i] = W[:, i] @ Rot.from_euler("z", -.10 if n[0] == "L" else .10).as_matrix()
+                W[:, i] = W[:, i] @ Rot.from_euler("z", -.12 if n[0] == "L" else .12).as_matrix()
         ln = lambda p: np.linalg.norm(p)
         src = ln(b.off[b["LeftLeg"]]) + ln(b.off[b["LeftFoot"]])
         tgt = ln(self.h[J["LeftLeg"]] - self.h[J["LeftUpLeg"]]) + ln(self.h[J["LeftFoot"]] - self.h[J["LeftLeg"]])
@@ -176,10 +176,13 @@ class Skeleton:
                     ang += share * curl * (.85 if f == "Index" else 1)
                     W[:, i] = W[:, hand] @ (Rot.from_rotvec(k * ang) * gather).as_matrix()
 
-    def reach(self, W, root, side, target, pole):
-        """Two-bone IK: put the wrist at `target`, elbow towards `pole` (single pose, in place)."""
+    def reach(self, W, root, side, target, pole, limb=("Arm", "ForeArm", "Hand")):
+        """Two-bone IK: put the wrist at `target`, elbow towards `pole` (single pose, in place).
+
+        With limb=("UpLeg", "Leg", "Foot") it places the ankle instead and leaves the foot as it is.
+        """
         J = self.J
-        a, f, h = (J[side + n] for n in ("Arm", "ForeArm", "Hand"))
+        a, f, h = (J[side + n] for n in limb)
         P = self.fk(W[None], root[None])[0]
         l1, l2 = np.linalg.norm(self.h[f] - self.h[a]), np.linalg.norm(self.h[h] - self.h[f])
         d = target - P[a]; L = min(np.linalg.norm(d), (l1 + l2) * .995); d /= np.linalg.norm(d)
@@ -189,7 +192,7 @@ class Skeleton:
         W[a] = shortest(P[f] - P[a], elbow - P[a]) @ W[a]
         old = P[h] - P[f]
         R = shortest(old, P[a] + d * L - elbow)
-        kids = [i for i, n in enumerate(self.names) if n.startswith(side + "Hand")]
+        kids = [i for i, n in enumerate(self.names) if n.startswith(side + "Hand")] if limb[2] == "Hand" else []
         for i in [f] + kids:
             W[i] = R @ W[i]
 

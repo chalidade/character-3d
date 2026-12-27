@@ -90,7 +90,11 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
     # Idle: a relaxed standing frame, kept alive with breathing
     b = bvh("16_01")
     W, r = face_forward(*sk.retarget(b, 0, 12, slice(0, 12)))
-    Wi = breathe(sk, W[3], 150); sk.fingers(Wi, .33)
+    stand = W[3].copy()
+    for side, sg in (("Left", 1), ("Right", -1)):              # feet a little apart, as drawn
+        for bone in ("UpLeg", "Leg"):
+            stand[J[side + bone]] = Rot.from_euler("z", sg * .045).as_matrix() @ stand[J[side + bone]]
+    Wi = breathe(sk, stand, 150); sk.fingers(Wi, .33)
     ri = ground(sk, Wi, np.repeat(r[3:4], 151, 0)); ri[:, [0, 2]] = 0
     qi = sk.local(Wi)
     f = sk.feet(Wi[:1], ri[:1])[0]
@@ -160,4 +164,24 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
         if not nm.startswith("Right"):
             Ww[:, i] = keep[:, i]
     emit("Wave", *ease_ends(sk.local(Ww), rw, idle, idle, 13))
-    shot("Dance", "143_35", 0, 158, .15)
+    # Dance: the take only moves the arms, so the hips, knees and chest get the beat added here
+    W, _ = face_forward(*sk.retarget(bvh("143_35"), 0, 158, slice(0, 10)))
+    sk.fingers(W, .15)
+    r = np.repeat(ri[:1], len(W), 0)
+    ankles = {s: sk.fk(Wi[:1], ri[:1])[0][J[s + "Foot"]] for s in ("Left", "Right")}
+    legs = [i for i, nm in enumerate(names) if nm.endswith(("Leg", "Foot", "ToeBase", "Toe_End"))]
+    W[:, legs] = Wi[:1, legs]
+    upper = [i for i in range(1, len(names)) if i not in legs]
+    turn = lambda roll, yaw: (Rot.from_euler("y", yaw) * Rot.from_euler("z", roll)).as_matrix()
+    for k in range(len(W)):
+        on = min(k, len(W) - 1 - k, 12) / 12                    # ease in and out
+        p = k / FPS * 2 * np.pi / 1.2
+        s, bounce = np.sin(p) * on, (.5 + .5 * np.cos(2 * p)) * on
+        W[k, 0] = turn(-.13 * s, .12 * s) @ W[k, 0]
+        W[k, upper] = turn(.05 * s, -.06 * s) @ W[k, upper]
+        W[k, J["Spine"]] = turn(-.08 * s, .08 * s) @ W[k, J["Spine"]]
+        W[k, J["Head"]] = Rot.from_euler("xz", [.05 * bounce, .05 * s]).as_matrix() @ W[k, J["Head"]]
+        r[k] += [.05 * s, -.018 * on - .022 * bounce, 0]
+        for side, sg in (("Left", 1), ("Right", -1)):
+            sk.reach(W[k], r[k], side, ankles[side], np.array([sg * .10, 0, 1.0]), ("UpLeg", "Leg", "Foot"))
+    emit("Dance", *ease_ends(sk.local(W), r, idle, idle, 9))

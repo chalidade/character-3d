@@ -3,6 +3,7 @@ import argparse
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
+from scipy.spatial import cKDTree
 from anim import BVH, Skeleton, face_forward
 from face import Face, raster, smooth
 from hair import Strands, strand_texture
@@ -27,15 +28,30 @@ base, base_uv, base_faces = load_obj(f"{MH}/3dobjs/base.obj")
 for t, a in {"macrodetails/asian-male-young": 1,
              "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
              "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": .4,
-             # the sheet shows a square jaw and a broad chin
-             "head/head-square": .11, "chin/chin-width-incr": .24, "chin/chin-bones-incr": .1}.items():
+             # the sheet shows broad shoulders over a straight waist
+             "measure/measure-shoulder-dist-incr": .9, "torso/torso-vshape-incr": .6, "hip/hip-scale-horiz-incr": .55,
+             # open, alert eyes
+             "expression/units/asian/eye-left-opened-up": .35, "expression/units/asian/eye-right-opened-up": .35,
+             "armslegs/l-upperarm-shoulder-muscle-decr": .5, "armslegs/r-upperarm-shoulder-muscle-decr": .5}.items():
     apply_target(base, f"{MH}/targets/{t}.target", a)
 eye_verts = {s: sorted({i for grp, vi, _ in base_faces if grp == f"helper-{s}-eye" for i in vi}) for s in "lr"}
 eye_mid = {s: base[eye_verts[s]].mean(0) for s in "lr"}
 face = Face(args.sheet, base, eye_mid["l"], eye_mid["r"])
 if not args.no_face:
     face.warp(base)
+    face.jaw(base)
 
+HEAD = 1.15                 # the drawn head is this much larger than the base mesh's
+head_base = base.copy()     # everything on the head is fitted and painted at the original size, then grown
+chin = np.array([0, face.mid[1] - 1.05, 0])
+
+
+def grow(p):
+    w = smooth(p[:, 1], chin[1] - .35, chin[1] + .15) * (np.abs(p[:, 0]) < 1.4)
+    return p + (w * (HEAD - 1))[:, None] * (p - chin)
+
+
+base = grow(base)
 names, parent, heads, tails = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
 names = [n.split(":")[1] for n in names]
 weights = load_weights(f"{RIG}/weights.mixamo.json", ["mixamorig:" + n for n in names], len(base))
@@ -90,13 +106,20 @@ for side in ("Left", "Right"):
     tu = (sv - s) @ ux / np.linalg.norm(e - s)
     off = sv - s - np.outer((sv - s) @ ux, ux)
     slim = (smooth(tu, -.12, .15) * (1 - smooth(tu, .75, 1.0)) * (np.sign(sv[:, 0]) == np.sign(e[0])))[:, None]
-    sv -= off * .13 * slim
-    sf = [f for f in sf if not any(arm[i] and t[i] > CUT + .03 for i in f[0])]
+    sv -= off * .06 * slim
+    sf = [f for f in sf if not all(arm[i] and t[i] > CUT + .04 for i in f[0])]
+    past = arm & (t > CUT + .04)                        # the sleeve ends in one clean edge inside the cuff
+    sv[past] -= np.outer((t[past] - CUT - .04) * L, ax)
+    t = np.minimum(t, np.where(arm, CUT + .04, t))
     bt = (base - e) @ ax / L
     near = (np.sign(base[:, 0]) == np.sign(e[0])) & (np.linalg.norm(np.cross(base - e, ax), axis=1) < .9)
     kept_skin |= set(np.where(near & (bt > CUT - .04) & (bt < 1.3))[0])
     pts = sv[arm & (t > CUT - .3) & (t < CUT + .12)]
     prof = [(-.30, -.03), (-.29, .02), (-.15, .035), (.05, .03), (.15, .01), (.17, -.03), (.14, -.10), (-.1, -.16)]
+    under_cuff = np.where(arm & (t > CUT - .09))[0]     # and stays inside it all round
+    out = sv[under_cuff] - e; out -= np.outer(out @ ax, ax)
+    far = np.linalg.norm(out, axis=1)
+    sv[under_cuff] -= out * np.maximum(1 - .9 * np.median(far) / far, 0)[:, None]
     extra.append(ring(e + ax * L * CUT, ax, np.array([0, 1.0, 0]), pts, .5, prof, max_ratio=1.12))
 
 # smooth the shoulders as they look with the arms down, then carry that back to the rest pose
@@ -110,10 +133,9 @@ near = np.min([np.linalg.norm(posed - (W[0, J[n]] @ heads[J[n]] + offset[J[n]]),
 mask = (1 - smooth(near, 1.0, 2.0)) * smooth(np.abs(sv[:, 0]), .75, 1.15) * ~is_jeans
 edges = np.array([(a, b) for f in sf for a, b in zip(f[0], f[0][1:] + f[0][:1])]); edges = np.vstack([edges, edges[:, ::-1]])
 deg = np.maximum(np.bincount(edges[:, 0], minlength=len(sv)), 1)[:, None]
-for _ in range(8):
+for _ in range(14):
     avg = np.zeros_like(posed); np.add.at(avg, edges[:, 0], posed[edges[:, 1]])
     posed += (avg / deg - posed) * .6 * mask[:, None]
-posed[:, 0] -= np.sign(posed[:, 0] - posed[:, 0].mean()) * .10 * mask
 move = mask > 0
 sv[move] = np.linalg.solve(Mr[move], (posed - Mt)[move][..., None])[..., 0]
 
@@ -121,7 +143,13 @@ sv[move] = np.linalg.solve(Mr[move], (posed - Mt)[move][..., None])[..., 0]
 BELT = .86
 waist = np.array([0, BELT, sv[is_jeans & (np.abs(sv[:, 1] - BELT) < .25), 2].mean()])
 jp = sv[is_jeans]
-belt = ring(waist, np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), jp, .28,
+jp = jp[np.abs(jp[:, 1] - BELT) < .12]
+half, deep = np.abs(jp[:, 0]).max(), np.ptp(jp[:, 2]) / 2
+waist[2] = jp[:, 2].min() + deep
+t = np.linspace(0, 2 * np.pi, 240)
+oval = lambda c: np.sign(c) * np.abs(c) ** .8               # a slightly squared ellipse
+hoop = waist + np.stack([(half + .05) * oval(np.sin(t)), 0 * t, (deep + .05) * oval(np.cos(t))], 1)
+belt = ring(waist, np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), hoop, .14,
             [(-.17, -.03), (-.17, .03), (0, .04), (.17, .03), (.17, -.03)], 40)
 bd = belt[0][80:120] - waist
 torso = ~is_jeans & (np.abs(sv[:, 0]) < 2.1) & (sv[:, 1] < 2.3)
@@ -131,7 +159,7 @@ bt = np.arctan2(bd[:, 0], bd[:, 2]); o = np.argsort(bt)
 rb = np.interp(th, bt[o], np.hypot(bd[:, 0], bd[:, 2])[o], period=2 * np.pi)
 r0 = np.hypot(d[:, 0], d[:, 2])
 pull = 1 - smooth(sv[torso, 1], BELT + .05, BELT + 1.3)
-r1 = r0 + (np.minimum(rb - .03 + .16 * smooth(sv[torso, 1], BELT, BELT + .35), r0) - r0) * pull
+r1 = r0 + (np.minimum(rb - .07 + .20 * smooth(sv[torso, 1], BELT, BELT + .35), r0) - r0) * pull
 sv[torso, 0] = waist[0] + np.sin(th) * r1
 sv[torso, 2] = waist[2] + np.cos(th) * r1
 sf = [f for f in sf if is_jeans[f[0][0]] or not all(sv[i, 1] < BELT for i in f[0])]
@@ -158,7 +186,7 @@ UNITS = dict(
     browUp={"eyebrows-left-up": 1, "eyebrows-right-up": 1},
     browInnerUp={"eyebrows-left-inner-up": 1, "eyebrows-right-inner-up": 1},
     browDown={"eyebrows-left-down": 1, "eyebrows-right-down": 1},
-    smile={"mouth-corner-puller": 1},
+    smile={"mouth-corner-puller": .5, "mouth-retraction": .5, "mouth-upward-retraction": .25},
     frown={"mouth-depression": 1},
     mouthOpen={"mouth-open": .65},
     mouthWide={"mouth-retraction": 1},
@@ -175,20 +203,20 @@ for name, parts in UNITS.items():
 
 def morphs(pos_of, faces, only=None):
     """Position and normal deltas of a mesh for every expression shape."""
-    p0 = pos_of(base); n0 = smooth_normals(p0, faces)
+    p0 = grow(pos_of(head_base)); n0 = smooth_normals(p0, faces)
     out = {}
     for name, d in shapes.items():
-        p = pos_of(base + d)
+        p = grow(pos_of(head_base + d))
         if only is None or name in only:
             out[name] = ((p - p0) * SCALE, smooth_normals(p, faces) - n0)
     return out
 
 
-skin_verts = base[sorted({i for vi, _ in body for i in vi})]
+skin_verts = head_base[sorted({i for vi, _ in body for i in vi})]
 skin_verts = skin_verts[np.abs(skin_verts[:, 1] - face.mid[1]) < .4]
 roots = []
 for grp in sorted({f[0] for f in base_faces if "eyelashes" in f[0]}):     # lid edges as smooth curves
-    q = base[sorted({i for g0, vi, _ in base_faces if g0 == grp for i in vi})]
+    q = head_base[sorted({i for g0, vi, _ in base_faces if g0 == grp for i in vi})]
     gap = np.linalg.norm(q[:, None] - skin_verts[None], axis=-1).min(1)
     q = q[gap < .006 + np.percentile(gap, 25)]
     q = q[np.argsort(q[:, 0])]
@@ -197,7 +225,7 @@ for grp in sorted({f[0] for f in base_faces if "eyelashes" in f[0]}):     # lid 
 roots = np.concatenate(roots)
 skin = np.asarray(img(f"{AS}/skins/young_asian_male/young_lightskinned_male_diffuse3.png", 2048)).astype(np.float32) / 255
 if not args.no_face:
-    skin, tone = face.paint(skin, base, nrm, base_uv, body, roots)
+    skin, tone = face.paint(skin, head_base, nrm, base_uv, body, roots)
 
 g = GLB()
 g.skeleton(names, parent, world(heads))
@@ -208,7 +236,7 @@ g.mesh("Body", world(base), base_uv, body, weights,
 
 def add(name, proxy, mat, faces=None, pos=None, normals=None, expressive=False):
     faces = faces or [f[1:] for f in proxy.faces]
-    g.mesh(name, world(proxy.fit(base) if pos is None else pos), proxy.uv, faces, proxy.skin(weights), mat, normals,
+    g.mesh(name, world(grow(proxy.fit(head_base)) if pos is None else pos), proxy.uv, faces, proxy.skin(weights), mat, normals,
            morphs(proxy.fit, [f[0] for f in faces]) if expressive else None)
 
 
@@ -224,46 +252,49 @@ def opaque(ti):
 
 e = np.asarray(eye_img)[..., :3].astype(np.float32) / 255
 sat = smooth(e.max(-1) - e.min(-1), .12, .3)[..., None]          # iris is the saturated part
-eye_tex = (np.clip(e * [.9, .87, .84] * (1 - sat) + e.mean(-1, keepdims=True) * [.80, .58, .45] * sat, 0, 1) * 255).astype(np.uint8)
+eye_tex = (np.clip(e * [.9, .87, .84] * (1 - sat) + e.mean(-1, keepdims=True) * [1.25, 1.02, .84] * sat, 0, 1) * 255).astype(np.uint8)
 add("Eyes", eyes, g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.2),
     [f[1:] for f in eyes.faces if opaque(f[2])])
 
 teeth = Proxy(f"{AS}/teeth/teeth_base", "teeth_base")
 tongue = Proxy(f"{AS}/tongue/tongue01", "tongue01")
-tp = teeth.fit(base); tp = (tp - face.mid) * [.92, 1, 1] + face.mid - [0, 0, .05]      # keep them clear of the lips
+tp = teeth.fit(head_base); tp = grow((tp - face.mid) * [.80, 1, 1] + face.mid - [0, 0, .05])      # keep them clear of the lips
 add("Teeth", teeth, g.material("Teeth", g.texture(img(f"{AS}/teeth/teeth_base/teeth.png", 256)), rough=.35), pos=tp, expressive=True)
 add("Tongue", tongue, g.material("Tongue", g.texture(img(f"{AS}/tongue/tongue01/tongue01_diffuse.png", 128)), rough=.5), expressive=True)
 
 lashes = Proxy(f"{AS}/eyelashes/eyelashes01", "eyelashes01")
 la = np.asarray(img(f"{AS}/eyelashes/eyelashes01/eyelashes01.png", 512, "RGBA"))[..., 3]
 lash_tex = Image.fromarray(np.dstack([np.full((512, 512, 3), 18, np.uint8), la]))
+lash0 = lashes.fit(head_base)
+short = (roots[cKDTree(roots).query(lash0)[1]] - lash0) * .5       # short lashes, as drawn
+lash_fit, lashes.fit = lashes.fit, lambda b: lash_fit(b) + short
 add("Lashes", lashes, g.material("Lashes", g.texture(lash_tex, "PNG"), rough=.9, alpha="BLEND", double=True), expressive=True)
 
 # --- hair -------------------------------------------------------------------
-hv = hair.fit(base)
+hv = hair.fit(head_base)
 rel = (hv - face.mid) / face.k                       # portrait pixels, y up from the eyes
 front = smooth(hv[:, 2], face.mid[2] - 1.0, face.mid[2] - .4) * (1 - smooth(np.abs(rel[:, 0]), 120, 190))
 low, line, top = 150, 222, rel[:, 1].max()
 hv[:, 1] += front * np.where(rel[:, 1] < low, line - low, (line - low) * (top - rel[:, 1]) / (top - low)) * face.k
 hi = img(f"{AS}/hair/short02/short02_diffuse.png", 1024, "RGBA")
 hl = lum(hi)
-hc = np.clip((.145 + .22 * (hl - .25))[..., None] * [1.0, .96, .91], .03, 1)
+hc = np.clip((.18 + .3 * (hl - .25))[..., None] * [1.0, .96, .91], .03, 1)
 ha = np.asarray(hi)[..., 3].astype(np.float32) / 255
 ha *= smooth(gaussian_filter(ha, 5), .3, .5)          # drop stray specks along the hairline
 cap_tex = Image.fromarray((np.dstack([hc, ha]) * 255).astype(np.uint8))
 centre = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
 radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=True)
-add("HairCap", hair, g.material("HairCap", g.texture(cap_tex, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=hv,
+add("HairCap", hair, g.material("HairCap", g.texture(cap_tex, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
     normals=radial(hv))
 st = Strands(hv, centre)
 v, uv, f = st.style()
 hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
-g.mesh("Hair", world(v), uv, [(q, q) for q in f], hw,
+g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
        g.material("Hair", g.texture(strand_texture(), "PNG"), rough=.75, alpha="MASK", cutoff=.45, double=True), radial(v))
 
 # --- clothes ----------------------------------------------------------------
 c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
-suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, (.235, .235, .225), (.175, .185, .215), jm)
+suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, (.27, .27, .26), (.23, .235, .255), jm)
 sn = smooth_normals(sv, [f[0] for f in sf])
 P, N, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn)
 suit = stitch(suit, P, N, BELT)

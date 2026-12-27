@@ -13,13 +13,17 @@ LANDMARKS = [
     ((-.434, .008), (207, 480)), ((-.189, -.023), (311, 491)), ((.434, .008), (543, 480)), ((.189, -.023), (432, 491)),
     ((-.314, .053), (262, 455)), ((.314, .053), (482, 455)), ((-.314, -.034), (262, 499)), ((.314, -.034), (482, 499)),
     ((-.159, -.408), (303, 603)), ((.159, -.408), (438, 603)), ((0, -.453), (371, 628)),
-    ((-.208, -.710), (284, 708)), ((.208, -.710), (457, 708)), ((0, -.612), (371, 672)), ((0, -.710), (371, 705)),
+    ((-.208, -.710), (284, 696)), ((.208, -.710), (457, 696)), ((0, -.612), (371, 672)), ((0, -.710), (371, 693)),
     ((0, -.831), (371, 754)), ((0, -1.114), (371, 862)),
     ((-.665, -.408), (147, 600)), ((.665, -.408), (598, 600)), ((-.65, 0), (142, 476)), ((.65, 0), (603, 476)),
 ]
+# Half-width of the drawn jaw line at heights down the portrait (portrait pixels).
+JAW = np.array([(600, 232), (620, 226), (640, 220), (660, 215), (680, 210), (700, 204), (720, 194), (740, 182), (760, 167),
+                (780, 149), (800, 130), (820, 114), (840, 100), (855, 92)], float)
+INK = .55                                              # how much of the drawn line work is faded out
 # Area of the portrait that is clean skin and features: no hair, ears or jaw outline.
-FACE = [(205, 385), (262, 368), (292, 268), (400, 256), (500, 262), (540, 330), (562, 372), (588, 470), (586, 580), (565, 680),
-        (520, 762), (430, 836), (372, 846), (312, 836), (222, 755), (180, 680), (162, 580), (158, 470), (172, 400)]
+FACE = [(205, 385), (262, 368), (292, 268), (400, 256), (500, 262), (540, 330), (562, 372), (580, 470), (572, 580), (545, 680),
+        (500, 755), (425, 824), (372, 836), (317, 824), (242, 755), (198, 680), (172, 580), (164, 470), (172, 400)]
 
 
 def smooth(x, a, b):
@@ -68,13 +72,25 @@ class Face:
         p = base[near]
         base[near, :2] += f(p[:, :2]) * smooth(p[:, 2], self.mid[2] - 1.0, self.mid[2] - .4)[:, None]
 
+    def jaw(self, base):
+        """Ease everything outside the drawn cheek and jaw line back onto it; the front of the face stays."""
+        y, z = base[:, 1], base[:, 2] - self.mid[2]
+        ys = self.mid[1] - (JAW[:, 0] - EYES[0, 1]) * self.k
+        line = np.interp(-y, -ys, JAW[:, 1]) * self.k
+        x = np.abs(base[:, 0])
+        a = line * .62
+        t = np.maximum(x - a, 0) / (line - a)
+        eased = np.where(x > a, a + (line - a) * np.tanh(t), x)
+        w = smooth(z, -1.15, -.7) * smooth(y, 5.7, 5.9) * (1 - smooth(y, ys[5], ys[2])) * (x < 1.1)
+        base[:, 0] += np.sign(base[:, 0]) * (eased - x) * w
+
     def paint(self, skin, pos, nrm, uv, faces, lash_roots):
         """Bake the portrait into the skin texture. Returns image and the skin tint."""
         h, w = skin.shape[:2]
         P, N, C = raster(w, h, uv, faces, pos, nrm)
         q = self.to_img(P[..., :2])
         sm = lambda a: map_coordinates(a, [q[..., 1], q[..., 0]], order=1, mode="nearest")
-        a = sm(self.mask) * C * smooth(N[..., 2], .22, .5) * (P[..., 2] > self.mid[2] - .8)
+        a = sm(self.mask) * C * smooth(N[..., 2], .3, .62) * (P[..., 2] > self.mid[2] - .8)
         a *= visible(P, C, self.k)
         col = np.stack([sm(self.img[..., i]) for i in range(3)], -1)
         # pull the painted skin tone everywhere, so face, neck and arms agree
@@ -114,7 +130,7 @@ def remove_ink(img):
     keep = np.maximum(keep, 1 - smooth(np.hypot((x - 371) / 108, (y - 710) / 56), .85, 1.1))
     for cx in (342, 400):                                         # nostrils stay, softened
         keep = np.maximum(keep, .75 * (1 - smooth(np.hypot((x - cx) / 24, (y - 616) / 13), .7, 1.2)))
-    w = .88 * (1 - keep)[..., None]
+    w = INK * (1 - keep)[..., None]
     return img * (1 - w) + clean * w
 
 

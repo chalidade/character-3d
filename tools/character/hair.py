@@ -24,7 +24,7 @@ def strand_texture(size=(512, 512), columns=4, seed=5):
             half = (.05 * (1 - np.clip((v / end), 0, 1) ** 4)) * cw
             d = np.abs(x[None] - (c + pull) * cw)
             alpha = np.maximum(alpha, np.clip(half - d + .5, 0, 1) * (v < end))
-    lum = .120 + .026 * shade + .035 * np.exp(-((v - .35) / .16) ** 2)
+    lum = .165 + .048 * shade + .06 * np.exp(-((v - .35) / .16) ** 2)
     rgb = np.clip(lum[..., None] * np.array([1.0, .96, .91]), .03, 1)
     return Image.fromarray((np.dstack([rgb, alpha]) * 255).astype(np.uint8))
 

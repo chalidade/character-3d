@@ -12,7 +12,7 @@ const SPIN_RATE = 2.6; // rad/s when turning on the spot
 
 /** Weights of the face shapes in the model for each named expression. */
 export const EXPRESSIONS = {
-  neutral: { smile: 0.28, browInnerUp: 0.15, browUp: 0.1 },
+  neutral: { smile: 0.05, browInnerUp: 0.05 },
   happy: { smile: 0.85, squint: 0.3, browUp: 0.15 },
   sad: { frown: 0.75, browInnerUp: 1 },
   angry: { browDown: 1, squint: 0.4, sneer: 0.5, frown: 0.25 },
