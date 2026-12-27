@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh position from the eye midpoint in dm, portrait position)
@@ -19,6 +19,7 @@ def use(portrait):
     LID = portrait.get("lid", [434, 444])                  # rows of bare lid between brow and eye
     BROAD = portrait.get("broad_jaw", False)              # also widen a jaw that is narrower than the drawn one
     EVEN = portrait.get("even", 0)                         # 0..1: take painted shading off cheeks and forehead
+    LOWER_LASH = portrait.get("lower_lash", 1)             # strength of the lash line under the eye
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
 
@@ -53,7 +54,10 @@ class Face:
         if EVEN:
             y, x = np.mgrid[0:958, 0:750]
             side = smooth(np.abs(x - cx), 78, 112) * smooth(y, 505, 535)
-            bare = gaussian_filter(np.maximum(side, 1 - smooth(y, 360, 385)), 6)
+            lips = 1 - smooth(np.hypot((x - cx) / 100, (y - 706) / 44), .85, 1.1)
+            chin = smooth(y, 640, 652) * (1 - lips)
+            bridge = .8 * (1 - smooth(np.hypot((np.abs(x - cx) - 42) / 30, (y - 478) / 42), .6, 1.1))
+            bare = gaussian_filter(np.max([side * (1 - lips), 1 - smooth(y, 360, 385), chin, bridge], 0), 6)
             near = np.stack([gaussian_filter(self.img[..., i] * hard, 16) for i in range(3)], -1) / np.maximum(gaussian_filter(hard, 16), .02)[..., None]
             self.img *= (mean / np.maximum(near, .05)) ** (EVEN * bare * smooth(hard, .3, .9))[..., None]
         self.mask = np.clip(np.asarray(m) / 255 * 1.6 - .5, 0, 1)
@@ -120,8 +124,10 @@ class Face:
         # lash line, painted along the lid edge so that it travels with the lid
         near = (np.abs(P[..., 1] - self.mid[1]) < .25) & (P[..., 2] > self.mid[2] - .6) & (C > 0)
         d = np.full(a.shape, 9, np.float32)
-        d[near] = cKDTree(lash_roots).query(P[near])[0]
-        out *= 1 - (.88 * np.exp(-(d / .016) ** 2))[..., None]
+        d[near], root = cKDTree(lash_roots).query(P[near])
+        ink = np.full(a.shape, .88)
+        ink[near] *= np.where(lash_roots[root, 1] < self.mid[1] - .02, LOWER_LASH, 1)
+        out *= 1 - (ink * np.exp(-(d / .016) ** 2))[..., None]
         # mouth cavity: everything behind the lips is dark red
         lip = self.to_base(np.array([371., 706.]))
         rx, ry = (P[..., 0] - lip[0]) / .36, (P[..., 1] - lip[1]) / .28
@@ -146,14 +152,15 @@ def remove_ink(img):
     return img * (1 - w) + clean * w
 
 
-def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips, curl=4, tint=(1, 1, 1)):
+def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips, curl=4, tint=(1, 1, 1), bow=.16, shade=.90):
     """Redraw a toothy smile as a relaxed, closed mouth: the model opens its own mouth and has its own teeth.
 
     area: polygon around the mouth and smile folds, filled with plain skin first. corners: x of the
     drawn mouth corners. upper, teeth, lower: the drawn curves (points left to right) along the top of the
     upper lip, the two edges of the teeth, and the bottom of the lower lip. seam, half_width and
     lips (upper, lower height) describe the new mouth, curl how far its corners rise,
-    tint the lip colour against the drawing's.
+    tint the lip colour against the drawing's,
+    bow the dip in the middle of the upper lip, shade its darkness.
     """
     h, w = img.shape[:2]
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -178,7 +185,7 @@ def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips,
     sx = cx + u * (corners[1] - corners[0]) / 2 * .93
     curve = lambda pts: np.interp(sx, *np.array(pts, float).T)
     mid = seam - curl * a ** 2 + 1.5 * np.exp(-(u / .2) ** 2)
-    top = mid - lips[0] * (1 - a ** 2) ** .7 * (1 - .16 * np.exp(-(u / .13) ** 2))
+    top = mid - lips[0] * (1 - a ** 2) ** .7 * (1 - bow * np.exp(-(u / .13) ** 2) + .4 * bow * np.exp(-((a - .3) / .16) ** 2))
     low = mid + lips[1] * (1 - a ** 2) ** .75
     t = np.clip((y - top) / np.maximum(mid - top, 1), 0, 1)
     b = np.clip((y - mid) / np.maximum(low - mid, 1), 0, 1)
@@ -187,7 +194,7 @@ def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips,
     lip = np.stack([map_coordinates(img[..., i], [sy, sx], order=1, mode="nearest") for i in range(3)], -1)
     tone = np.median(lip[(a < .6) & (y > top + 3) & (y < low - 3)], 0)
     lip = gaussian_filter(lip, (1.2, 1.2, 0)) * .6 + tone * .4
-    lip *= np.where(y < mid, .90, 1.0)[..., None] * np.array(tint)
+    lip *= np.where(y < mid, shade, 1.0)[..., None] * np.array(tint)
     inside = smooth(y, top - 2.5, top + 2.5) * (1 - smooth(y, low - 3.5, low + 2.5)) * (np.abs(u) < 1) * (1 - smooth(a, .86, 1))
     out = out * (1 - .85 * inside[..., None]) + lip * .85 * inside[..., None]
     line = np.exp(-((y - mid) / 2.0) ** 2) * (1 - smooth(np.abs(u), .82, 1.04))

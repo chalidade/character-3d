@@ -4,6 +4,8 @@ import json
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from anim import BVH, Skeleton, face_forward
 from face import Face, raster, smooth, use
@@ -83,6 +85,12 @@ hair = Proxy(f"{AS}/hair/short02", "short02")
 eyes = Proxy(f"{AS}/eyes/high-poly", "high-poly")
 
 ground = shoes.fit(base)[:, 1].min()
+
+
+def connected(faces, count):
+    """Label the vertices of every separate piece of a mesh."""
+    pairs = np.array([(a, b) for _, f, _ in faces for a, b in zip(f, f[1:] + f[:1])])
+    return connected_components(coo_matrix((np.ones(len(pairs)), pairs.T), (count, count)), directed=False)[1]
 
 
 def world(p):
@@ -444,8 +452,18 @@ add("Eyes", eyes, g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=
 teeth = Proxy(f"{AS}/teeth/teeth_base", "teeth_base")
 tongue = Proxy(f"{AS}/tongue/tongue01", "tongue01")
 tp = teeth.fit(head_base); tp = grow((tp - face.mid) * [.66, 1, 1] + face.mid - [0, 0, .05])      # keep them clear of the lips
+drop = who["portrait"].get("teeth_back", 0)             # draw the teeth and tongue back behind slimmer lips
+if drop:
+    q = teeth.fit(head_base)
+    piece = connected(teeth.faces, len(q)); size = np.bincount(piece)
+    mid = np.stack([np.bincount(piece, q[:, k]) / size for k in range(3)], 1)[piece]
+    mid = np.where((size > 200)[piece, None], q, mid)       # the gums of both jaws are one piece
+    crowns = (size == 63)[piece]                            # each tooth; fit the plane where the two rows meet
+    slope, level = np.polyfit(mid[crowns, 2], mid[crowns, 1], 1)
+    bite = level + slope * mid[:, 2]
+    tp[:, 1] += np.where(mid[:, 1] < bite, -drop, .7 * drop)
 add("Teeth", teeth, g.material("Teeth", g.texture(img(f"{AS}/teeth/teeth_base/teeth.png", 256)), rough=.35), pos=tp, expressive=True)
-add("Tongue", tongue, g.material("Tongue", g.texture(img(f"{AS}/tongue/tongue01/tongue01_diffuse.png", 128)), rough=.5), expressive=True)
+add("Tongue", tongue, g.material("Tongue", g.texture(img(f"{AS}/tongue/tongue01/tongue01_diffuse.png", 128)), rough=.5), pos=grow(tongue.fit(head_base)) - [0, drop, drop] if drop else None, expressive=True)
 
 lashes = Proxy(f"{AS}/eyelashes/eyelashes01", "eyelashes01")
 la = np.asarray(img(f"{AS}/eyelashes/eyelashes01/eyelashes01.png", 512, "RGBA"))[..., 3]

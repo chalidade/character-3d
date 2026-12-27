@@ -43,7 +43,7 @@ Semua angka milik satu orang ada di `characters/<nama>.json`. `characters/pemuda
 
 `characters/penjaga-safari.json` adalah karakter kedua (hasilnya `assets/penjaga-safari.glb`). Setelan tambahan yang dipakainya, semuanya opsional:
 
-- `portrait.smile`: potret tersenyum dengan gigi digambar ulang jadi mulut tertutup. `portrait.even`, `broad_jaw`, `nostrils`, `lid` untuk merapikan potret.
+- `portrait.smile`: potret tersenyum dengan gigi digambar ulang jadi mulut tertutup. `portrait.even`, `broad_jaw`, `nostrils`, `lid`, `lower_lash` untuk merapikan potret. `portrait.teeth_back` menarik gigi ke balik bibir yang lebih tipis.
 - `shirt.short`: lengan pendek, berakhir di bagian ini dari lengan atas. `undershirt`: kaus dalam di kerah yang terbuka.
 - `jeans.hem`, `jeans.denim`: tinggi ujung celana dan kuatnya motif denim.
 - `hair.style` `swept`, `hair.line`, `hair.crop`: rambut disisir naik, tinggi garis rambut, dan ketebalan sisi.
