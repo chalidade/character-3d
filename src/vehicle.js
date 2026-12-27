@@ -73,7 +73,7 @@ export class Vehicle {
   /** What `use()` would do now, for a button, or null. */
   get label() { return this.info.use?.[this.on ? 'off' : 'on'] ?? null; }
 
-  /** Switch the show of a sound truck on or off. */
+  /** Switch the show of a sound truck, or the siren lamps of a police vehicle, on or off. */
   use(on = !this.on) {
     if (!this.info.use) return false;
     this.on = on;
@@ -86,7 +86,8 @@ export class Vehicle {
     if (this.show < 0.002) this.show = 0;
     this.beat += dt * this.tempo / 60 * Number(this.on); // counted in beats, so that sound can follow it
     const hit = Math.exp(-5 * (this.beat % 1)) * this.show;
-    for (const m of this.glowing) m.emissiveIntensity = m.name === 'Shine' ? 0 : m.userData.night * this.show * (m.name === 'Blinder' ? 0.25 + 0.75 * hit : m.name === 'Led' ? (Math.floor(this.beat * 2) % 2 ? 1 : 0.25) : 1);
+    const strobe = (name) => ((this.beat * 0.6 + (name === 'StrobeBiru' ? 0 : 0.5)) % 1 < 0.42 ? 1 : 0.06); // police lamps take turns, slowly enough not to hurt the eyes
+    for (const m of this.glowing) m.emissiveIntensity = m.name === 'Shine' ? 0 : m.userData.night * this.show * (m.name.startsWith('Strobe') ? strobe(m.name) : m.name === 'Blinder' ? 0.25 + 0.75 * hit : m.name === 'Led' ? (Math.floor(this.beat * 2) % 2 ? 1 : 0.25) : 1);
     this.beams?.forEach((b, i) => { b.visible = this.show > 0.02; b.material.opacity = 0.22 * this.show; });
     if (this.parts.Cones) this.parts.Cones.position.z = (this.conesAt ??= this.parts.Cones.position.z) + 0.012 * hit;
     const screen = [...this.glowing].find((m) => m.name === 'Screen');

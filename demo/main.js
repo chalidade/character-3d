@@ -4,6 +4,7 @@ import { Character, EXPRESSIONS } from '../src/character.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
 import { Horeg } from './horeg.js';
+import { Sirene } from './sirene.js';
 import { Furniture } from '../src/furniture.js';
 import { JENIS, KATALOG } from './katalog.js';
 import { SUN, buildWorld, softSpot } from './world.js';
@@ -192,10 +193,10 @@ async function start() {
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  let music = null; // the sound truck's
+  let music = null; // the sound truck's, or a siren
   const play = () => {
-    if (Boolean(car?.info.towWheel && car.on) === Boolean(music)) return;
-    if (music) { music.stop(); music = null; } else music = new Horeg(car.tempo);
+    if (Boolean(car?.on) === Boolean(music)) return;
+    if (music) { music.stop(); music = null; } else music = car.info.towWheel ? new Horeg(car.tempo) : new Sirene();
   };
   const usable = () => [thing, car, house].find((o) => o?.label);
   const showUse = () => { for (const s of document.querySelectorAll('[data-do=use] span')) s.textContent = usable()?.label ?? ''; };

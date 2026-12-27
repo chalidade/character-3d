@@ -22,6 +22,7 @@ export const KATALOG = [
   { id: 'kucing-oren', nama: 'Kucing oren', jenis: 'hewan', file: 'kucing-oren.glb' },
   { id: 'motor-matic', nama: 'Motor matic', jenis: 'kendaraan', file: 'motor-matic.glb', clip: 'RideScooter', top: 9 },
   { id: 'motor-trail', nama: 'Motor trail', jenis: 'kendaraan', file: 'motor-trail.glb', clip: 'RideTrail', top: 9 },
+  { id: 'motor-polisi', nama: 'Motor polisi', jenis: 'kendaraan', file: 'motor-polisi.glb', clip: 'RideTrail', top: 9 },
   { id: 'becak', nama: 'Becak', jenis: 'kendaraan', file: 'becak.glb', clip: 'Pedal', top: 3.5 },
   { id: 'mobil-hatchback', nama: 'Mobil hatchback', jenis: 'kendaraan', file: 'mobil-hatchback.glb', clip: 'Drive', top: 8 },
   { id: 'mobil-keluarga', nama: 'Mobil keluarga', jenis: 'kendaraan', file: 'mobil-keluarga.glb', clip: 'Drive', top: 8 },
