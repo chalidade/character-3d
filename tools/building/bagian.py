@@ -163,7 +163,7 @@ class Shop(Thing):
 
     def shell(self, outer, inner, o, a, w, holes, y0, y1, deep=.14, tex=3.2):
         """A wall one can see from both sides, round openings (x0, x1, y0, y1)."""
-        o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); cut = unary_union([rect(q[0], q[2], q[1], q[3]) for q in holes]) if holes else Polygon(); s = rect(0, y0, w, y1).difference(cut); self.sheet(outer, s, o, a, UP, tex, .6); self.sheet(inner, affinity.translate(affinity.scale(s, -1, 1, origin=(0, 0)), w, 0), o + a * w - n * deep, -a, UP, tex, .6)
+        o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); cut = unary_union([rect(q[0], q[2], q[1], q[3]) for q in holes]) if holes else Polygon(); s = rect(0, y0, w, y1).difference(cut); self.sheet(outer, s, o, a, UP, tex, .6); self.sheet(inner, affinity.translate(affinity.scale(s.intersection(rect(.02, y0, w - .02, y1)), -1, 1, origin=(0, 0)), w, 0), o + a * w - n * deep, -a, UP, tex, .6)
         for a0, a1, h0, h1 in holes:
             p = lambda u, y, d: o + a * u + UP * np.array(y) - n * d
             self.quad(outer, p(a0, h0, 0), p(a0, h0, deep), p(a0, h1, deep), p(a0, h1, 0), tex); self.quad(outer, p(a1, h0, deep), p(a1, h0, 0), p(a1, h1, 0), p(a1, h1, deep), tex); self.quad(outer, p(a0, h1, 0), p(a0, h1, deep), p(a1, h1, deep), p(a1, h1, 0), tex)

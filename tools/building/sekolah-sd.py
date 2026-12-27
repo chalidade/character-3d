@@ -33,12 +33,12 @@ for a, b, k in wins:
 bw = [(1.3, 3.0), (4.2, 5.7), (9.0, 10.6), (12.2, 14.0)]                                   # windows at the back, measured from the right
 H.shell("Wall", "Inner", (HW, 0, -D), L, W, [(a, b, 1.75, 2.95) for a, b in bw], .10, CH, IN, TALL); [H.opening((HW, 0, -D), L, a, b, 1.75, 2.95, .40, cols=2) for a, b in bw]
 H.shell("Wall", "Inner", (-HW, 0, -D), F, D, [], .10, CH, IN, TALL); H.shell("Wall", "Inner", *right, D, [], .10, CH, IN, TALL)
-H.opening(*right, 4.75, 5.65, .12, 2.75, 0, mat="Wood", panels=2)                         # the store's back door stays shut
+H.opening((HW + .07, 0, 0), B, 4.75, 5.65, .12, 2.75, 0, mat="Wood", panels=2, inside=.02)                         # the store's back door stays shut
 for s, o, a in ((-1, (-HW, 0, -D), F), (1, (HW, 0, 0), B)):                               # gable ends, with vents
     o_, a_ = np.array(o, float), np.array(a, float); u = lambda z: (z + D) if s < 0 else -z; pts = [(u(-D), CH), (u(ZE - .06), CH), (u(ZE - .06), roof(ZE - .06) - .05), (u(RZ), YR - .05), (u(-D), roof(-D) - .05)]
     H.sheet("Wall", Polygon(pts), o_, a, UP, TALL); [H.louvre(o_ + np.cross(a_, UP) * .06, a, u(RZ) + e - .33, u(RZ) + e + .33, 4.55, 5.35, "White", "Black", .05, .05, .09) for e in (-.38, .38)]
 for x, z0, z1 in ((-1.95, -D, 0), (0, -D, 0), (5.55, -D, 0)):                             # inner walls
-    H.shell("Inner", "Inner", (x + .05, 0, z1), B, z1 - z0, [], .10, CH, .10, TALL); H.block(x - .05, x + .05, z0, z1, CH)
+    H.shell("Inner", "Inner", (x + .05, 0, z1 - .05), B, z1 - z0 - .10, [], .10, CH, .10, TALL); H.block(x - .05, x + .05, z0, z1, CH)
 H.sheet("Ceiling", rect(0, 0, W, D + ZE - .04), (-HW, CH, -D), R, F, 3.4)
 e = [-HW] + [v for _, a, b, _, _ in doors for v in (a, b)] + [HW]; [H.block(a, b, -IN, .02, CH) for a, b in zip(e[::2], e[1::2])]
 for q in ((-HW, HW, -D, -D + IN), (-HW, -HW + IN, -D, 0), (HW - IN, HW, -D, 0)):

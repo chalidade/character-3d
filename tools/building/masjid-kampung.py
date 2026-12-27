@@ -24,7 +24,7 @@ def reveal(shape, o, a, deep, mat="Wall"):
             H.quad(mat, w[0], w[0] - n * deep, w[1] - n * deep, w[1], 3)
 
 def pierced(o, a, w, holes, y0, y1, deep=IN, inner="Inner"):
-    o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP); s = rect(0, y0, w, y1).difference(unary_union(holes)) if holes else rect(0, y0, w, y1); H.sheet("Wall", s, o_, a_, UP, TALL, .6); H.sheet(inner, affinity.translate(affinity.scale(s, -1, 1, origin=(0, 0)), w, 0), o_ + a_ * w - n * deep, -a_, UP, TALL, .6); [reveal(h, o, a, deep) for h in holes]
+    o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP); s = rect(0, y0, w, y1).difference(unary_union(holes)) if holes else rect(0, y0, w, y1); H.sheet("Wall", s, o_, a_, UP, TALL, .6); H.sheet(inner, affinity.translate(affinity.scale(s.intersection(rect(.02, 0, w - .02, 9)), -1, 1, origin=(0, 0)), w, 0), o_ + a_ * w - n * deep, -a_, UP, TALL, .6); [reveal(h, o, a, deep) for h in holes]
 
 def arch_window(o, a, x0, x1, y0, ys, y1, shutters=False):
     """A green window under a fan of small coloured panes."""

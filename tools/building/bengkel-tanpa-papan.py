@@ -17,15 +17,18 @@ def worn(rgb, spots, seed, n=1024, dirt=.8):
     low = np.clip(1 - y / 1.1, 0, 1)[..., None] ** 1.5 * .35 * (1 + .6 * np.clip(noise(n, (30, 1), seed=seed + 3), -1, 1)[..., None])
     c = (b * (1 - .45 * under)) * (1 - e) + a * (1 + .10 * rim) * e; c = c * (1 - low) + np.array((74, 66, 54)) * low; return Image.fromarray(np.clip(c, 0, 255).astype(np.uint8))
 
+WAVES = [(k, .012 * np.sin(2 * np.pi * k)) for k in (0, .25, .5, .75, 1)]
+H.zinc = lambda o, a, b, w, l, mat="Zinc": H.ribbed(mat, o, a, b, w, l, WAVES, .1, 1.6, step=.8, both=True, smooth_=True)
+
 def rusty(rgb, rust, amount, seed, n=512):
     """Sheet metal with rust running down it."""
-    m = np.clip(noise(n, (60, 1), (18, .8), (5, .35), seed=seed) * .8 + amount, 0, 1)[..., None]; run = np.clip(noise(n, (9, 1), seed=seed + 1).mean(0, keepdims=True) * 1.2 + amount * .6, 0, .6)[..., None]; m = np.clip(m + run * m, 0, 1); a = np.array(rgb) * (1 + noise(n, (30, .05), (2, .04), seed=seed + 2))[..., None]; b = np.array(rust) * (1 + noise(n, (12, .16), (3, .12), seed=seed + 3))[..., None]
-    return Image.fromarray(np.clip(a * (1 - m) + b * m, 0, 255).astype(np.uint8))
+    tall = lambda q, k: np.asarray(Image.fromarray(noise(n, *q, seed=seed + k).astype(np.float32)[:n // 4]).resize((n, n), Image.BICUBIC)); m = tall(((34, 1), (9, .7), (3, .3)), 0) * .55 + noise(n, (5, .3), (2, .2), seed=seed + 1) + amount * 1.6 - .25; m = np.clip(m, 0, 1)[..., None] ** 1.3 * .9
+    a = np.array(rgb) * (1 + noise(n, (30, .05), (2, .04), seed=seed + 2))[..., None]; b = np.array(rust) * (1 + noise(n, (12, .16), (3, .12), seed=seed + 3))[..., None]; return Image.fromarray(np.clip(a * (1 - m) + b * m, 0, 255).astype(np.uint8))
 
 PL = (206, 198, 180)
 M("Wall", image=worn(PL, [(.15, 2.0, .42), (7.75, 2.5, .40), (7.7, .5, .55), (.3, 4.55, .2)], 2), rough=.95); M("Side", image=worn(PL, [(.35, 1.75, .62), (.1, .8, .4), (5.75, 1.6, .60), (5.9, 2.4, .35), (4.2, 4.75, .42), (1.7, 3.9, .16)], 5), rough=.95); M("Rear", image=worn(PL, [(1.2, .5, .6), (6.6, 2.9, .5)], 8), rough=.95); M("Inner", image=worn((176, 172, 160), [(1.1, .5, .5), (6.9, 1.2, .5)], 11), rough=.95)
-M("Concrete", image=stained((156, 152, 144), 5, amount=.9), rough=.95); M("Floor", image=stained((138, 134, 126), 14, amount=1.), rough=.9); M("Zinc", image=rusty((150, 160, 166), (150, 82, 48), .10, 21), rough=.55, metal=.3, double=True); M("Zinc2", image=rusty((132, 142, 148), (142, 72, 40), .42, 25), rough=.65, metal=.2, double=True); M("Rusty", image=rusty((150, 100, 70), (140, 66, 36), .80, 31), rough=.8, double=True)
-M("Wood", image=wood((104, 74, 50)), rough=.85); M("Plank", image=wood((134, 98, 66), seed=6), rough=.85); M("Top", image=wood((160, 112, 66), seed=9), rough=.7); M("Tyre", (.022, .022, .024), .85); M("Iron", (.10, .10, .11), .5, .5); M("Steel", (.52, .54, .56), .35, .8); M("Frame", (.17, .18, .19), .5, .3); M("Drum", image=rusty((178, 92, 58), (112, 56, 34), .35, 41), rough=.7); M("Cream", image=rusty((206, 192, 160), (130, 72, 44), .2, 44), rough=.7); M("Doorgrey", image=rusty((104, 112, 118), (120, 74, 50), -.1, 47), rough=.65)
+M("Concrete", image=stained((156, 152, 144), 5, amount=.9), rough=.95); M("Floor", image=stained((138, 134, 126), 14, amount=1.), rough=.9); M("Zinc", image=rusty((150, 160, 166), (124, 80, 56), .10, 21), rough=.55, metal=.3, double=True); M("Zinc2", image=rusty((132, 142, 148), (118, 72, 50), .34, 25), rough=.65, metal=.2, double=True); M("Rusty", image=rusty((150, 116, 92), (120, 68, 44), .60, 31), rough=.8, double=True)
+M("Wood", image=wood((104, 74, 50)), rough=.85); M("Plank", image=wood((134, 98, 66), seed=6), rough=.85); M("Top", image=wood((160, 112, 66), seed=9), rough=.7); M("Tyre", (.022, .022, .024), .85); M("Iron", (.10, .10, .11), .5, .5); M("Steel", (.52, .54, .56), .35, .8); M("Frame", (.17, .18, .19), .5, .3); M("Drum", image=rusty((160, 92, 66), (112, 56, 34), .35, 41), rough=.7); M("Cream", image=rusty((206, 192, 160), (130, 72, 44), .2, 44), rough=.7); M("Doorgrey", image=rusty((104, 112, 118), (120, 74, 50), -.1, 47), rough=.65)
 M("Red", (.46, .05, .04), .5); M("Blue", (.06, .16, .34), .5); M("Yellow", (.72, .46, .08), .5); M("Peg", image=wood((190, 150, 96), seed=3), rough=.8); M("Oil", (.03, .028, .025), .25, alpha=.5); H.lamp("Bulb", (1, .93, .75), (1, .82, .5), 3.); H.office_looks()
 sl = (YF - YB) / D; top = lambda z: YB + sl * (z + D)
 
@@ -34,7 +37,7 @@ X, ZS = 4.75, 2.35; box("Concrete", -X, X, 0, FL, 0, ZS, 4, .9, skip="db"); H.fl
 OX, OY = 3.1, 3.42; H.shell("Wall", "Inner", *front, 2 * HW, [(fx(-OX), fx(OX), FL, OY)], .1, YF - .06, IN, TALL); H.solidwall(*front, 2 * HW, [(fx(-OX), fx(OX))], 5, IN)
 def slanted(mat, o, a, holes, z0, z1):
     """A side wall under the sloping roof; z0, z1: where it begins and ends."""
-    o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP); s = Polygon([(0, .1), (D, .1), (D, top(z1) - .06), (0, top(z0) - .06)]).difference(unary_union([rect(q[0], q[2], q[1], q[3]) for q in holes]) if holes else Polygon()); H.sheet(mat, s, o_, a_, UP, TALL, .6); H.sheet("Inner", affinity.translate(affinity.scale(s, -1, 1, origin=(0, 0)), D, 0), o_ + a_ * D - n * IN, -a_, UP, TALL, .6)
+    o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP); s = Polygon([(0, .1), (D, .1), (D, top(z1) - .06), (0, top(z0) - .06)]).difference(unary_union([rect(q[0], q[2], q[1], q[3]) for q in holes]) if holes else Polygon()); H.sheet(mat, s, o_, a_, UP, TALL, .6); H.sheet("Inner", affinity.translate(affinity.scale(s.intersection(rect(.02, 0, D - .02, 9)), -1, 1, origin=(0, 0)), D, 0), o_ + a_ * D - n * IN, -a_, UP, TALL, .6)
     for a0, a1, h0, h1 in holes:
         p = lambda u, y, d: o_ + a_ * u + UP * np.array(y) - n * d
         for q in ((p(a0, h0, 0), p(a0, h0, IN), p(a0, h1, IN), p(a0, h1, 0)), (p(a1, h0, IN), p(a1, h0, 0), p(a1, h1, 0), p(a1, h1, IN)), (p(a0, h1, 0), p(a0, h1, IN), p(a1, h1, IN), p(a1, h1, 0)), (p(a0, h0, IN), p(a0, h0, 0), p(a1, h0, 0), p(a1, h0, IN))):
@@ -43,7 +46,7 @@ def lattice(o, a, x0, x1, y0, y1):
     o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP); s = rect(x0, y0, x1, y1); k = .11; bars = [Polygon([(u - .010, y0), (u + .010, y0), (u + g * (y1 - y0) + .010, y1), (u + g * (y1 - y0) - .010, y1)]) for g in (-1, 1) for u in np.arange(x0 - 1, x1 + 1, k)]
     H.solid("Iron", unary_union(bars).intersection(s), o_ - n * .08, a_, UP, .012, back=True); [H.bar("Iron", o, a, *q, -.10, -.04) for q in ((x0, x1, y0, y0 + .03), (x0, x1, y1 - .03, y1), (x0, x0 + .03, y0, y1), (x1 - .03, x1, y0, y1))]
 vents = [(.95, 2.45, 2.75, 3.15), (3.45, 4.95, 2.85, 3.25)]; slanted("Side", *left, vents, -D, 0); [lattice(*left, *v) for v in vents]; H.solidwall(*left, D, [], 5, IN)
-H.opening((-HW - .03, 0, -D), F, 4.35, 5.25, .02, 2.08, 0, mat="Doorgrey", panels=1, inside=.02)
+H.opening((-HW - .07, 0, -D), F, 4.35, 5.25, .02, 2.08, 0, mat="Doorgrey", panels=1, inside=.02)
 H.shell("Rear", "Inner", *back, 2 * HW, [(1.2, 2.3, 2.35, 2.95), (5.0, 6.1, 2.35, 2.95)], .1, YB - .06, IN, TALL); H.solidwall(*back, 2 * HW, [], 5, IN)
 for a in (1.2, 5.0):                                                                       # glass slats
     [H.bar("White", *back, a, a + 1.1, 2.37 + i * .10, 2.44 + i * .10, -.10 + .0, -.085) for i in range(6)]

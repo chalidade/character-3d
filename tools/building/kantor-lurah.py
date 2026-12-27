@@ -44,7 +44,7 @@ H.plate("Lurah", "LURAH", *front, fx(-6.5), 2.82, .74, .20, (246, 246, 242), (30
 lz = lambda z: z + D; lw = [(lz(-6.3), lz(-4.7)), (lz(-2.6), lz(-1.0))]; rw = [(.9, 2.5)]; bw = [(1.0, 2.6), (12.4, 14.0)]
 H.shell("Wall", "Inner", *left, D, [(a, b, WB, WT) for a, b in lw], .10, CH + .6, IN, TALL); [window(*left, a, b) for a, b in lw]; H.solidwall(*left, D, [], CH); H.cooler(*left, 3.35, 2.55, .82, .54); H.cooler(*left, 3.35, .75, .82, .54)
 H.shell("Wall", "Inner", *right, D, [(a, b, WB, WT) for a, b in rw], .10, CH + .6, IN, TALL); [window(*right, a, b) for a, b in rw]; H.solidwall(*right, D, [], CH); H.cooler(*right, 3.05, 2.55, .82, .54); [H.louvre((XR + .05, 0, 0), B, u, u + .7, 2.55, 2.95, "Frame", "Dark") for u in (4.1, 4.9)]
-H.opening((XR + .03, 0, 0), B, 5.95, 6.85, FL, FL + 2.1, 0, inside=.02)
+H.opening((XR + .07, 0, 0), B, 5.95, 6.85, FL, FL + 2.1, 0, inside=.02)
 for x, h in ((XR, .32), (XR + .35, .16)):
     box("Concrete", x, x + .35, 0, h, -6.95, -5.85, 3, skip="dl"); H.floor(x, x + .35, -6.95, -5.85, h)
 H.shell("Wall", "Inner", *back, W, [(a, b, WB + .3, WT) for a, b in bw], .10, CH + .6, IN, TALL); [window(*back, a, b, WB + .3) for a, b in bw]; H.solidwall(*back, W, [], CH)

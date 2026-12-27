@@ -336,7 +336,7 @@ class Public(Store):
 
     def partition(self, o, a, w, doors, y, top, tex, mat="Door", tall=2.2, inner="Inner", t=.10, glass=False):
         """An inner wall with doors (node, x0, x1, angle, hinge), standing on the floor height y."""
-        self.shell(inner, inner, o, a, w, [(d[1], d[2], y, y + tall) for d in doors], .10, top, t, tex); self.solidwall(o, a, w, [d[1:3] for d in doors], top, t)
+        self.shell(inner, inner, np.array(o, float) + np.array(a) * .05, a, w - .10, [(d[1] - .05, d[2] - .05, y, y + tall) for d in doors], .10, top, t, tex); self.solidwall(o, a, w, [d[1:3] for d in doors], top, t)
         for node, x0, x1, ang, h in doors:
             self.opening(o, a, x0, x1, y, y + tall, 0, node=node, angle=ang, hinge=h, mat=mat, panels=1 if mat == "White" else 2, inside=t); self.shut(o, a, x0, x1, y + tall, t)
 
