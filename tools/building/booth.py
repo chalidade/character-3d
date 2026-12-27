@@ -84,8 +84,8 @@ def risol(out):
     for i in range(14):
         H.turned("Cream" if i % 3 else "Letter", (-.48 + (i % 7) * .10, cy + .18 + .02 * (i // 7), -d + .22 + .14 * (i // 7)), F, [(-.05, 0), (-.045, .024), (.045, .024), (.05, 0)], 10)
     box("White", -.62, .62, 1.94, 1.98, d - .30, d - .24); H.rod("Lamp", (-.58, 1.925, d - .27), (.58, 1.925, d - .27), .016, 10)
-    cutout(H, "Sign", [("RISOL", .235, -.10, .20, "Letter", ROUND, 0), ("EMAK", .18, .74, .235, "Letter", ROUND, 0), ("ANGET TERUS", .058, .22, .075, "Dark", BOLD, 0)], (-.70, y1 + .20, d + .26), unit(np.array([[1, .045, 0]]))[0], UP, 1.0)
-    cutout(H, "Sign2", [("RISOL", .125, .22, .15, "Letter", ROUND, 0), ("EMAK", .10, .675, .152, "Letter", ROUND, 0), ("ANGET TERUS", .036, .40, .075, "Dark", BOLD, 0)], (-w + .10, y2 + .26, d - .010), R, UP, .62, .02)
+    cutout(H, "Sign", [("RISOL", .235, -.10, .20, "Letter", ROUND, 0), ("EMAK", .18, .83, .235, "Letter", ROUND, 0), ("ANGET TERUS", .058, .26, .075, "Dark", BOLD, 0)], (-.70, y1 + .20, d + .26), unit(np.array([[1, .045, 0]]))[0], UP, 1.0)
+    cutout(H, "Sign2", [("RISOL", .125, .22, .15, "Letter", ROUND, 0), ("EMAK", .10, .72, .152, "Letter", ROUND, 0), ("ANGET TERUS", .036, .42, .075, "Dark", BOLD, 0)], (-w + .10, y2 + .26, d - .010), R, UP, .62, .02)
     H.block(-w - .1, w, -d, d + .06, 2.5); H.finish(f"{out}/booth-risol.glb", "booth-risol", (2 * w + .62, y1 + .75, 2 * d + .9), (.9, 0, d + 1.1), kind="furniture", reach=.8, use=dict(on="Nyalakan lampu", off="Matikan lampu"))
 
 

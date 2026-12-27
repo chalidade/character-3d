@@ -39,7 +39,7 @@ def stained(rgb, seed=1, n=768, dirt=(96, 84, 66), amount=.5):
     """Old plaster: runs of rain, blotches and fine cracks. Lies once over a wall, so use it with a large `tex`."""
     r = np.random.default_rng(seed); y = np.mgrid[:n, :n][0] / n
     run = noise(n, (3, 1), seed=seed + 1).mean(0, keepdims=True) + .6 * noise(n, (9, 1), seed=seed + 2); blot = np.clip(noise(n, (46, 1), (17, .5), seed=seed) - .9, 0, 2)
-    im = image(rgb, noise(n, (40, .022), (12, .014), (1, .014), seed=seed)); d = np.clip(.10 * blot + .035 * np.clip(run, 0, 3), 0, .6)[..., None] * amount * 2
+    im = image(rgb, noise(n, (40, .022), (12, .014), (1, .014), seed=seed)); d = np.clip(.05 * blot + .035 * np.clip(run, 0, 3), 0, .6)[..., None] * amount * 2
     a = np.asarray(im, float) * (1 - d) + np.array(dirt) * d; im = Image.fromarray(a.astype(np.uint8)); p = ImageDraw.Draw(im)
     for _ in range(int(9 * amount * 2)):
         x, z = r.uniform(0, n, 2); w = r.uniform(0, 2 * np.pi)

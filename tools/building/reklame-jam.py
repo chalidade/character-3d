@@ -15,7 +15,7 @@ box("Red", -.195, .195, y0, y0 + .022, -.195, .195, T); pole = .088; top = Y(550
 H.lathe("Red", (0, y0, 0), [(0, pole), (top - y0 - .02, pole), (top - y0, pole - .012), (top - y0 + .002, 0)], 28)
 for k in range(4):                                                  # ribs and anchor bolts
     t = np.pi / 2 * k; d, e = np.array([np.cos(t), 0, np.sin(t)]), np.array([-np.sin(t), 0, np.cos(t)])
-    H.solid("Red", Polygon([(pole - .004, .022), (.185, .022), (.185, .045), (pole + .012, .19), (pole - .004, .19)]), np.array([0, y0, 0]) - e * .006, d, UP, .012, tex=T, back=True) if k % 2 == 0 else H.solid("Red", Polygon([(pole - .004, .022), (.185, .022), (.185, .045), (pole + .012, .19), (pole - .004, .19)]), np.array([0, y0, 0]) - e * .006, d, UP, .012, tex=T, back=True)
+    H.solid("Red", Polygon([(pole - .004, .022), (.185, .022), (.185, .045), (pole + .012, .19), (pole - .004, .19)]), np.array([0, y0, 0]) - e * .006, d, UP, .012, tex=T, back=True)
     c = (d + e) * .150; H.lathe("Steel", (c[0], y0 + .022, c[2]), [(0, 0), (0, .026), (.005, .026), (.005, .019), (.022, .019), (.022, .011), (.045, .011), (.048, 0)], 6)
 
 # --- panel: a deep frame in front of the pole --------------------------------------------------------------------------
