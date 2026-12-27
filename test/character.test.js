@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { Character, EXPRESSIONS } from '../src/character.js';
+import { Building } from '../src/building.js';
 import { Vehicle } from '../src/vehicle.js';
 import { refineMaterials } from '../src/materials.js';
 
@@ -149,3 +150,20 @@ for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'Rid
     assert.ok(Math.abs(c.position.y) < 1e-6);
   });
 }
+
+test('a building keeps people out of its walls and lifts them onto its steps', () => {
+  const root = new THREE.Group(), info = new THREE.Group();
+  info.name = 'Vehicle';
+  info.userData = { blocks: [[-5, 5, -8, 0, 7]], floors: [[-1, 1, 0, 1, 0.3]] };
+  const b = new Building(root.add(info));
+  b.position.set(10, 0, 0);
+  b.heading = Math.PI / 2; // the entrance looks towards +x
+  const p = new THREE.Vector3(9.9, 0, 0);
+  assert.equal(b.keepOut(p, 0.25), true);
+  assert.ok(Math.abs(p.x - 10.25) < 1e-6 && Math.abs(p.z) < 1e-6);
+  assert.equal(b.keepOut(p, 0.25), false);
+  assert.equal(b.floorAt(p), 0.3);
+  assert.equal(b.floorAt(new THREE.Vector3(13, 0, 0)), 0);
+  assert.ok(Math.abs(b.clear(new THREE.Vector3(14, 1, 0), new THREE.Vector3(-1, 0, 0), 20) - 4) < 1e-6);
+  assert.equal(b.clear(new THREE.Vector3(14, 1, 0), new THREE.Vector3(1, 0, 0), 20), 20);
+});

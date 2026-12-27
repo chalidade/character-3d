@@ -13,7 +13,7 @@ await mkdir(new URL('dist/', root), { recursive: true });
 await writeFile(new URL('dist/index.html', root), html);
 await Promise.all([
   cp(new URL('demo/park.hdr.jpg', root), new URL('dist/park.hdr.jpg', root)),
-  ...KATALOG.map((k) => cp(new URL(`assets/${k.file}`, root), new URL(`dist/assets/${k.file}`, root))),
+  ...KATALOG.filter((k) => k.file).map((k) => cp(new URL(`assets/${k.file}`, root), new URL(`dist/assets/${k.file}`, root))),
   ...KATALOG.map((k) => cp(new URL(`demo/gambar/${k.id}.jpg`, root), new URL(`dist/gambar/${k.id}.jpg`, root))),
 ]);
 console.log(`dist/index.html dan ${KATALOG.length} model`);

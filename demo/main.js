@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { Character } from '../src/character.js';
 import { Vehicle } from '../src/vehicle.js';
+import { Building } from '../src/building.js';
 import { JENIS, KATALOG } from './katalog.js';
 import { SUN, buildWorld, softSpot } from './world.js';
 
@@ -25,7 +26,7 @@ scene.environmentIntensity = 1.25;
 const sun = new THREE.DirectionalLight('#fff0e0', 2.2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { near: 1, far: 24 });
+Object.assign(sun.shadow.camera, { near: 1, far: 70 });
 sun.shadow.normalBias = 0.012;
 sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -87,7 +88,7 @@ async function start() {
   };
   const loaded = {}; // promises, by id
   const load = (id) => loaded[id] ??= bytes(document.documentElement.dataset.assets + item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
-    .then((b) => (item(id).jenis === 'karakter' ? Character : Vehicle).load(b)).catch((e) => { delete loaded[id]; throw e; });
+    .then((b) => ({ karakter: Character, kendaraan: Vehicle, bangunan: Building })[item(id).jenis].load(b)).catch((e) => { delete loaded[id]; throw e; });
   let busy = (text) => { $('#load').textContent = text; };
   const wanted = location.hash.slice(1).split('+').map(item).filter(Boolean);
   let who = wanted.find((k) => k.jenis === 'karakter')?.id ?? 'pemuda';
@@ -105,6 +106,8 @@ async function start() {
   let runLock = false;
   let car = null; // the vehicle on stage, and its catalogue entry
   let carItem = null;
+  let house = null; // the building on stage, and its catalogue entry; none means the park
+  let houseItem = null;
   const riding = () => hero.state === 'riding';
 
   const nearestSeat = () => world.seats.reduce((a, b) =>
@@ -250,7 +253,7 @@ async function start() {
   const lift = (e) => { fingers.delete(e.pointerId); pinch = 0; };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
-  const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9, 16); };
+  const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9, house ? 40 : 16); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
   const showActivity = (e) => {
@@ -264,14 +267,14 @@ async function start() {
 
   // --- the front page: pick who and what is on stage -----------------------
   const mark = () => {
-    for (const b of document.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', b.dataset.id === who || b.dataset.id === carItem?.id);
+    for (const b of document.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', b.dataset.id === who || b.dataset.id === carItem?.id || b.dataset.id === (houseItem?.id ?? 'taman'));
     $('#name').textContent = item(who).nama;
     $('#face').src = `./gambar/${who}.jpg`;
     if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
     $('[data-tab=kendaraan]').hidden = !car;
     for (const n in needs) $(`[data-do=${n}]`).hidden = !needs[n]();
     if (!car && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
-    history.replaceState(null, '', `#${who}${carItem ? `+${carItem.id}` : ''}`);
+    history.replaceState(null, '', `#${who}${carItem ? `+${carItem.id}` : ''}${houseItem ? `+${houseItem.id}` : ''}`);
   };
   function gallery(open) {
     $('#gallery').hidden = !open;
@@ -307,7 +310,7 @@ async function start() {
   /** Phones run out of memory: keep what is on stage and the last few, let go of the rest. */
   const recent = [];
   async function tidy() {
-    for (const id of [carItem?.id, who]) if (id) { recent.splice(0, recent.length, id, ...recent.filter((k) => k !== id)); }
+    for (const id of [houseItem?.id, carItem?.id, who]) if (id) { recent.splice(0, recent.length, id, ...recent.filter((k) => k !== id)); }
     for (const id of recent.splice(4)) {
       const old = await loaded[id];
       delete loaded[id];
@@ -345,14 +348,40 @@ async function start() {
     if (car) scene.remove(car.object);
     car = next; carItem = item(name);
     Object.assign(car, { speed: 0, steer: 0, parked: true });
-    car.position.set(0, 0, -14.6); // on the ring road, side on and with the sun behind the camera
+    park(); // side on and with the sun behind the camera
     car.heading = Math.PI / 2;
     scene.add(car.object);
-    hero.position.set(car.size.z / 2 + 0.75, 0, -14.6 + car.size.x / 2 + 0.6);
+    hero.position.set(car.size.z / 2 + 0.75, 0, car.position.z + car.size.x / 2 + 0.6);
     hero.heading = 0.5;
     Object.assign(cam, { yaw: 0.6, pitch: 0.18, dist: far(car) + 1.4 });
     window.demo.car = car;
     showTab('kendaraan');
+  }
+  /** The vehicle's place: on the ring road, or in front of the building. */
+  const park = () => { car.position.set(0, 0, house ? 14 : -14.6); car.heading = Math.PI / 2; Object.assign(car, { speed: 0, steer: 0 }); };
+  async function build(name) {
+    if (name === (houseItem?.id ?? 'taman')) return;
+    const next = item(name).file ? await load(name) : null;
+    if (riding()) getOff();
+    if (hero.state === 'sitting') hero.stand();
+    if (house) scene.remove(house.object);
+    house = next; houseItem = next && item(name);
+    world.yard(Boolean(house));
+    if (house) {
+      house.position.set(0, 0, -8);
+      scene.add(house.object);
+      const [x, , z] = house.info.stand;
+      hero.position.set(x, 0, z - 8);
+      hero.heading = 0.2;
+      Object.assign(cam, { yaw: -0.3, pitch: 0.03, dist: 13 });
+    } else {
+      hero.position.set(0, 0, 1.5);
+      Object.assign(cam, { yaw: 0.3, pitch: 0.1, dist: 4.2 });
+    }
+    lookAtFace(false);
+    if (car) park();
+    window.demo.house = house;
+    showTab('gerakan');
   }
   let choosing = false;
   async function choose(id) {
@@ -363,7 +392,7 @@ async function start() {
     busy = (text, part) => { $('#busy').textContent = text; card.style.setProperty('--done', part); };
     $('#busy').hidden = false;
     try {
-      await (item(id).jenis === 'karakter' ? swap : bring)(id);
+      await ({ karakter: swap, kendaraan: bring, bangunan: build })[item(id).jenis](id);
       $('#busy').hidden = true;
       gallery(false);
     } catch (e) {
@@ -392,6 +421,12 @@ async function start() {
     for (const o of world.obstacles) {
       const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), min = o.r + wide + 0.5;
       if (d < min && d > 1e-5) { p.x += dx / d * (min - d); p.z += dz / d * (min - d); car.speed *= Math.exp(-6 * dt); }
+    }
+    for (const end of house ? [1, 0, -1] : []) { // nose, middle and tail stay out of the walls
+      const l = end * (car.size.z / 2 - wide);
+      at.set(p.x + Math.sin(car.heading) * l, 0, p.z + Math.cos(car.heading) * l);
+      const x0 = at.x, z0 = at.z;
+      if (house.keepOut(at, wide + 0.1)) { p.x += at.x - x0; p.z += at.z - z0; car.speed *= Math.exp(-8 * dt); }
     }
     const r = Math.hypot(p.x, p.z), max = world.radius - wide - 0.6;
     if (r > max) { p.x *= max / r; p.z *= max / r; car.speed *= Math.exp(-3 * dt); }
@@ -427,22 +462,26 @@ async function start() {
         if (d < min && d > 1e-5) { p.x += dx / d * (min - d); p.z += dz / d * (min - d); }
       }
       around(p);
+      house?.keepOut(p);
     }
     const r = riding() ? 0 : Math.hypot(p.x, p.z);
     if (r > world.radius) { p.x *= world.radius / r; p.z *= world.radius / r; }
 
+    if (!riding()) p.y += ((house?.floorAt(p) ?? 0) - p.y) * (1 - Math.exp(-14 * dt)); // up and down the steps
+    house?.update(dt);
+
     const head = hero.object.getObjectByName('Head');
     const spot = (riding() && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
     const h = riding() ? (faceCam ? head.getWorldPosition(at).y + 0.06 : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist, 0, 1.4)) - (hero.state === 'sitting' ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
-    cam.look.lerp(new THREE.Vector3(spot.x, h, spot.z).addScaledVector(
+    cam.look.lerp(new THREE.Vector3(spot.x, h + (riding() ? 0 : p.y), spot.z).addScaledVector(
       new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : 0), 1 - Math.exp(-8 * dt));
-    camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch))
-      .multiplyScalar(cam.dist).add(cam.look);
+    camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
+    camera.position.multiplyScalar(house ? Math.max(house.clear(cam.look, camera.position, cam.dist) - 0.2, 0.6) : cam.dist).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15);
     camera.lookAt(cam.look);
     sun.target.position.copy(spot);
-    sun.position.copy(spot).addScaledVector(SUN, 12);
-    const reach = THREE.MathUtils.clamp(cam.dist * 0.9, 1.25, 9); // spend the shadow map on what is in view
+    sun.position.copy(spot).addScaledVector(SUN, house ? 32 : 12);
+    const reach = THREE.MathUtils.clamp(cam.dist * (house ? 1.5 : 0.9), 1.25, house ? 24 : 9); // spend the shadow map on what is in view
     const box = sun.shadow.camera;
     if (Math.abs(box.right - reach) > 0.05) {
       Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach });
@@ -450,7 +489,7 @@ async function start() {
     }
     $('#near').hidden = !car || hero.state !== 'free' || faceCam || !$('[data-panel=kendaraan]').hidden || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
     feet.visible = !riding();
-    feet.position.set(spot.x, 0.006, spot.z);
+    feet.position.set(spot.x, p.y + 0.006, spot.z);
   }
   const draw = () => renderer.render(scene, camera);
   let last = performance.now();
@@ -463,9 +502,11 @@ async function start() {
   };
   const frame = (now) => { ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
-  window.demo = { hero, car, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
-  const first = wanted.find((k) => k.jenis === 'kendaraan');
-  if (first) await choose(first.id);
+  window.demo = { hero, car, house, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
+  for (const k of ['bangunan', 'kendaraan']) {
+    const first = wanted.find((w) => w.jenis === k);
+    if (first) await choose(first.id);
+  }
   mark();
   gallery(!wanted.length);
   $('#load').hidden = true;

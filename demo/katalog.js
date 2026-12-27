@@ -26,5 +26,7 @@ export const KATALOG = [
   { id: 'angkot-merah', nama: 'Angkot merah', jenis: 'kendaraan', file: 'angkot-merah.glb', clip: 'Drive', top: 7 },
   { id: 'bus-kuning', nama: 'Bus pariwisata', jenis: 'kendaraan', file: 'bus-kuning.glb', clip: 'Drive', top: 8 },
   { id: 'bus-putih', nama: 'Bus sedang', jenis: 'kendaraan', file: 'bus-putih.glb', clip: 'Drive', top: 8 },
+  { id: 'taman', nama: 'Taman', jenis: 'bangunan' }, // the park the demo opens with
+  { id: 'kantor-polisi', nama: 'Kantor polisi', jenis: 'bangunan', file: 'kantor-polisi.glb' },
 ];
-export const JENIS = { karakter: 'Karakter', kendaraan: 'Kendaraan' };
+export const JENIS = { karakter: 'Karakter', kendaraan: 'Kendaraan', bangunan: 'Bangunan' };

@@ -23,10 +23,14 @@ export function softSpot(width, depth, strength) {
 
 const ROAD = 24; // outer edge of the ring road, in metres from the middle
 
-/** A small park square with a ring road around it. Returns seats to sit on and round obstacles to walk around. */
+/**
+ * A small park square with a ring road around it. Returns seats to sit on and round obstacles to walk around.
+ * `yard(true)` clears the middle and paves it all, to put a building on.
+ */
 export function buildWorld(scene, seatHeight, sky) {
   const seats = [];
   const obstacles = [];
+  const inTheWay = []; // furniture that has to go for a building
   const mat = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
   const add = (geo, material, x, y, z, parent = scene) => {
     const m = new THREE.Mesh(geo, material);
@@ -49,6 +53,10 @@ export function buildWorld(scene, seatHeight, sky) {
   const plaza = add(new THREE.CylinderGeometry(11, 11.06, 0.1, 96), [mat('#8f8779'), paving(), mat('#8f8779')], 0, -0.05, 0);
   plaza.castShadow = false;
 
+  const court = add(new THREE.CircleGeometry(ROAD, 96).rotateX(-Math.PI / 2), paving(), 0, 0.002, 0);
+  court.castShadow = court.visible = false;
+  court.material.map.repeat.setScalar(ROAD * 2 / 4);
+
   const road = add(new THREE.RingGeometry(11, ROAD, 128, 1).rotateX(-Math.PI / 2), asphalt(), 0, -0.012, 0);
   road.castShadow = false;
   const kerb = add(new THREE.TorusGeometry(ROAD + 0.07, 0.09, 6, 160).rotateX(Math.PI / 2), mat('#a7a298'), 0, -0.02, 0);
@@ -69,6 +77,7 @@ export function buildWorld(scene, seatHeight, sky) {
   stool.add(softSpot(0.7, 0.7, 0.6));
   stool.position.set(1.9, 0, 0.6);
   scene.add(stool);
+  inTheWay.push(stool);
   seats.push({ position: stool.position.clone(), heading: 0 });
   obstacles.push({ x: 1.9, z: 0.6, r: 0.2 });
 
@@ -88,6 +97,7 @@ export function buildWorld(scene, seatHeight, sky) {
     b.position.set(Math.sin(a) * 8.2, 0, Math.cos(a) * 8.2);
     b.rotation.y = a + Math.PI;
     scene.add(b);
+    if (b.position.z < 0) inTheWay.push(b);
     b.updateMatrixWorld();
     for (const x of [-0.42, 0.42]) seats.push({ position: b.localToWorld(new THREE.Vector3(x, 0, 0)), heading: b.rotation.y });
     for (const x of [-0.6, 0, 0.6]) {
@@ -96,7 +106,17 @@ export function buildWorld(scene, seatHeight, sky) {
     }
   }
 
-  return { seats, obstacles, radius: ROAD - 0.4 };
+  const all = { seats: [...seats], obstacles: [...obstacles] };
+  const gone = (p) => inTheWay.some((o) => Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1);
+  return {
+    seats, obstacles, radius: ROAD - 0.4,
+    yard(on) {
+      court.visible = on;
+      for (const o of inTheWay) o.visible = !on;
+      seats.splice(0, seats.length, ...all.seats.filter((s) => !on || !gone(s.position)));
+      obstacles.splice(0, obstacles.length, ...all.obstacles.filter((o) => !on || !gone(o)));
+    },
+  };
 }
 
 /** Weathered concrete slabs: a 4 m tile, repeated. */
