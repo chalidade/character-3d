@@ -128,6 +128,17 @@ test('a ghost floats, others refuse, and missing clips are refused too', async (
   assert.equal(g.activity, 'Idle');
 });
 
+test('every character file has what the controller cannot do without', async () => {
+  const { KATALOG } = await import('../demo/katalog.js');
+  for (const k of KATALOG.filter((k) => ['karakter', 'hantu', 'hewan'].includes(k.jenis))) {
+    const b = await readFile(new URL(`../assets/${k.file}`, import.meta.url));
+    const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+    const clips = Object.fromEntries(g.animations.map((a) => [a.name, a.extras]));
+    assert.ok(clips.Idle.loop && clips.Walk.speed > 0 && clips.Run.speed > clips.Walk.speed, k.id);
+    assert.ok(g.nodes.some((n) => n.name === 'Head'), k.id);
+  }
+});
+
 test('falls, stays down, gets up again', () => {
   const c = make();
   assert.ok(c.fall()); run(c, 3);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
-import { Character } from '../src/character.js';
+import { Character, EXPRESSIONS } from '../src/character.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
 import { JENIS, KATALOG } from './katalog.js';
@@ -98,7 +98,7 @@ async function start() {
   let [hero, sky] = await Promise.all([load(who), bytes('./park.hdr.jpg').then(loadSky)]);
   scene.add(hero.object);
   scene.environment = skyLight(sky);
-  const world = buildWorld(scene, hero.info.SitIdle.seat, sky);
+  const world = buildWorld(scene, hero.info.SitIdle?.seat ?? 0.45, sky);
   const feet = softSpot(0.62, 0.5, 0.75); // the sky's own shadow under him
   scene.add(feet);
 
@@ -165,7 +165,7 @@ async function start() {
     if (on === faceCam) return;
     faceCam = on;
     $('[data-do=look]').setAttribute('aria-pressed', on);
-    if (on) { cam.yaw = (riding() ? car.heading + (car.info.kind === 'motorbike' ? 0.25 : 1.15) : hero.heading + 0.25); cam.pitch = 0.02; cam.dist = 0.95; } else { cam.pitch = 0.1; cam.dist = 4.2; }
+    if (on) { cam.yaw = (riding() ? car.heading + (car.info.kind === 'motorbike' ? 0.25 : 1.15) : hero.heading + 0.25); cam.pitch = hero.state === 'down' ? 0.7 : 0.02; cam.dist = 0.95; } else { cam.pitch = 0.1; cam.dist = 4.2; }
   };
   act.look = () => lookAtFace();
   act.talk = () => hero.talk(4);
@@ -182,7 +182,7 @@ async function start() {
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  const needs = { ride: () => car, doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
+  const needs = { ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
   const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float'];
   const run = (name) => {
     if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;
@@ -276,10 +276,11 @@ async function start() {
     $('#name').textContent = item(who).nama;
     $('#face').src = `./gambar/${who}.jpg`;
     if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
-    $('[data-tab=kendaraan]').hidden = !car;
+    $('[data-tab=kendaraan]').hidden = !Object.values(needs).some((has) => has()); // a ghost can't ride a motorbike
     for (const n in needs) $(`[data-do=${n}]`).hidden = !needs[n]();
     for (const n in CLIP) $(`[data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
-    if (!car && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
+    for (const b of document.querySelectorAll('[data-face]')) b.hidden = !Object.keys(EXPRESSIONS[b.dataset.face]).some((n) => n in hero.face);
+    if ($('[data-tab=kendaraan]').hidden && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
     history.replaceState(null, '', `#${who}${carItem ? `+${carItem.id}` : ''}${houseItem ? `+${houseItem.id}` : ''}`);
   };
   function gallery(open) {
@@ -477,10 +478,11 @@ async function start() {
     house?.update(dt);
 
     const head = hero.object.getObjectByName('Head');
-    const spot = (riding() && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
-    const h = riding() ? (faceCam ? head.getWorldPosition(at).y + 0.06 : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist, 0, 1.4)) - (hero.state === 'sitting' ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
+    const lying = hero.state === 'down';
+    const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
+    const h = riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist, 0, 1.4)) - (hero.state === 'sitting' ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
     cam.look.lerp(new THREE.Vector3(spot.x, h + (riding() ? 0 : p.y), spot.z).addScaledVector(
-      new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : 0), 1 - Math.exp(-8 * dt));
+      new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 : 0), 1 - Math.exp(-8 * dt));
     camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
     camera.position.multiplyScalar(house ? Math.max(house.clear(cam.look, camera.position, cam.dist) - 0.2, 0.6) : cam.dist).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15);
@@ -493,7 +495,7 @@ async function start() {
       Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach });
       box.updateProjectionMatrix();
     }
-    $('#near').hidden = !car || hero.state !== 'free' || faceCam || !$('[data-panel=kendaraan]').hidden || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
+    $('#near').hidden = !needs.ride() || hero.state !== 'free' || faceCam || !$('[data-panel=kendaraan]').hidden || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
     feet.visible = !riding();
     feet.position.set(spot.x, p.y + 0.006, spot.z);
   }

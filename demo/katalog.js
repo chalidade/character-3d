@@ -17,6 +17,7 @@ export const KATALOG = [
   { id: 'pria-topi', nama: 'Pria bertopi', jenis: 'karakter', file: 'pria-topi.glb' },
   { id: 'karyawati', nama: 'Karyawati berhijab', jenis: 'karakter', file: 'karyawati.glb' },
   { id: 'mbak-pink', nama: 'Mbak hijab pink', jenis: 'karakter', file: 'mbak-pink.glb' },
+  { id: 'pocong', nama: 'Pocong', jenis: 'hantu', file: 'pocong.glb' },
   { id: 'kuntilanak', nama: 'Kuntilanak', jenis: 'hantu', file: 'kuntilanak.glb' },
   { id: 'motor-matic', nama: 'Motor matic', jenis: 'kendaraan', file: 'motor-matic.glb', clip: 'RideScooter', top: 9 },
   { id: 'motor-trail', nama: 'Motor trail', jenis: 'kendaraan', file: 'motor-trail.glb', clip: 'RideTrail', top: 9 },
