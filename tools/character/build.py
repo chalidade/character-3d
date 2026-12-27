@@ -1,11 +1,12 @@
 """Build the playable character GLB from CC0 MakeHuman data, shaped to the reference sheet."""
 import argparse
+import json
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 from anim import BVH, Skeleton, face_forward
-from face import Face, raster, smooth
+from face import Face, raster, smooth, use
 from hair import Strands, strand_texture
 from glb import GLB, smooth_normals
 from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, thicken
@@ -13,46 +14,44 @@ from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, rin
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--src", required=True, help="folder holding makehuman, makehuman-core, mpfb2, cmu-mocap")
+ap.add_argument("--character", required=True, help="settings file, such as characters/pemuda.json")
 ap.add_argument("--sheet", required=True, help="reference model sheet image")
 ap.add_argument("--out", required=True)
 ap.add_argument("--no-anim", action="store_true")
 ap.add_argument("--no-face", action="store_true")
 args = ap.parse_args()
+with open(args.character) as f:
+    who = json.load(f)
+use(who["portrait"])
 MH, AS = args.src + "/makehuman/makehuman/data", args.src + "/makehuman-core/data"
 RIG = args.src + "/mpfb2/src/mpfb/data/rigs/standard"
 TEX = 1024
-SCALE = 0.1 * 1.05         # base mesh is in decimetres; bring him to about 1.73 m
+SCALE = 0.1 * who["scale"]  # base mesh is in decimetres
 
 # --- body shape -------------------------------------------------------------
 base, base_uv, base_faces = load_obj(f"{MH}/3dobjs/base.obj")
-for t, a in {"macrodetails/asian-male-young": 1,
-             "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
-             "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": .4,
-             # the sheet shows broad shoulders over a straight waist
-             "measure/measure-shoulder-dist-incr": .4, "torso/torso-vshape-incr": .4, "hip/hip-scale-horiz-incr": .35,
-             # open, alert eyes
-             "expression/units/asian/eye-left-opened-up": .35, "expression/units/asian/eye-right-opened-up": .35,
-             "armslegs/l-upperarm-shoulder-muscle-decr": .5, "armslegs/r-upperarm-shoulder-muscle-decr": .5}.items():
+for t, a in who["targets"].items():
     apply_target(base, f"{MH}/targets/{t}.target", a)
 # A lean trunk, and arms in the proportions of common game characters. Measured on five open models
 # (three.js and three-vrm samples), as a share of body height: upper arm 15 %, forearm 13.5 %,
 # hand 10.5 %, palm 5 %; the arm is thickest at the shoulder and tapers all the way to the wrist.
 bones, _, at, _ = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
 at = {n.split(":")[1]: p for n, p in zip(bones, at)}
+slim = who["slim"]
 trunk = smooth(base[:, 1], .7, 1.5) * (1 - smooth(base[:, 1], 3.2, 4.2)) * (1 - smooth(np.abs(base[:, 0]), 1.7, 2.1))
-base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .12 * trunk
+base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * slim["trunk_depth"] * trunk
 chest = smooth(base[:, 1], 1.2, 2.7) * (1 - smooth(base[:, 1], 3.6, 4.4))
 belly = smooth(base[:, 1], .1, .9) * (1 - smooth(base[:, 1], 1.4, 2.9))
-base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .09 * belly * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
-base[:, 0] *= 1 + (-.02 * chest - .12 * belly) * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
+base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * slim["belly_depth"] * belly * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
+base[:, 0] *= 1 + (-slim["chest_width"] * chest - slim["belly_width"] * belly) * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
 for s in ("Left", "Right"):
     arm, elbow, wrist, tip = (at[s + n] for n in ("Arm", "ForeArm", "Hand", "HandMiddle1"))
     hand = smooth((base - wrist) @ (tip - wrist) / ((tip - wrist) @ (tip - wrist)), -.1, .3) * (np.linalg.norm(base - tip, axis=1) < 1.6)
-    thicken(base, [arm, elbow, wrist], [1.10, 1.10, 1.32], .9, .5)
-    base += (base - wrist) * (-.06 * hand)[:, None]
-    lengthen(base, [arm, elbow, wrist], [.07, -.055], .4)
+    thicken(base, [arm, elbow, wrist], who["arms"]["girth"], .9, .5)
+    base += (base - wrist) * (who["arms"]["hand"] * hand)[:, None]
+    lengthen(base, [arm, elbow, wrist], who["arms"]["length"], .4)
     hip, knee, ankle = (at[s + n] for n in ("UpLeg", "Leg", "Foot"))
-    thicken(base, [hip, knee, ankle], [1.08, 1.13, 1.0], 1.5, .4)
+    thicken(base, [hip, knee, ankle], who["legs"]["girth"], 1.5, .4)
 eye_verts = {s: sorted({i for grp, vi, _ in base_faces if grp == f"helper-{s}-eye" for i in vi}) for s in "lr"}
 eye_mid = {s: base[eye_verts[s]].mean(0) for s in "lr"}
 face = Face(args.sheet, base, eye_mid["l"], eye_mid["r"])
@@ -60,7 +59,7 @@ if not args.no_face:
     face.warp(base)
     face.jaw(base)
 
-HEAD = 1.15                 # the drawn head is this much larger than the base mesh's
+HEAD = who["head"]              # the drawn head is this much larger than the base mesh's
 head_base = base.copy()     # everything on the head is fitted and painted at the original size, then grown
 chin = np.array([0, face.mid[1] - 1.05, 0])
 
@@ -123,14 +122,14 @@ def even_sleeve(side, end):
     own = (np.sign(sv[:, 0]) == np.sign(e[0])) & (along > .1) & (r < 1.2) & ~is_jeans
     grid = np.linspace(.3, 1.3, 11)
     have = np.array([r[own & (np.abs(along - c) < .09)].mean() for c in grid])
-    want = np.interp(grid, [.3, .6, 1, 1.3], [.66, .615, .575, .56])
+    want = np.interp(grid, [.3, .6, 1, 1.3], who["shirt"]["sleeve"])
     fix = np.interp(along, grid, want / have) - 1
     even = np.interp(along, grid, want) / np.maximum(r, 1e-6) - 1
     round_ = .5 + .5 * smooth(along, .9, 1.1)             # fully round where the cuff sits
     sv[:] += (sv - foot) * ((fix + round_ * (even - fix)) * own * smooth(along, .15, .45) * (1 - smooth(along, end - .1, end)))[:, None]
 
 
-CUT = .30                    # sleeves are rolled up to this fraction of the forearm
+CUT = who["shirt"]["rolled_to"]           # sleeves are rolled up to this fraction of the forearm
 kept_skin, elbow_skin, extra = set(), set(), []
 for side in ("Left", "Right"):
     e, h = heads[J[side + "ForeArm"]], heads[J[side + "Hand"]]
@@ -162,9 +161,8 @@ for side in ("Left", "Right"):
 
 # Shape the shoulders as they look with the arms down, then carry that back to the rest pose.
 # The drawn outline from collar over the shoulder to the elbow: (half-width, height), chin to sole = 1.
-OUTLINE = np.array([(.086, .993), (.111, .972), (.142, .957), (.160, .9445), (.171, .931), (.1776, .917), (.183, .903), (.189, .877),
-                    (.193, .821), (.200, .770)])
-OUTLINE[:, 0] *= .94                    # the user wants him slimmer than the drawing
+OUTLINE = np.array(who["shirt"]["shoulder_outline"])
+OUTLINE[:, 0] *= who["shirt"]["shoulder_width"]
 PIVOT = np.array([.09, .84])
 sk = Skeleton(names, parent, heads, tails, None)
 stand = BVH(f"{args.src}/cmu-mocap/data/016/16_01.bvh")
@@ -384,7 +382,7 @@ def opaque(ti):
 
 e = np.asarray(eye_img)[..., :3].astype(np.float32) / 255
 sat = smooth(e.max(-1) - e.min(-1), .12, .3)[..., None]          # iris is the saturated part
-eye_tex = (np.clip(e * [.9, .87, .84] * (1 - sat) + e.mean(-1, keepdims=True) * [1.75, 1.30, .98] * sat, 0, 1) * 255).astype(np.uint8)
+eye_tex = (np.clip(e * [.9, .87, .84] * (1 - sat) + e.mean(-1, keepdims=True) * who["eyes"]["iris"] * sat, 0, 1) * 255).astype(np.uint8)
 add("Eyes", eyes, g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.08),
     [f[1:] for f in eyes.faces if opaque(f[2])])
 
@@ -416,23 +414,23 @@ g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
 
 # --- clothes ----------------------------------------------------------------
 c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
-suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, (.285, .285, .28), (.23, .235, .255), jm)
+suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, who["shirt"]["colour"], who["jeans"]["colour"], jm)
 sn = smooth_normals(sv, [f[0] for f in sf])
 on_arm = sum(sw[:, J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm"))[:, None]
 P, N, A, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn, on_arm)
 suit = stitch(suit, P, N, A[..., 0], BELT)
 cloth = g.material("Clothes", g.texture(suit), rough=.92, normal=g.texture(img(c + "normal.png")), nscale=.5, double=True)
 g.mesh("Clothes", world(sv), shirt.uv, sf, sw, cloth)
-plain = g.material("Cuffs", color=(.056, .056, .054, 1), rough=.92, double=True)
+plain = g.material("Cuffs", color=(*who["shirt"]["cuff"], 1), rough=.92, double=True)
 for i, (v, uv, f) in enumerate(extra):
     g.mesh(f"Cuff{i}", world(v), uv, [(p, p) for p in f], nearest_weights(v, sv, sw), plain)
 
-leather = g.material("Belt", color=(.012, .011, .010, 1), rough=.5, double=True)
+leather = g.material("Belt", color=(*who["belt"]["colour"], 1), rough=.5, double=True)
 g.mesh("Belt", world(belt[0]), belt[1], [(p, p) for p in belt[2]], np.tile(hips, (len(belt[0]), 1)), leather)
 bz = belt[0][80:120][:, 2].max() + .02
 bv, bf = buckle(np.array([0, BELT, bz]))
 g.mesh("Buckle", world(bv), np.zeros((len(bv), 2)), [(p, [0] * 4) for p in bf], np.tile(hips, (len(bv), 1)),
-       g.material("Metal", color=(.25, .24, .22, 1), rough=.35))
+       g.material("Metal", color=(*who["belt"]["buckle"], 1), rough=.35))
 pv = shoes.fit(base)
 P, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv)
 shoe = paint_shoes(lum(img(f"{AS}/clothes/shoes02/shoes02_diffuse.png")), P[..., 1] - ground)

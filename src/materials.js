@@ -109,37 +109,46 @@ function addShine(shader) {
       hairGloss = clamp(tone * 45.0, 0.2, 2.0);`);
 }
 
-/** Upgrade the materials of a loaded character.glb in place. */
+const refined = new WeakSet();
+
+/**
+ * Upgrade the materials of a loaded character.glb in place. Safe to call again, for example after
+ * cloning materials to recolour them: three.js does not copy shader changes to a clone.
+ */
 export function refineMaterials(root) {
-  let pores, weave;
+  const textures = {};
   root.traverse((o) => {
-    const m = o.material;
-    if (!o.isMesh || m.userData.refined) return;
-    if (m.map) m.map.anisotropy = 8;
-    if (m.name === 'Skin') {
-      pores ??= poreTexture();
-      m.onBeforeCompile = (s) => {
-        addDetail(s, pores, 60, 0.00012, 0.06);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', SCATTER);
-      };
-    } else if (m.name === 'Clothes') {
-      weave ??= weaveTexture();
-      m.onBeforeCompile = (s) => addDetail(s, weave, 90, 0.0003, 0.5);
-    } else if (m.name === 'Eyes') {
-      m.envMapIntensity = 2.2; // wet
-      m.onBeforeCompile = (s) => { // a window of light in each eye, wherever the camera is
-        s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
-          vec3 bounce = reflect(-normalize(vViewPosition), normal);
-          totalEmissiveRadiance += 0.8 * smoothstep(0.984, 0.994, dot(bounce, normalize(vec3(-0.22, -0.24, 0.94)))) * vColor.r;`);
-      };
-    } else if (m.name === 'Hair' || m.name === 'HairCap') {
-      if (m.name === 'Hair') m.onBeforeCompile = addShine;
-      m.alphaToCoverage = true; // feathered tips where the canvas is antialiased
-      Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor,
-        blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }); // but keep the canvas itself opaque
-    } else return;
-    m.customProgramCacheKey = () => `character-${m.name}`;
-    m.userData.refined = true;
-    m.needsUpdate = true;
+    if (!o.isMesh) return;
+    for (const m of [o.material].flat()) refine(m, textures);
   });
+}
+
+function refine(m, textures) {
+  if (refined.has(m)) return;
+  if (m.map) m.map.anisotropy = 8;
+  if (m.name === 'Skin') {
+    const pores = textures.pores ??= poreTexture();
+    m.onBeforeCompile = (s) => {
+      addDetail(s, pores, 60, 0.00012, 0.06);
+      s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', SCATTER);
+    };
+  } else if (m.name === 'Clothes') {
+    const weave = textures.weave ??= weaveTexture();
+    m.onBeforeCompile = (s) => addDetail(s, weave, 90, 0.0003, 0.5);
+  } else if (m.name === 'Eyes') {
+    m.envMapIntensity = 2.2; // wet
+    m.onBeforeCompile = (s) => { // a window of light in each eye, wherever the camera is
+      s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `
+        vec3 bounce = reflect(-normalize(vViewPosition), normal);
+        totalEmissiveRadiance += 0.8 * smoothstep(0.984, 0.994, dot(bounce, normalize(vec3(-0.22, -0.24, 0.94)))) * vColor.r;`);
+    };
+  } else if (m.name === 'Hair' || m.name === 'HairCap') {
+    if (m.name === 'Hair') m.onBeforeCompile = addShine;
+    m.alphaToCoverage = true; // feathered tips where the canvas is antialiased
+    Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }); // but keep the canvas itself opaque
+  } else return;
+  m.customProgramCacheKey = () => `character-${m.name}`;
+  refined.add(m);
+  m.needsUpdate = true;
 }

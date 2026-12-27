@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { Character, EXPRESSIONS } from '../src/character.js';
+import { refineMaterials } from '../src/materials.js';
 
 const file = await readFile(new URL('../assets/character.glb', import.meta.url));
 const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString());
@@ -92,4 +93,17 @@ test('blinks by himself and moves his mouth only while talking', () => {
   assert.ok(peak('mouthOpen', 1) > 0.2);
   run(c, 1);
   assert.ok(peak('mouthOpen', 2) < 0.02);
+});
+
+test('refines single, grouped and cloned materials', () => {
+  const skin = new THREE.MeshStandardMaterial({ name: 'Skin' });
+  const cloth = new THREE.MeshStandardMaterial({ name: 'Clothes' });
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), [skin, cloth]);
+  refineMaterials(mesh);
+  const before = skin.onBeforeCompile;
+  refineMaterials(mesh);
+  assert.equal(skin.onBeforeCompile, before);
+  mesh.material = cloth.clone();
+  refineMaterials(mesh);
+  assert.ok(Object.hasOwn(mesh.material, 'onBeforeCompile'));
 });

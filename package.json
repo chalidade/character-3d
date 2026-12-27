@@ -1,16 +1,18 @@
 {
   "name": "character-3d",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Karakter manusia 3D yang bisa digerakkan: diam, jalan, lari, lompat, duduk, berputar, melambai, joget",
   "type": "module",
   "private": true,
   "exports": {
     ".": "./src/character.js",
+    "./materials": "./src/materials.js",
     "./character.glb": "./assets/character.glb"
   },
   "files": [
     "src",
-    "assets"
+    "assets",
+    "CREDITS.md"
   ],
   "scripts": {
     "dev": "vite --open /demo/",

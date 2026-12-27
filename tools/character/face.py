@@ -5,25 +5,16 @@ from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
-# Portrait landmarks in sheet pixels are CROP + p / ZOOM, with p listed below.
-CROP, ZOOM = np.array([2380.0, 280.0]), 750 / 180
-EYES = np.array([[262.0, 476.0], [482.0, 476.0]])      # iris centres
-# (mesh position in decimetres relative to the eye midpoint, portrait position)
-LANDMARKS = [
-    ((-.434, .008), (207, 480)), ((-.189, -.023), (311, 491)), ((.434, .008), (543, 480)), ((.189, -.023), (432, 491)),
-    ((-.314, .053), (262, 455)), ((.314, .053), (482, 455)), ((-.314, -.034), (262, 499)), ((.314, -.034), (482, 499)),
-    ((-.159, -.408), (303, 603)), ((.159, -.408), (438, 603)), ((0, -.453), (371, 628)),
-    ((-.208, -.710), (284, 696)), ((.208, -.710), (457, 696)), ((0, -.612), (371, 672)), ((0, -.710), (371, 693)),
-    ((0, -.831), (371, 754)), ((0, -1.114), (371, 862)),
-    ((-.665, -.408), (147, 600)), ((.665, -.408), (598, 600)), ((-.65, 0), (142, 476)), ((.65, 0), (603, 476)),
-]
-# Half-width of the drawn jaw line at heights down the portrait (portrait pixels).
-JAW = np.array([(600, 232), (620, 226), (640, 220), (660, 215), (680, 210), (700, 204), (720, 194), (740, 182), (760, 167),
-                (780, 149), (800, 130), (820, 114), (840, 100), (855, 92)], float)
-INK = .55                                              # how much of the drawn line work is faded out
-# Area of the portrait that is clean skin and features: no hair, ears or jaw outline.
-FACE = [(205, 385), (262, 368), (292, 268), (400, 256), (500, 262), (540, 330), (562, 372), (580, 470), (572, 580), (545, 680),
-        (500, 755), (425, 824), (372, 836), (317, 824), (242, 755), (198, 680), (172, 580), (164, 470), (172, 400)]
+
+def use(portrait):
+    """Take the portrait measurements of one character (see README for what each one means)."""
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK
+    CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
+    EYES = np.array(portrait["eyes"])                      # iris centres
+    LANDMARKS = portrait["landmarks"]                      # (mesh position from the eye midpoint in dm, portrait position)
+    JAW = np.array(portrait["jaw"])                        # half-width of the jaw line at heights down the portrait
+    FACE = [tuple(p) for p in portrait["skin_area"]]       # clean skin and features: no hair, ears or jaw outline
+    INK = portrait["ink"]                                  # how much of the drawn line work is faded out
 
 
 def smooth(x, a, b):

@@ -31,6 +31,12 @@ npm test
 
 ## Pakai di project three.js
 
+```sh
+npm install github:chalidade/character-3d#v1.0.0 three
+```
+
+Repo ini privat, jadi komputer yang memasang perlu akses GitHub ke repo ini. Bisa juga salin `assets/character.glb`, `src/character.js`, `src/materials.js`, dan `CREDITS.md` ke project tujuan.
+
 ```js
 import { Character } from 'character-3d';
 
@@ -55,6 +61,12 @@ orang.addEventListener('activity', (e) => console.log(e.activity));
 ```
 
 Tinggi kursi yang pas ada di `orang.info.SitIdle.seat` (meter). Karakter tidak mengurus tabrakan; contohnya ada di `demo/main.js`.
+
+Kalau warna baju diganti dengan `material.clone()`, panggil `refineMaterials(orang.object)` dari `character-3d/materials` sesudahnya.
+
+## Pakai di engine lain
+
+Impor `assets/character.glb` seperti model biasa (Godot dan Blender langsung bisa, Unity lewat paket glTFast, Unreal lewat glTF Importer). Model, rangka, animasi, ekspresi, dan teksturnya ikut. Kontrol gerak dan efek di `src/` hanya untuk three.js, jadi di engine lain perlu dibuat ulang.
 
 ## Animasi
 

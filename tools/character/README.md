@@ -2,7 +2,7 @@
 
 `build.py` menyusun `character.glb` dari data CC0 dan gambar model sheet.
 
-1. `face.py` menggeser titik wajah model supaya cocok dengan potret depan, lalu mengecat potret itu ke tekstur kulit. Koordinat titik wajah (`LANDMARKS`, `FACE`, `CROP`) khusus untuk sheet ini; gambar lain perlu titik baru.
+1. `face.py` menggeser titik wajah model supaya cocok dengan potret depan, lalu mengecat potret itu ke tekstur kulit. Titik wajahnya ada di bagian `portrait` file setelan.
 2. `outfit.py` menggulung lengan, memasukkan kemeja, menambah ikat pinggang, dan mewarnai pakaian.
 3. `hair.py` membuat helai rambut belah samping.
 4. `anim.py` dan `clips.py` memindahkan rekaman gerak CMU ke rangka karakter.
@@ -15,7 +15,30 @@ git clone --depth 1 https://github.com/makehumancommunity/mpfb2
 git clone --depth 1 https://github.com/una-dinosauria/cmu-mocap
 git clone --depth 1 https://github.com/vidya-hub/makehuman-core   # cermin aset MakeHuman lengkap dengan teksturnya
 cd ..
-python build.py --src src --sheet model-sheet.jpeg --out ../../assets/character.glb
+python build.py --character characters/pemuda.json --src src --sheet model-sheet.jpeg --out ../../assets/character.glb
 ```
 
 Gambar model sheet tidak disimpan di repo ini.
+
+## Setelan karakter
+
+Semua angka milik satu orang ada di `characters/<nama>.json`. `characters/pemuda.json` adalah karakter pertama yang sudah disetujui; dengan sheet yang sama hasilnya persis `assets/character.glb`. Jangan diubah, salin untuk karakter baru.
+
+| Bagian | Isi |
+| --- | --- |
+| `scale`, `head` | ukuran badan, dan besar kepala terhadap model dasar |
+| `targets` | bentuk dasar MakeHuman (umur, ras, otot, bahu) dan kekuatannya |
+| `slim` | seberapa banyak badan, perut, dan dada dirampingkan |
+| `arms`, `legs` | tebal di tiap sendi, tambahan panjang tiap tulang, ukuran tangan |
+| `shirt`, `jeans`, `belt` | warna (0 sampai 1), batas gulungan lengan, tebal lengan baju, garis bahu |
+| `eyes` | warna iris |
+| `portrait` | letak wajah di sheet (`corner`, `zoom`), titik mata, hidung, mulut (`landmarks`), garis rahang, area kulit, dan seberapa jauh garis gambar dihapus (`ink`) |
+
+### Membuat karakter baru
+
+1. Siapkan model sheet dengan potret depan yang jelas.
+2. Salin `pemuda.json`, lalu ukur ulang bagian `portrait` dari potret baru. Titiknya dalam piksel potongan potret yang sudah diperbesar `zoom` kali.
+3. Sesuaikan bentuk badan dan warna, lalu jalankan `build.py` dengan `--out` ke nama file lain.
+4. Bandingkan dengan sheet dari depan dan samping.
+
+Yang belum bisa lewat file setelan: model rambut lain (`hair.py`), jenis pakaian lain (`outfit.py` dan bagian outfit di `build.py`), dan badan perempuan. Itu perlu tambahan kode.
