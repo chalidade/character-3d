@@ -6,6 +6,7 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `assets/motor-matic.glb`, `motor-trail.glb`, `becak.glb`, `mobil-hatchback.glb`, `mobil-keluarga.glb`: kendaraan dengan roda, setang, pintu, dan standar yang bergerak.
 - `src/character.js`: kontrol siap pakai untuk three.js.
 - `assets/sound-horeg.glb`: pikap yang menarik gandengan sound horeg. `use()` menyalakan pertunjukan lampu dan layar, `tempo` mengatur ketukannya, `beat` bisa disamakan dengan musik, dan gandengan ikut berbelok lewat node `Trailer`.
+- `assets/spbu.glb`, `reklame-jam.glb`, dan lapak lain di kelompok "Lapak dan papan": gambar iklannya memakai material bernama `Iklan`, jadi mudah diganti. Jam di papan reklame menunjukkan waktu sebenarnya (`showTime()` untuk waktu lain).
 - `src/vehicle.js`: kontrol kendaraan untuk three.js.
 - `src/building.js`: bangunan yang bisa didatangi: dinding, tangga, dan bendera berkibar.
 - `src/materials.js`: pori kulit, cahaya yang menembus kulit, kilau rambut dan mata, serta anyaman kain. Dipasang otomatis oleh `Character.load()`.

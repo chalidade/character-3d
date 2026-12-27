@@ -14,7 +14,7 @@ const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump
   Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
 
-const TYPE = { karakter: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture };
+const TYPE = { karakter: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture };
 const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch',
   scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count' }; // what a button needs from the model
 
@@ -423,13 +423,14 @@ async function start() {
     window.demo.thing = thing;
     showUse();
     if (!thing) return;
-    thing.position.set(-0.6, 0, house ? 7 : 2.6);
+    const big = Math.max(...thing.info.size);
+    thing.position.set(-0.6, 0, (house ? 7 : 2.6) - Math.max(thing.info.size[2] - 1, 0) / 2);
     thing.heading = 0.25;
     scene.add(thing.object);
     hero.position.copy(thing.object.localToWorld(new THREE.Vector3(...thing.info.stand)));
     hero.heading = 0.3;
     lookAtFace(false);
-    Object.assign(cam, { yaw: 0.35, pitch: 0.2, dist: 3.4 });
+    Object.assign(cam, { yaw: 0.35, pitch: 0.2, dist: Math.max(3.4, 1.2 + big * 1.7 * (camera.aspect < 0.8 ? 1.5 : 1)) });
     showTab('gerakan');
   }
   let choosing = false;
@@ -441,7 +442,7 @@ async function start() {
     busy = (text, part) => { $('#busy').textContent = text; card.style.setProperty('--done', part); };
     $('#busy').hidden = false;
     try {
-      await ({ kendaraan: bring, bangunan: build, perabot: place }[item(id).jenis] ?? swap)(id);
+      await ({ kendaraan: bring, bangunan: build, perabot: place, lapak: place }[item(id).jenis] ?? swap)(id);
       $('#busy').hidden = true;
       gallery(false);
     } catch (e) {
@@ -568,7 +569,7 @@ async function start() {
   const frame = (now) => { ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
   window.demo = { hero, car, house, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
-  for (const k of ['bangunan', 'kendaraan', 'perabot']) {
+  for (const k of ['bangunan', 'kendaraan', 'perabot', 'lapak']) {
     const first = wanted.find((w) => w.jenis === k);
     if (first) await choose(first.id);
   }

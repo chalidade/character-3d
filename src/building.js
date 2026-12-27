@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const PUSH = new THREE.Vector3();
+const SEGMENTS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg']; // of the digits 0 to 9
 
 /**
  * A building from tools/building, entrance towards +z. Set its `position` and `heading`, call `update(dt)` to wave its flag,
- * keep people and vehicles out with `keepOut(point, radius)` and stand them on its steps with `floorAt(point)`.
+ * keep people and vehicles out with `keepOut(point, radius)` and stand them on its steps with `floorAt(point)`. Both look at
+ * the height of the point too, so that one can walk up to a deck and also pass under it. `use()` opens it or lights it up.
  */
 export class Building {
   /** @param {string|ArrayBuffer} source URL of a building GLB, or its bytes */
@@ -23,10 +25,20 @@ export class Building {
         o.castShadow = !(o.material.transparent && o.material.map);
       }
     });
-    this.info = scene.getObjectByName('Vehicle').userData; // sizes, blocks [x0, x1, z0, z1, height] and floors [x0, x1, z0, z1, height]
+    this.info = scene.getObjectByName('Vehicle').userData; // sizes, blocks [x0, x1, z0, z1, top, bottom] and floors [x0, x1, z0, z1, height, height at the far end, 'x' or 'z']
     this.lit = []; // walls whose rooms can light up
     scene.traverse((o) => { if (o.isMesh && o.material.userData.night) this.lit.push(o.material); });
-    this.lights = 0;
+    this.on = Boolean(this.info.open);
+    this.power = Number(this.on); // follows `on` smoothly
+    this.shut = [this.info.shut ?? []].flat(this.info.shut?.[0]?.length ? 1 : 0).filter((b) => b.length); // blocks that only a shut door makes
+    this.movers = []; // doors and gates that `use()` opens: they turn by `openAngle` or fold up to `openScale` of their width
+    this.digits = []; // the segments of a clock
+    scene.traverse((o) => {
+      if (o.userData.openAngle || o.userData.openScale) this.movers.push(o);
+      if (/^Clock\d+$/.test(o.name)) this.digits.push(o);
+    });
+    this.lights = this.info.use ? this.power : 0;
+    this.move();
     this.flag = scene.getObjectByName('Flag');
     const cloth = this.flag?.isMesh ? this.flag : this.flag?.children[0];
     if (cloth) {
@@ -40,21 +52,46 @@ export class Building {
   get lights() { return this.glow; }
   set lights(v) { this.glow = v; for (const m of this.lit) m.emissiveIntensity = v * m.userData.night; }
 
-  /** What `use()` would do now; null for a building without lights. */
-  get label() { return this.lit.length ? (this.glow ? 'Matikan lampu' : 'Nyalakan lampu') : null; }
-  use() { if (!this.lit.length) return false; this.lights = this.glow ? 0 : 1; return true; }
+  /** What `use()` would do now, for a button; null if there is nothing to use. */
+  get label() { return this.info.use ? this.info.use[this.on ? 'off' : 'on'] : this.lit.length ? (this.glow ? 'Matikan lampu' : 'Nyalakan lampu') : null; }
+  use(on = !this.on) {
+    if (this.info.use) { this.on = on; return true; }
+    if (!this.lit.length) return false;
+    this.lights = this.glow ? 0 : 1;
+    return true;
+  }
 
-  get blocks() { return this.info.blocks; }
+  /** Put doors, gates and lamps where `power` says. */
+  move() {
+    for (const o of this.movers) {
+      if (o.userData.openAngle) o.rotation[o.userData.axis ?? (o.name === 'Lid' ? 'x' : 'y')] = o.userData.openAngle * this.power;
+      else o.scale.x = 1 + (o.userData.openScale - 1) * this.power;
+    }
+    if (this.info.use) this.lights = this.power;
+  }
+
+  /** Show a time on the building's clock, if it has one. */
+  showTime(date = new Date()) {
+    const now = [date.getHours(), date.getMinutes()].map((n) => String(n).padStart(2, '0')).join('');
+    for (const o of this.digits) {
+      const { digit, segment } = o.userData;
+      o.visible = segment === undefined ? date.getSeconds() % 2 === 0 : SEGMENTS[now[digit]].includes(segment);
+    }
+  }
+
+  /** What is in the way. A shut door is, an open one is not. */
+  get blocks() { return this.shut.length && this.power < 0.6 ? [...this.info.blocks, ...this.shut] : this.info.blocks; }
   get position() { return this.object.position; }
   get heading() { return this.object.rotation.y; }
   set heading(a) { this.object.rotation.y = a; }
 
-  /** Move a point (and whatever stands there, `radius` wide) out of the walls. Returns true if it had to. */
-  keepOut(point, radius = 0.25) {
+  /** Move a point (and whatever stands there, `radius` wide and `tall`) out of the walls. Returns true if it had to. */
+  keepOut(point, radius = 0.25, tall = 1.7) {
     this.object.updateMatrixWorld();
     const p = this.object.worldToLocal(PUSH.copy(point));
     let hit = false;
-    for (const [x0, x1, z0, z1] of this.blocks) {
+    for (const [x0, x1, z0, z1, top, bottom = -1] of this.blocks) {
+      if (p.y > top - 0.1 || p.y + tall < bottom) continue; // stands on it, or passes under it
       const out = [p.x - x0 + radius, x1 - p.x + radius, p.z - z0 + radius, z1 - p.z + radius];
       const least = Math.min(...out);
       if (least <= 0) continue;
@@ -73,7 +110,11 @@ export class Building {
   floorAt(point) {
     this.object.updateMatrixWorld();
     const p = this.object.worldToLocal(PUSH.copy(point));
-    return (this.info.floors ?? []).reduce((y, [x0, x1, z0, z1, h]) => (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1 ? Math.max(y, h) : y), 0);
+    return (this.info.floors ?? []).reduce((y, [x0, x1, z0, z1, h, to = h, along = 'x']) => {
+      if (p.x <= x0 || p.x >= x1 || p.z <= z0 || p.z >= z1) return y;
+      const here = h + (to - h) * (along === 'x' ? (p.x - x0) / (x1 - x0) : (p.z - z0) / (z1 - z0));
+      return here > 1 && here > p.y + 0.6 ? y : Math.max(y, here); // a deck overhead is no floor
+    }, 0);
   }
 
   /** How far one can see from a point along a direction before a wall, at most `far`. */
@@ -81,10 +122,10 @@ export class Building {
     this.object.updateMatrixWorld();
     const o = this.object.worldToLocal(new THREE.Vector3().copy(from));
     const d = new THREE.Vector3().copy(direction).applyQuaternion(this.object.quaternion.clone().invert());
-    for (const [x0, x1, z0, z1, h] of this.blocks) {
+    for (const [x0, x1, z0, z1, h, bottom = -1] of this.blocks) {
       let near = 0;
       let end = far;
-      for (const [p, v, a, b] of [[o.x, d.x, x0, x1], [o.y, d.y, -1, h], [o.z, d.z, z0, z1]]) {
+      for (const [p, v, a, b] of [[o.x, d.x, x0, x1], [o.y, d.y, bottom, h], [o.z, d.z, z0, z1]]) {
         if (Math.abs(v) < 1e-6) { if (p < a || p > b) end = -1; continue; }
         const s = (a - p) / v;
         const t = (b - p) / v;
@@ -97,6 +138,12 @@ export class Building {
   }
 
   update(dt) {
+    if (this.info.use && this.power !== Number(this.on)) {
+      const rest = Number(this.on) - this.power;
+      this.power = Math.abs(rest) < 0.002 ? Number(this.on) : this.power + rest * (1 - Math.exp(-(this.info.pace ?? (this.info.swing ? 1.6 : 5)) * dt));
+      this.move();
+    }
+    if (this.digits.length) this.showTime();
     if (!this.cloth) return;
     this.time += dt;
     const { array } = this.cloth;

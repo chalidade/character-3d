@@ -51,5 +51,7 @@ export const KATALOG = [
   { id: 'rice-cooker', nama: 'Rice cooker', jenis: 'perabot', file: 'rice-cooker.glb' },
   { id: 'bangku-kayu', nama: 'Kursi panjang kayu', jenis: 'perabot', file: 'bangku-kayu.glb' },
   { id: 'kursi-kayu', nama: 'Kursi kayu', jenis: 'perabot', file: 'kursi-kayu.glb' },
+  { id: 'spbu', nama: 'SPBU', jenis: 'bangunan', file: 'spbu.glb' },
+  { id: 'reklame-jam', nama: 'Papan reklame dan jam', jenis: 'lapak', file: 'reklame-jam.glb' },
 ];
-export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', perabot: 'Perabot' };
+export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot' };

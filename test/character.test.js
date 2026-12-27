@@ -255,7 +255,7 @@ test('furniture: a door blocks until it is opened, a fan turns, a chair can be s
   assert.equal(door.label, 'Buka');
   door.use(); wait(door, 2);
   assert.ok(!door.keepOut(new THREE.Vector3(0, 0, 0.1)));
-  assert.ok(door.lid.rotation.y < -1.6);
+  assert.ok(door.movers[0].rotation.y < -1.6);
   const fan = build({ blocks: [], swing: 0.7, use: { on: 'a', off: 'b' } }, ['Head', {}, ['Blades', { spin: 26 }]]);
   wait(fan, 1);
   assert.equal(fan.blades.rotation.z, 0);
@@ -313,4 +313,26 @@ test('the sound truck shows, and its trailer follows', () => {
   for (let i = 0; i < 40; i++) car.update(1 / 30);
   assert.ok(jacks.position.y > 0.35);
   assert.ok(Math.sign(car.fold) === -Math.sign(car.heading) && Math.abs(car.fold) < 1.1);
+});
+
+test('a footbridge is walked over and under, and a clock shows the time', () => {
+  const root = new THREE.Group(), info = new THREE.Object3D(); info.name = 'Vehicle';
+  info.userData = { floors: [[0, 4, 0, 1, 0, 3], [4, 10, 0, 1, 3]], blocks: [[4, 10, 1, 1.1, 4, 3]], use: { on: 'Buka', off: 'Tutup' }, open: true, shut: [[-2, -1, 0, 1, 2]] };
+  const gate = new THREE.Object3D(); gate.userData = { openScale: 0.25 };
+  const segments = [...'abcdefg'].map((segment, i) => Object.assign(new THREE.Object3D(), { name: `Clock${i}`, userData: { digit: 1, segment } }));
+  const bridge = new Building(root.add(info, gate, ...segments));
+  const p = new THREE.Vector3(0, 0, 0.5);
+  for (; p.x < 6; p.x += 0.05) p.y = bridge.floorAt(p);
+  assert.equal(p.y, 3);
+  assert.equal(bridge.floorAt(new THREE.Vector3(6, 0, 0.5)), 0);
+  assert.ok(!bridge.keepOut(new THREE.Vector3(6, 0, 1.05)));
+  assert.ok(bridge.keepOut(new THREE.Vector3(6, 3, 1.05)));
+  assert.equal(gate.scale.x, 0.25);
+  assert.ok(!bridge.keepOut(new THREE.Vector3(-1.5, 0, 0.5)));
+  bridge.use();
+  for (let i = 0; i < 90; i++) bridge.update(1 / 30);
+  assert.ok(gate.scale.x > 0.99);
+  assert.ok(bridge.keepOut(new THREE.Vector3(-1.5, 0, 0.5)));
+  bridge.showTime(new Date(2026, 0, 1, 7, 5));
+  assert.equal(segments.filter((o) => o.visible).map((o) => o.userData.segment).join(''), 'abc');
 });
