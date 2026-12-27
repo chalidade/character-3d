@@ -220,7 +220,7 @@ def eye_paint(P, N):
 def lid(s):
     """An eyelid: part of a shell just outside the eye. It is tucked away above it and turns down to blink."""
     side = unit(np.cross([0, 1.0, 0], GAZE)); up = np.cross(GAZE, side); R = EYE_R * 1.045
-    m, n = 9, 17; e, a = np.meshgrid(np.linspace(-1.0, 1.0, m), np.linspace(-1.35, 1.35, n), indexing="ij")
+    m, n = 13, 17; e, a = np.meshgrid(np.linspace(-1.0, 1.0, m), np.linspace(-1.35, 1.35, n), indexing="ij")
     pts = lambda el: (EYE + R * (np.cos(el) * np.cos(a))[..., None] * GAZE + R * (np.cos(el) * np.sin(a))[..., None] * side + R * (np.sin(el) + .05 * np.sin(a) * np.cos(el))[..., None] * up).reshape(-1, 3) * [s, 1, 1]
     shut, open_ = pts(e), pts(np.linspace(.74, 1.45, m)[:, None] + 0 * e) * 1.0
     i = np.arange(m * n).reshape(m, n); p, b, c, d = (k.ravel() for k in (i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]))
@@ -277,7 +277,7 @@ def build(out, anim=True):
         v, f = tidy(m.vertices, keep); v = v + EYE * [s, 1, 1]
         Piece("Eyes", v, f, only("Head", v), eye_paint, 512, .06, thick=0, fine=0).sew(g, world)
         a, b, f = lid(s); nn = unit(a - EYE * [s, 1, 1]); nb = unit(b - EYE * [s, 1, 1])
-        g.mesh("Lid" + n, world(a), np.zeros((len(a), 2)), [(tuple(t), (0, 0, 0)) for t in f], only("Head", a), g.material("Lid", color=(.50, .25, .085, 1), rough=.9, double=True), nn, {"blink": (world(b - a), nb - nn), "squint": (world((b - a) * .45), (nb - nn) * .45)})
+        g.mesh("Lid" + n, world(a), np.zeros((len(a), 2)), [(tuple(t), (0, 0, 0)) for t in f], only("Head", a), g.material("Lid", color=(.58, .275, .10, 1), rough=.9, double=True), nn, {"blink": (world(b - a), nb - nn), "squint": (world((b - a) * .45), (nb - nn) * .45)})
     r = np.random.default_rng(4); hair = []
     for s in (1, -1):
         for i in range(7):
@@ -291,6 +291,10 @@ def build(out, anim=True):
         import gerak
         gerak.clips(g, NAMES, PARENT, HEADS, PAWS)
     g.occlude(lambda n: n != "Whiskers", reach=.06)
+    for name, p, _, _, at in g.placed:                        # lids are lit as when shut, not as folded away, and the closed eye is a dark line
+        if name.startswith("Lid"):
+            rest = world(lid(1 if name == "LidL" else -1)[0]); row = np.linalg.norm(p[:, None] - rest[None], axis=2).argmin(1) // 17
+            c = np.full((len(p), 4), 255, np.uint8); c[:, :3] = np.interp(row, [0, 2, 3, 4, 6], [235, 215, 18, 150, 250])[:, None]; at["COLOR_0"] = g.acc(c, "VEC4", 34962, normalized=True)
     g.save(out)
     print(out, len(g.bin) // 1024, "KB,", sum(len(t) for _, _, _, t, _ in g.placed), "segitiga")
 

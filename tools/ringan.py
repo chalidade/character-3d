@@ -98,6 +98,8 @@ def light(src, out, lent):
     total = sum(len(p["idx"]) for p in parts) / 3
 
     def thin(p, err):
+        if p["name"] == "Lid":                                # folded away at rest, so it looks like nothing worth keeping
+            return p["idx"]
         pos = p["POSITION"].astype(np.float32); e = err * fine(p)
         attr = np.hstack([p["NORMAL"], p["TEXCOORD_0"]]).astype(np.float32)
         dst = np.zeros(len(p["idx"]), np.uint32); w = np.array([.4 * e] * 3 + [30 * e] * 2, np.float32)
@@ -112,7 +114,7 @@ def light(src, out, lent):
     cols = {k: [] for k in ("pos", "nor", "uv", "j", "w", "c")}; idx = []; morph = {n: [] for n in SHAPES if any(n in p["morph"] for p in parts)}; n0 = 0
     for p, i in zip(parts, cut):
         keep, i = np.unique(i, return_inverse=True); idx.append(i.ravel() + n0); n0 += len(keep)
-        x, y, s = p["to"]; uv = np.clip(p["TEXCOORD_0"][keep], 0, 1)
+        x, y, s = p["to"]; uv = np.clip(p["TEXCOORD_0"][keep], 0, 1) if s > 8 else np.full((len(keep), 2), .5)   # one plain colour: stay off the edge
         cols["uv"].append((np.array([x, y]) + uv * s) / used); cols["pos"].append(p["POSITION"][keep]); cols["nor"].append(p["NORMAL"][keep])
         cols["j"].append(p["JOINTS_0"][keep]); cols["w"].append(p["WEIGHTS_0"][keep]); cols["c"].append(p["COLOR_0"][keep])
         for n in morph: morph[n].append(p["morph"][n][keep] if n in p["morph"] else np.zeros((len(keep), 3)))

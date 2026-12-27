@@ -157,6 +157,10 @@ test('light copies share the bones, are small, and bring only the movements that
     const [g, size] = await read(`../assets/ringan/${k.file}`), clips = (g.animations ?? []).map((a) => a.name);
     assert.ok(size < 1e6, k.id);
     assert.equal(g.meshes[0].primitives.length, 1);
+    if (k.id === 'kucing-oren') { // the lids are folded away at rest, and once got lost when the mesh was thinned
+      const i = g.meshes[0].extras.targetNames.indexOf('blink'), t = g.accessors[g.meshes[0].primitives[0].targets[i].POSITION];
+      assert.ok(t.sparse.count > 300 && t.min[1] < -0.012);
+    }
     if (['pocong', 'kucing-oren'].includes(k.id)) assert.ok(clips.includes('Walk'), k.id);
     else { assert.equal(bones(g), bones(json), k.id); assert.deepEqual(clips, k.id === 'kuntilanak' ? ['Float'] : []); }
   }
