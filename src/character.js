@@ -26,8 +26,9 @@ const ACTIVITY_FACE = { Wave: 'happy', Dance: 'happy', Punch: 'angry', Kick: 'an
  * A controllable human. Add `character.object` to a scene, call `move()` with the wanted
  * direction and `update(dt)` once per frame. Everything else is one call per action:
  * `jump()`, `wave()`, `dance()`, `spin()`, `sit(seat)`, `stand()`, `punch()`, `kick()`, `hit()`, `fall()`,
- * `getUp()`, `handsUp()`, and `ride(vehicle, clip)` with `leave()`. The face is separate and
+ * `getUp()`, `handsUp()`, `float()`, and `ride(vehicle, clip)` with `leave()`. The face is separate and
  * works during any action: `express(name)` and `talk(seconds)`. He blinks by himself.
+ * Not every model has every clip: ghosts and animals have their own set. A call the model has no clip for returns false.
  */
 export class Character extends THREE.EventDispatcher {
   /** @param {string|ArrayBuffer} source URL of character.glb, or its bytes */
@@ -77,6 +78,7 @@ export class Character extends THREE.EventDispatcher {
     this.phase = 0;
     this.wish = new THREE.Vector3();
     this.running = false;
+    this.floating = false;
     this.spinLeft = 0;
     this.current = null; // name of the one-shot being played
     this.seat = null;
@@ -96,6 +98,7 @@ export class Character extends THREE.EventDispatcher {
     if (this.state === 'down') return this.#done() ? 'Lying' : 'Fall';
     if (this.state === 'getUp') return 'GetUp';
     if (this.state === 'pose' || this.state === 'riding') return this.current;
+    if (this.floating) return 'Float';
     if (this.spinLeft) return 'Spin';
     return this.speed > (WALK_SPEED + RUN_SPEED) / 2 ? 'Run' : this.speed > 0.15 ? 'Walk' : 'Idle';
   }
@@ -150,9 +153,17 @@ export class Character extends THREE.EventDispatcher {
   /** Stand with raised hands. `handsUp(false)` lowers them, and so does walking. */
   handsUp(on = true) {
     if (!on) { if (this.state === 'pose') this.state = 'free'; return true; }
-    if (this.state !== 'free' && this.state !== 'action') return false;
+    if (!this.actions.HandsUp || (this.state !== 'free' && this.state !== 'action')) return false;
     this.#start('HandsUp');
     this.state = 'pose';
+    return true;
+  }
+
+  /** Rise off the ground (ghosts only). `move()` then glides instead of walking. */
+  float(on = true) {
+    if (!this.actions.Float) return false;
+    this.floating = on;
+    if (on && ['pose', 'action'].includes(this.state)) this.state = 'free';
     return true;
   }
 
@@ -216,7 +227,8 @@ export class Character extends THREE.EventDispatcher {
    *   the direction the sitter faces. Seats should be `info.SitIdle.seat` metres high.
    */
   sit(seat) {
-    if (this.state !== 'free' && !(this.state === 'action' && this.current !== 'Jump')) return false;
+    if (!this.actions.SitDown || (this.state !== 'free' && !(this.state === 'action' && this.current !== 'Jump'))) return false;
+    this.floating = false;
     this.seat = seat;
     this.spinLeft = 0;
     this.state = 'approach';
@@ -367,6 +379,9 @@ export class Character extends THREE.EventDispatcher {
     } else if (this.state === 'sitting') {
       goal.SitIdle = 1;
       rate = 25;
+    } else if (this.floating) {
+      goal.Float = 1;
+      rate = 3;
     } else {
       const v = this.speed;
       const r = THREE.MathUtils.clamp((v - walk) / (run - walk), 0, 1);

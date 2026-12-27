@@ -58,7 +58,7 @@ class Fitting:
             c[chest] = np.maximum.accumulate(c[chest][::-1])[::-1]
             hung.append(lambda y, c=gaussian_filter(c, 1.2) * sign: np.interp(y, g, c))
         self.hung = hung
-        self.pieces, self.hidden, self.sole, self.covered, self.ink = [], set(), None, None, None
+        self.pieces, self.hidden, self.sole, self.covered, self.ink, self.barefoot = [], set(), None, None, None, False
 
     def arm(self, p, side):
         """Along the arm (0 shoulder, 1 elbow, 2 wrist), distance from the bone, and the angle round it."""
@@ -423,6 +423,12 @@ def soles(b, colour, wide=.07, top=.10, rough=.8, name="Sole", trim=None):
     v, f = join(*parts)
     b.solid(name, v, f, np.vstack(w), colour, rough)
     b.sole = v
+
+
+def barefoot(b):
+    """No shoes: the person stands on the skin of the feet."""
+    b.sole = np.vstack([Foot(b, s).v for s in ("Left", "Right")])
+    b.barefoot = True
 
 
 def sandals(b, colour=(.17, .13, .11), sole=(.10, .085, .08)):
@@ -2067,3 +2073,63 @@ def hijab_pink(b):
     handbag(b, [top], r, S, (.50, .245, .13), side="Right", drop=2.9, size=(1.05, .66, .30), strap=.08, flare=.45)
     canvas_plain = (.33, .295, .27)
     shoes(b, canvas_plain, (.42, .39, .36), top=.70, low=.44, mouth=.44, thick=.14)
+
+
+# --- ghosts -------------------------------------------------------------------------------
+def ragged(u, turns, seed, low=.35):
+    """Torn edge: straight cuts between random points, `turns` of them round the hem. u runs once from 0 to 1."""
+    r = np.random.default_rng(seed); n = turns * 2
+    at = (np.arange(n) + r.uniform(-.32, .32, n)) / n; h = np.where(np.arange(n) % 2, r.uniform(low, 1, n), r.uniform(-1, -low, n))
+    return np.interp(u % 1, np.concatenate([[at[-1] - 1], at, [at[0] + 1]]), np.concatenate([[h[-1]], h, [h[0]]]))
+
+
+@outfit
+def kuntilanak(b):
+    """A worn-out white dress with a torn hem and sleeves, bare feet, long black hair."""
+    cloth_ = np.array([.80, .765, .69]); rust = np.array([.36, .12, .09])
+    hem = b.ground + 2.7; seam = b.waist + .55
+    r = b.room([-6, hem - 1.2, -2.7], [6, b.base[b.used][:, 1].max() + .6, 3.0], .085)
+    S = shirt_field(b, r, .09, [(0, .10), (.5, .13), (1, .20), (1.4, .32), (1.7, .46), (2, .55)],
+                    [(hem - 1, 1.05), (b.knee, .80), (b.hip, .42), (seam - .15, .12), (seam, .07), (b.shoulder - .6, .08)], neck=.05, folds=.085, square=2.15, loose=lambda y: ease(-y, -seam - .2, -b.hip))
+
+    def cuffs(p):
+        out = np.full(len(p), 9.0)
+        for s in ("Left", "Right"):
+            t, q = b.arm(p, s); ax = unit(b.at[s + "Hand"] - b.at[s + "ForeArm"]); e1 = unit(np.cross(ax, Z)); e2 = np.cross(ax, e1); d = p - b.at[s + "Hand"]
+            u = np.arctan2(d @ e2, d @ e1) / (2 * np.pi)
+            L = np.linalg.norm(b.at[s + "Hand"] - b.at[s + "ForeArm"])
+            out = np.where((q < 1.6) & (t > 1.1), np.minimum(out, (1.66 + .13 * ragged(u, 8, 3 + (s == "Left")) - t) * L), out)
+        return out
+    round_ = lambda p: np.arctan2(p[..., 0], p[..., 2]) / (2 * np.pi)
+    torn = lambda p: p[..., 1] - hem - .55 * ragged(round_(p), 13, 5) - .5 * bump(round_(p) - .07, .025) - .8 * bump(round_(p) + .42, .02)
+    scoop = lambda p: np.where(p[..., 2] > 0, b.shoulder - .38 + .75 * ease(np.abs(p[..., 0]), .25, 1.0), b.neck - .05 + .3 * ease(np.abs(p[..., 0]), .5, 1.1)) - p[..., 1]
+    slit = lambda p: np.where((p[..., 2] > .1) & (p[..., 1] > b.shoulder - 1.1), np.abs(p[..., 0]) - .10 * ease(p[..., 1], b.shoulder - 1.0, b.shoulder - .5) + .012, 9)
+    hole = lambda p: np.where(p[..., 2] > .2, (np.abs(p[..., 0] + .62) / .14 + np.abs(p[..., 1] - hem - 1.55) / .26 - 1) * .14, 9)
+    spots = [(.05, seam - .75, .42), (-1.0, b.hip - 1.0, .55), (1.05, b.hip - .75, .50), (.45, b.knee + .45, .62), (-1.25, b.knee + .1, .45), (0, b.shoulder - .75, .40), (-.45, b.shoulder - .5, .30), (.5, b.shoulder - .55, .28)]
+
+    def worn(P, N, low):
+        x, y, z = np.moveaxis(P, -1, 0)
+        w1, w2, w3 = waves(P, (1.0, 1.0, 1.0), 61), waves(P, (.35, .35, .35), 62), waves(P, (.12, .12, .12), 63)
+        a = cloth_ * (1 + .05 * w1 + .03 * w2)[..., None]
+        k = np.zeros(x.shape)
+        for i, (sx, sy, rad) in enumerate(spots):
+            front = z > 0 if i != 4 else np.ones(x.shape, bool)
+            d = np.hypot(x - sx + .10 * w1, (y - sy) * np.where(y < sy, .55, 1))                    # soaked in and run down
+            k = np.maximum(k, ease(rad * (.72 + .42 * w1 + .34 * w2 + .12 * w3) - d, -.12, .30) * front * (.60 + .25 * w2))
+        dirt = ease(hem + 1.3 - y, 0, 1.6) * (np.abs(x) < 3) * (y < b.hip) * (.45 + .35 * w1 + .25 * w2)
+        for s in ("Left", "Right"):
+            t, q = b.arm(P, s); k = np.maximum(k, ease(t, 1.22, 1.62) * (q < 1.6) * (np.sign(x) == (1 if s == "Left" else -1)) * (.55 + .35 * w1 + .3 * w2))
+        k = np.clip(np.maximum(k, dirt), 0, .85)[..., None]
+        a = a * (1 - k) + rust * (1 + .2 * w2[..., None]) * k
+        h = 1.3 * cloth_height(P, N, b, 71)
+        below = (y < seam) * (y > hem) * (np.abs(x) < 2.6); u = np.arctan2(x, z)
+        h = h + below * .030 * np.sin(u * 34 + 2 * w1) * ease(-y, -seam, -seam + .1) * (1 - ease(-y, -seam + .2, -seam + 1.6)) - .03 * bump(y - seam, .02) * (np.abs(x) < 1.9)
+        strip = (z > 0) & (y < b.shoulder - .7) & (y > seam)
+        h = h - .016 * strip * bump(np.abs(x) - .11, .012)
+        for i in range(5):
+            m, up, _ = button(P, (0, b.shoulder - .95 - .42 * i), .05)
+            a[m & strip] = (.42, .36, .28); h = np.where(m & strip, h + up, h)
+        return a, h
+    b.add("Robe", r, S, 15000, lambda P, N: worn(P, N, None), [scoop, slit, torn, cuffs, hole], weigh=skirted(b, .75), size=2048, calm=8, hide=.55)
+    locks(b, r, S, (.050, .050, .058), tris=11000, face_=(.70, 1.26))
+    barefoot(b)

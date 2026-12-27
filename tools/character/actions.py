@@ -93,7 +93,7 @@ def vehicle(name):
         b = f.read(20); return json.loads(f.read(struct.unpack("<I", b[12:16])[0]))["nodes"][0]["extras"]
 
 
-def add_actions(emit, sk, stand, root, idle, ease_ends):
+def add_actions(emit, sk, stand, root, idle, ease_ends, extra=()):
     p = Poser(sk, stand, root); K, P, J = p.key, p.P, p.J
     v = np.array
     hip, chest, head = P[J["Hips"]][1], P[J["Spine2"]][1] + .10, P[J["Head"]][1] + .06
@@ -157,6 +157,16 @@ def add_actions(emit, sk, stand, root, idle, ease_ends):
                         handL=(.33 + a, head - .02 + b, .14), handR=(-.33 + a, head + .01 + b, .14), poleL=(.6, -1, .1), poleR=(-.6, -1, .1), pointL=(.12, 1, .06), pointR=(-.12, 1, .06), palmL=(0, -.1, 1), palmR=(0, -.1, 1), curl=(.06, .06)))
         W.append(w); R.append(r)
     emit("HandsUp", sk.local(np.array(W)), np.array(R), loop=True)
+
+    if "Float" in extra:                                     # hanging in the air, arms drifting: loops
+        n = 90; W, R = [], []
+        for t in np.arange(n + 1) / n * 2 * np.pi:
+            up_, a, b = .38 + .05 * np.sin(t), np.sin(t - .9), np.sin(t - 1.6)
+            w, r = p.pose(K(hips=(.015 * np.sin(t + 1), up_, -.02), turn=(.05 + .02 * a, .05 * np.sin(t), .02 * b), chest=(-.05 + .03 * a, 0, 0), head=(.10 - .03 * b, .08 * np.sin(t + .6), .05 * a), curl=(.38, .30),
+                            handL=(.50 + .03 * a, chest - .20 + up_ + .05 * a, .16), handR=(-.48 - .03 * b, chest - .24 + up_ + .05 * b, .20), poleL=(.6, -.5, -1), poleR=(-.6, -.5, -1), pointL=(.75, -.45, .35 + .1 * b), pointR=(-.75, -.50, .40 + .1 * a), palmL=(0, -1, .1), palmR=(0, -1, .1),
+                            footL=fL + [-.02, up_ + .02 + .015 * a, -.05 + .02 * a], footR=fR + [.03, up_ + .07 + .015 * b, -.13 + .02 * b], kneeL=(.05, 0, 1), kneeR=(-.05, 0, 1), toeL=(.95, .05, 0), toeR=(1.05, -.05, 0)))
+            W.append(w); R.append(r)
+        emit("Float", sk.local(np.array(W)), np.array(R), loop=True)
 
     # --- on vehicles: the clip is in the vehicle's own space, so give the character the vehicle's place ---
     def ride(name, car, seat, hold, feet, lean, bend=0, knees=.25, pedal=0, toes=(0, 0), sit=.085, **more):

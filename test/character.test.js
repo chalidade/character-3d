@@ -111,6 +111,23 @@ test('refines single, grouped and cloned materials', () => {
   assert.ok(Object.hasOwn(mesh.material, 'onBeforeCompile'));
 });
 
+test('a ghost floats, others refuse, and missing clips are refused too', async () => {
+  const c = make();
+  assert.ok(!c.float());
+  const b = await readFile(new URL('../assets/kuntilanak.glb', import.meta.url));
+  const names = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).animations.map((a) => a.name);
+  assert.ok(names.includes('Float'));
+  const clip = (n) => Object.assign(new THREE.AnimationClip(n, 1, []), { userData: { loop: true, speed: n === 'Run' ? 3 : 1 } });
+  const g = new Character({ scene: new THREE.Group(), animations: ['Idle', 'Walk', 'Run', 'Float'].map(clip) });
+  assert.ok(g.float()); g.move(0, 1); run(g, 2);
+  assert.equal(g.activity, 'Float');
+  assert.ok(g.position.z > 1 && g.weights.Float > 0.95);
+  for (const what of ['jump', 'punch', 'fall', 'handsUp']) assert.ok(!g[what](), what);
+  assert.ok(!g.sit({ position: new THREE.Vector3(), heading: 0 }));
+  g.float(false); g.move(0, 0); run(g, 2);
+  assert.equal(g.activity, 'Idle');
+});
+
 test('falls, stays down, gets up again', () => {
   const c = make();
   assert.ok(c.fall()); run(c, 3);

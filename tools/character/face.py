@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
@@ -23,6 +23,7 @@ def use(portrait):
     MOUTH = portrait.get("mouth", 706)                     # height of the lips
     JAW_BASE = portrait.get("jaw_base", [5.7, 5.9])         # heights on the mesh between which the jaw fades into the neck
     PLAIN = portrait.get("plain")                          # drawn beard to replace by skin: see shave
+    SOCKETS = portrait.get("sockets", 0)                   # 0..1: how black the skin round the eyes is (ghosts)
     RIMS = portrait.get("glasses")                         # drawn spectacles to take off: see no_glasses
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
@@ -136,6 +137,12 @@ class Face:
         ink = np.full(a.shape, .88)
         ink[near] *= np.where(lash_roots[root, 1] < self.mid[1] - .02, LOWER_LASH, 1)
         out *= 1 - (ink * np.exp(-(d / .016) ** 2))[..., None]
+        if SOCKETS:
+            e = self.to_base(EYES)
+            r = np.min([np.hypot((P[..., 0] - x) / .30, (P[..., 1] - y + .03) / np.where(P[..., 1] > y - .03, .17, .23)) for x, y in e], 0)
+            r = r + .10 * np.sin(P[..., 0] * 31) * np.sin(P[..., 1] * 27)
+            dark = SOCKETS * (1 - smooth(r, .35, 1.25)) * (P[..., 2] > self.mid[2] - .8) * C
+            out = out * (1 - dark[..., None]) + np.array([.035, .03, .032]) * dark[..., None]
         # mouth cavity: everything behind the lips is dark red
         lip = self.to_base(np.array([371., MOUTH]))
         rx, ry = (P[..., 0] - lip[0]) / .36, (P[..., 1] - lip[1]) / .28

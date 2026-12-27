@@ -95,7 +95,7 @@
 <body>
 <canvas id="view" aria-label="Dunia 3D dengan karakter yang bisa digerakkan"></canvas>
 <div id="left">
-  <button id="open" aria-label="Pilih karakter, kendaraan, atau bangunan"><img id="face" alt="" width="46" height="46"><span><b id="name"></b><small id="status" aria-live="polite">Diam</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+  <button id="open" aria-label="Pilih karakter, hantu, kendaraan, atau bangunan"><img id="face" alt="" width="46" height="46"><span><b id="name"></b><small id="status" aria-live="polite">Diam</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
   <p id="tip"></p>
 </div>
 <button id="near" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="17" r="3"/><circle cx="18.500" cy="17" r="3"/><path d="M8.500 17h5.500l3-7h-3M5 11.500h6l2.500 5.500M16.800 10.500l1.700 6.500"/></svg><span></span></button>
@@ -113,6 +113,7 @@
     <button data-do="dance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/></svg><span>Joget</span><kbd>2</kbd></button>
     <button data-do="spin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-2.600-5.900M20 3v4.500h-4.500"/></svg><span>Putar</span><kbd>Q</kbd></button>
     <button data-do="hands"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="2"/><path d="M12 11v5l-3 5.500M12 16l3 5.500M12 12l-5-2V4M12 12l5-2V4"/></svg><span>Angkat tangan</span><kbd>U</kbd></button>
+    <button data-do="float" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 8.500v5l-2.500 4M12 13.500l2 4M12 9.500L5 8M12 9.500L19 8M6 21c2-1.300 4 1.300 6 0s4 1.300 6 0"/></svg><span>Melayang</span><kbd>G</kbd></button>
     <button data-do="hit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2 5 5-2.500-2 5 5 2-5 2 2 5-5-2-2 4.500-2-4.500-5 2 2-5-5-2 5-2-2-5 5 2.500z"/></svg><span>Kena pukul</span><kbd>H</kbd></button>
     <button data-do="fall"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="15" r="2"/><path d="M9 16.500h11M9 16.500l4-5 3.500 1.500M3 21h18"/></svg><span>Jatuh</span><kbd>L</kbd></button>
   </div>
@@ -137,7 +138,7 @@
   </div>
 </div>
 <div id="gallery" hidden>
-  <header><h1 tabindex="-1">Pilih karakter, kendaraan, atau bangunan</h1><button id="close">Main</button><div id="kinds" role="group" aria-label="Saring"></div></header>
+  <header><h1 tabindex="-1">Pilih karakter, hantu, kendaraan, atau bangunan</h1><button id="close">Main</button><div id="kinds" role="group" aria-label="Saring"></div></header>
   <div id="cards"></div>
   <p id="busy" role="status" hidden></p>
 </div>

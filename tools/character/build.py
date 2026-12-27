@@ -117,6 +117,8 @@ if WEAR:
         raise SystemExit
     outfit = wear.dress(who, base, base_faces, names, heads, weights, ground, face, chin_low, args.src)
     hidden, SHORT = outfit.hidden | (shoes.deleted if outfit.sole is None else set()), False
+    if outfit.barefoot:
+        ground = outfit.sole[:, 1].min()
 else:
     live = True
     sv, sw = shirt.fit(base), shirt.skin(weights)
@@ -471,7 +473,16 @@ def opaque(ti):
 e = np.asarray(eye_img)[..., :3].astype(np.float32) / 255
 sat = smooth(e.max(-1) - e.min(-1), .12, .3)[..., None]          # iris is the saturated part
 eye_tex = (np.clip(e * [.9, .87, .84] * (1 - sat) + e.mean(-1, keepdims=True) * who["eyes"]["iris"] * sat, 0, 1) * 255).astype(np.uint8)
-add("Eyes", eyes, g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.08),
+glow = who["eyes"].get("glow")                                  # colour of eyes that shine out of black sockets
+if glow:
+    x, y = np.meshgrid(np.arange(512), np.arange(512))
+    r = np.minimum(np.hypot(x - 361, y - 152), np.hypot(x - 149, y - 363)) / 58        # 1 at the rim of the iris
+    lit = (1 - smooth(r, .18, .62))[..., None] * np.array(glow) + (1 - smooth(r, .4, 1.15))[..., None] * np.array(glow) ** 2 * .22
+    eye_tex = (eye_tex * .07).astype(np.uint8)
+eye_mat = g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.08)
+if glow:
+    g.g["materials"][eye_mat].update(emissiveTexture=g.texture(Image.fromarray((np.clip(lit, 0, 1) * 255).astype(np.uint8))), emissiveFactor=[1, 1, 1])
+add("Eyes", eyes, eye_mat,
     [f[1:] for f in eyes.faces if opaque(f[2])])
 
 teeth = Proxy(f"{AS}/teeth/teeth_base", "teeth_base")
@@ -588,7 +599,7 @@ if "uniform" in who:
     g.mesh("Print", world(v), uv, f, w, g.material("Print", g.texture(trim.print_cell(**who["uniform"]), "PNG"), rough=.9, alpha="BLEND"), n)
 if not args.no_anim:
     from clips import add_clips
-    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])))
+    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])), extra=who.get("clips", ()))
 g.occlude(lambda name: name not in ("Hair", "Lashes", "Print") and not (SHORT and name.startswith("Cuff")))   # a hem would blacken the cloth it covers
 g.save(args.out)
 print(args.out, len(g.bin) // 1024, "KB, height", round(world(base[:13380])[:, 1].max(), 3))

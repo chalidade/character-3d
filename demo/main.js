@@ -9,8 +9,11 @@ import { SUN, buildWorld, softSpot } from './world.js';
 const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri',
-  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan',
+  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
+
+const TYPE = { karakter: Character, hantu: Character, kendaraan: Vehicle, bangunan: Building };
+const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float' }; // what a button needs from the model
 
 const item = (id) => KATALOG.find((k) => k.id === id);
 
@@ -88,10 +91,10 @@ async function start() {
   };
   const loaded = {}; // promises, by id
   const load = (id) => loaded[id] ??= bytes(document.documentElement.dataset.assets + item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
-    .then((b) => ({ karakter: Character, kendaraan: Vehicle, bangunan: Building })[item(id).jenis].load(b)).catch((e) => { delete loaded[id]; throw e; });
+    .then((b) => TYPE[item(id).jenis].load(b)).catch((e) => { delete loaded[id]; throw e; });
   let busy = (text) => { $('#load').textContent = text; };
   const wanted = location.hash.slice(1).split('+').map(item).filter(Boolean);
-  let who = wanted.find((k) => k.jenis === 'karakter')?.id ?? 'pemuda';
+  let who = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? 'pemuda';
   let [hero, sky] = await Promise.all([load(who), bytes('./park.hdr.jpg').then(loadSky)]);
   scene.add(hero.object);
   scene.environment = skyLight(sky);
@@ -123,6 +126,7 @@ async function start() {
     hit: () => hero.hit(),
     fall: () => (hero.state === 'down' ? hero.getUp() : hero.fall()),
     hands: () => hero.handsUp(hero.state !== 'pose'),
+    float: () => hero.float(!hero.floating),
     ride: () => (riding() ? getOff() : getOn()),
     doors: () => {
       const open = !car.doorsOpen;
@@ -168,7 +172,7 @@ async function start() {
   for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyR: 'ride', KeyO: 'doors', KeyB: 'boot' };
+    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyR: 'ride', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
@@ -179,9 +183,9 @@ async function start() {
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   const needs = { ride: () => car, doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
-  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands'];
+  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float'];
   const run = (name) => {
-    if (needs[name] && !needs[name]()) return;
+    if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;
     if (riding() && onFoot.includes(name)) getOff();
     act[name]();
     if (hero.state === 'down') Object.assign(cam, { pitch: 0.5, dist: 4.6 }); // see all of him on the ground
@@ -261,6 +265,7 @@ async function start() {
     const name = (b, text) => { $(`[data-do=${b}] span`).textContent = text; };
     name('sit', e.activity === 'SitIdle' ? 'Berdiri' : 'Duduk');
     name('fall', e.activity === 'Lying' ? 'Bangun' : 'Jatuh');
+    $('[data-do=float]').setAttribute('aria-pressed', hero.floating);
     name('ride', riding() ? 'Turun' : 'Naik');
   };
   hero.addEventListener('activity', showActivity);
@@ -273,6 +278,7 @@ async function start() {
     if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
     $('[data-tab=kendaraan]').hidden = !car;
     for (const n in needs) $(`[data-do=${n}]`).hidden = !needs[n]();
+    for (const n in CLIP) $(`[data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
     if (!car && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
     history.replaceState(null, '', `#${who}${carItem ? `+${carItem.id}` : ''}${houseItem ? `+${houseItem.id}` : ''}`);
   };
@@ -392,7 +398,7 @@ async function start() {
     busy = (text, part) => { $('#busy').textContent = text; card.style.setProperty('--done', part); };
     $('#busy').hidden = false;
     try {
-      await ({ karakter: swap, kendaraan: bring, bangunan: build })[item(id).jenis](id);
+      await ({ kendaraan: bring, bangunan: build }[item(id).jenis] ?? swap)(id);
       $('#busy').hidden = true;
       gallery(false);
     } catch (e) {

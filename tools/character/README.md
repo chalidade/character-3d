@@ -31,7 +31,9 @@ Semua angka milik satu orang ada di `characters/<nama>.json`. `characters/pemuda
 | `slim` | seberapa banyak badan, perut, dan dada dirampingkan |
 | `arms`, `legs` | tebal di tiap sendi, tambahan panjang tiap tulang, ukuran tangan |
 | `shirt`, `jeans`, `belt` | warna (0 sampai 1), batas gulungan lengan, tebal lengan baju, garis bahu |
-| `eyes` | warna iris |
+| `eyes` | warna iris; `glow` untuk mata hantu yang menyala |
+| `wear` | nama baju di `wear.py`, dipotong mengikuti badan; menggantikan `shirt`, `jeans`, `belt` |
+| `clips` | gerakan tambahan di luar yang standar, misalnya `Float` (melayang) |
 | `portrait` | letak wajah di sheet (`corner`, `zoom`), titik mata, hidung, mulut (`landmarks`), garis rahang, area kulit, dan seberapa jauh garis gambar dihapus (`ink`) |
 
 ### Membuat karakter baru
@@ -51,4 +53,4 @@ Semua angka milik satu orang ada di `characters/<nama>.json`. `characters/pemuda
 
 Lambang di seragam buatan sendiri. Jangan memakai logo atau nama asli tanpa izin pemiliknya.
 
-Yang belum bisa lewat file setelan: model rambut lain (`hair.py`), jenis pakaian lain (`outfit.py`, `trim.py`, dan bagian outfit di `build.py`), dan badan perempuan. Itu perlu tambahan kode.
+Pakaian, rambut, topi, dan sepatu baru ditulis sebagai fungsi `@outfit` di `wear.py`. `portrait.glasses` menghapus kacamata dari potret, `portrait.sockets` menghitamkan sekitar mata.
