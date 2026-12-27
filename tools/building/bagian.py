@@ -199,7 +199,7 @@ class Shop(Thing):
         """A painted kerb along a path of (x, z) points; the pavement lies to its left."""
         p = np.array(path, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; n = max(1, round(s[-1] / l)); cut = np.linspace(0, s[-1], n + 1); f = lambda v: np.stack([np.interp(v, s, p[:, 0]), np.interp(v, s, p[:, 1])], -1)
         for i in range(n):
-            q = np.r_[cut[i], s[(s > cut[i] + 1e-6) & (s < cut[i + 1] - 1e-6)], cut[i + 1]]; c = f(q); d = f(np.minimum(q + .02, s[-1])) - f(np.maximum(q - .02, 0)); d /= np.linalg.norm(d, axis=1)[:, None]; left = np.stack([d[:, 1], -d[:, 0]], 1); a, b = c, c + left * w; m = mats[i % len(mats)]; v = lambda e, hh: np.stack([e[:, 0], np.full(len(e), y + hh), e[:, 1]], 1)
+            q = np.r_[cut[i], s[(s > cut[i] + 1e-6) & (s < cut[i + 1] - 1e-6)], cut[i + 1]]; c = f(q); d = f(np.minimum(q + .02, s[-1])) - f(np.maximum(q - .02, 0)); d /= np.linalg.norm(d, axis=1)[:, None]; left = np.stack([d[:, 1], -d[:, 0]], 1); a, b = c - left * .008, c + left * w; m = mats[i % len(mats)]; v = lambda e, hh: np.stack([e[:, 0], np.full(len(e), y + hh), e[:, 1]], 1)
             top = [v(a + left * .02, h), v(b, h)]
             for g in ((v(a, 0), v(a, h - .02)), (v(a, h - .02), top[0]), top) + (((v(b, h), v(b, 0)),) if both else ()):
                 for j in range(len(q) - 1):
