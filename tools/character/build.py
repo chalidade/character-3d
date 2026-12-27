@@ -69,7 +69,11 @@ chin = np.array([0, face.mid[1] - 1.05, 0])
 
 def grow(p):
     w = smooth(p[:, 1], chin[1] - .35, chin[1] + .15) * (np.abs(p[:, 0]) < 1.4)
-    return p + (w * (HEAD - 1))[:, None] * (p - chin)
+    out = p + (w * (HEAD - 1))[:, None] * (p - chin)
+    if "face_width" in who:                              # broaden the whole head, and the cheeks and jaw some more
+        whole, low = who["face_width"]
+        out[:, 0] += p[:, 0] * w * (whole + low * (1 - smooth(p[:, 1], face.mid[1] - .55, face.mid[1] + .15)))
+    return out
 
 
 base = grow(base)

@@ -3,6 +3,7 @@
  "about": "Penjaga taman safari dari model sheet kedua: rambut belah samping disisir naik, seragam lengan pendek, celana kargo, sepatu bot, jam tangan.",
  "scale": 1.05,
  "head": 1.09,
+ "face_width": [0.06, 0.05],
  "targets": {
   "macrodetails/asian-male-young": 1,
   "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
