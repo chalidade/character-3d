@@ -27,6 +27,8 @@ SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
 CARE = {"ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2))}
+# further light copies with some parts left out: the copy's name -> (whose, without)
+ALSO = {"anak-kuncir-tanpa-tas": ("anak-sd-kuncir", {"Backpack", "BagStrap"})}
 
 
 class File:
@@ -82,11 +84,11 @@ def collar(parts, name, low, around=72):
 
 def light(src, out, lent):
     """lent: names of the clips it can borrow, which are left out."""
-    f = File(src); g = f.g; parts = []; care = CARE.get(Path(src).stem, {})
+    f = File(src); g = f.g; parts = []; care = CARE.get(Path(src).stem, {}); without = DROP | ALSO.get(Path(out).stem, ("", set()))[1]
     for m in g["meshes"]:
         for p in m["primitives"]:
             mat = g["materials"][p["material"]]; name = mat["name"]
-            if m["name"].startswith("Prop_") or name in DROP or m["name"] in DROP or (name == "Hair" and m["name"] == "Hair"):
+            if m["name"].startswith("Prop_") or name in without or m["name"] in without or (name == "Hair" and m["name"] == "Hair"):
                 continue
             pbr = mat["pbrMetallicRoughness"]; at = p["attributes"]
             part = dict(name=name, idx=f.acc(p["indices"]).ravel().astype(np.uint32), **{k: f.acc(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0", "COLOR_0")})
@@ -203,6 +205,7 @@ if __name__ == "__main__":
     him = File(f"{src}/character.glb").g; bones = lambda g: [g["nodes"][j]["name"] for j in g["skins"][0]["joints"]]; clips = {a["name"] for a in him["animations"]}
     for p in sorted(Path(src).glob("*.glb")):
         f = File(p)
-        if "skins" not in f.g or (names and p.stem not in names): continue
+        if "skins" not in f.g: continue
         child = any(a["name"] == "Idle" and a.get("extras", {}).get("peaceful") for a in f.g["animations"])       # shorter: sits in his own way
-        light(p, f"{out}/{p.stem}.glb", set() if bones(f.g) != bones(him) else clips - {"Idle", "SitDown", "SitIdle", "StandUp"} if child else clips)
+        for name in (p.stem, *(k for k, (of, _) in ALSO.items() if of == p.stem)):
+            if not names or name in names: light(p, f"{out}/{name}.glb", set() if bones(f.g) != bones(him) else clips - {"Idle", "SitDown", "SitIdle", "StandUp"} if child else clips)
