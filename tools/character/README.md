@@ -41,4 +41,14 @@ Semua angka milik satu orang ada di `characters/<nama>.json`. `characters/pemuda
 3. Sesuaikan bentuk badan dan warna, lalu jalankan `build.py` dengan `--out` ke nama file lain.
 4. Bandingkan dengan sheet dari depan dan samping.
 
-Yang belum bisa lewat file setelan: model rambut lain (`hair.py`), jenis pakaian lain (`outfit.py` dan bagian outfit di `build.py`), dan badan perempuan. Itu perlu tambahan kode.
+`characters/penjaga-safari.json` adalah karakter kedua (hasilnya `assets/penjaga-safari.glb`). Setelan tambahan yang dipakainya, semuanya opsional:
+
+- `portrait.smile`: potret tersenyum dengan gigi digambar ulang jadi mulut tertutup. `portrait.even`, `broad_jaw`, `nostrils`, `lid` untuk merapikan potret.
+- `shirt.short`: lengan pendek, berakhir di bagian ini dari lengan atas. `undershirt`: kaus dalam di kerah yang terbuka.
+- `jeans.hem`, `jeans.denim`: tinggi ujung celana dan kuatnya motif denim.
+- `hair.style` `swept`, `hair.line`, `hair.crop`: rambut disisir naik, tinggi garis rambut, dan ketebalan sisi.
+- `shoes`, `boots`: model sepatu dan sepatu bot. `uniform`: saku, epolet, lambang, papan nama, saku kargo, dan jam tangan (`trim.py`).
+
+Lambang di seragam buatan sendiri. Jangan memakai logo atau nama asli tanpa izin pemiliknya.
+
+Yang belum bisa lewat file setelan: model rambut lain (`hair.py`), jenis pakaian lain (`outfit.py`, `trim.py`, dan bagian outfit di `build.py`), dan badan perempuan. Itu perlu tambahan kode.

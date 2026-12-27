@@ -7,6 +7,8 @@ const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri' };
 
+const CAST = { pemuda: '../assets/character.glb', ranger: '../assets/penjaga-safari.glb' };
+
 const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -71,10 +73,11 @@ async function start() {
     return inline ? Uint8Array.from(atob(inline.textContent.trim()), (c) => c.charCodeAt(0)).buffer
       : (await fetch(new URL(url, import.meta.url))).arrayBuffer();
   };
-  const [hero, sky] = await Promise.all([
-    bytes('glb', '../assets/character.glb').then((b) => Character.load(b)),
-    bytes('sky', './park.hdr.jpg').then(loadSky),
-  ]);
+  const load = (who) => bytes(who, CAST[who]).then((b) => Character.load(b));
+  const wanted = location.hash.slice(1);
+  let who = wanted in CAST ? wanted : 'pemuda';
+  let [hero, sky] = await Promise.all([load(who), bytes('sky', './park.hdr.jpg').then(loadSky)]);
+  const cast = { [who]: hero };
   scene.add(hero.object);
   scene.environment = skyLight(sky);
   const world = buildWorld(scene, hero.info.SitIdle.seat, sky);
@@ -181,10 +184,47 @@ async function start() {
   const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9, 9); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
-  hero.addEventListener('activity', (e) => {
+  const showActivity = (e) => {
     $('#status').textContent = LABEL[e.activity];
     $('[data-do=sit]').firstChild.textContent = e.activity === 'SitIdle' ? 'Berdiri ' : 'Duduk ';
+  };
+  hero.addEventListener('activity', showActivity);
+
+  // --- who is on stage -----------------------------------------------------
+  const pick = $('#cast');
+  const markCast = () => { for (const b of pick.children) b.setAttribute('aria-pressed', b.dataset.who === who); };
+  async function swap(name) {
+    if (name === who || pick.inert) return;
+    pick.inert = true; // one change at a time
+    $('#status').textContent = 'Memuat…';
+    try {
+      const next = cast[name] ??= await load(name);
+      if (hero.state !== 'free' && hero.state !== 'action') next.position.set(0, 0, 1.5); // the old one was on a bench
+      else next.position.copy(hero.position);
+      next.heading = hero.heading;
+      hero.removeEventListener('activity', showActivity);
+      scene.remove(hero.object);
+      hero.express(null);
+      hero.move(0, 1); // whatever he was doing, he is on his feet when he comes back
+      for (let i = 0; i < 100 && hero.state !== 'free'; i++) hero.update(0.1);
+      hero.move(0, 0);
+      hero = next; who = name;
+      hero.addEventListener('activity', showActivity);
+      scene.add(hero.object);
+      setFace(hero.expression); // clears the pressed face button
+      window.demo.hero = hero;
+    } catch (e) {
+      console.error(e);
+    }
+    showActivity(hero);
+    markCast();
+    pick.inert = false;
+  }
+  pick.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) { swap(b.dataset.who); b.blur(); }
   });
+  markCast();
 
   // --- loop ----------------------------------------------------------------
   const down = (...c) => (c.some((k) => keys.has(k)) ? 1 : 0);
@@ -229,7 +269,7 @@ async function start() {
   const frame = (now) => { step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
   $('#load').hidden = true;
-  window.demo = { hero, cam, world, step, draw, renderer, frame }; // handy in the console and for tests
+  window.demo = { hero, swap, cam, world, step, draw, renderer, frame }; // handy in the console and for tests
 }
 
 start().catch((e) => {

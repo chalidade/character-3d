@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulator Manusia</title>
-<meta name="claude:search" content="Game simulator kecil di browser: satu karakter manusia 3D berkemeja hitam di taman, digerakkan dengan keyboard atau joystick sentuh. Bisa jalan, lari, lompat, duduk di bangku, berputar, melambai, joget, dan berganti ekspresi wajah.">
+<meta name="claude:search" content="Game simulator kecil di browser: dua karakter manusia 3D di taman, pemuda berkemeja hitam dan penjaga safari berseragam, digerakkan dengan keyboard atau joystick sentuh. Bisa jalan, lari, lompat, duduk di bangku, berputar, melambai, joget, dan berganti ekspresi wajah.">
 <style>
   :root { --ink: #23272b; --panel: rgba(250, 249, 245, .92); --line: rgba(35, 39, 43, .16); --on: #b4552d; }
   * { box-sizing: border-box; }
@@ -12,11 +12,14 @@
     font: 500 15px/1.35 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab; }
   canvas:active { cursor: grabbing; }
-  #info { position: fixed; left: 14px; top: calc(14px + env(safe-area-inset-top)); max-width: 300px; padding: 10px 14px;
-    background: var(--panel); border-radius: 10px; pointer-events: none; }
+  #left { position: fixed; left: 14px; top: calc(14px + env(safe-area-inset-top)); max-width: 300px; display: grid; gap: 8px; pointer-events: none; }
+  #info { padding: 10px 14px;
+    background: var(--panel); border-radius: 10px; }
   #info p { margin: 0; }
   #status { font-size: 21px; font-weight: 700; }
   #help { font-size: 14px; }
+  #cast { display: flex; gap: 6px; pointer-events: auto; justify-self: start; }
+  #cast button { min-height: 44px; white-space: nowrap; }
   #actions { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
   #faces { position: fixed; right: 14px; top: calc(14px + env(safe-area-inset-top)); display: grid; gap: 6px; width: 128px; }
   #faces button { min-height: 44px; }
@@ -38,14 +41,20 @@
   @media (max-width: 760px) {
     #actions { display: grid; grid-template-columns: repeat(2, 1fr); left: auto; right: 12px; transform: none; gap: 6px; }
     button { padding: 6px 12px; min-height: 46px; }
-    #info { max-width: calc(100vw - 142px); }
+    #left { max-width: calc(100vw - 142px); }
     #faces { right: 12px; width: 104px; }
   }
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="Dunia 3D dengan karakter yang bisa digerakkan"></canvas>
+<div id="left">
 <div id="info"><p id="status" aria-live="polite">Diam</p><p id="help"></p></div>
+<div id="cast" role="group" aria-label="Pilih karakter">
+  <button data-who="pemuda" aria-pressed="true">Pemuda</button>
+  <button data-who="ranger" aria-pressed="false">Penjaga safari</button>
+</div>
+</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 <div id="actions">
   <button data-do="sit">Duduk <kbd>E</kbd></button>

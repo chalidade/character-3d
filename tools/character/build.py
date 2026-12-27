@@ -10,6 +10,7 @@ from face import Face, raster, smooth, use
 from hair import Strands, strand_texture
 from glb import GLB, smooth_normals
 from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, thicken
+import trim
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -76,7 +77,8 @@ names = [n.split(":")[1] for n in names]
 weights = load_weights(f"{RIG}/weights.mixamo.json", ["mixamorig:" + n for n in names], len(base))
 
 shirt = Proxy(f"{AS}/clothes/male_casualsuit03", "male_casualsuit03")
-shoes = Proxy(f"{AS}/clothes/shoes02", "shoes02")
+SHOES = who.get("shoes", "shoes02")
+shoes = Proxy(f"{AS}/clothes/{SHOES}", SHOES)
 hair = Proxy(f"{AS}/hair/short02", "short02")
 eyes = Proxy(f"{AS}/eyes/high-poly", "high-poly")
 
@@ -88,6 +90,7 @@ def world(p):
 
 
 # --- outfit -----------------------------------------------------------------
+live = True
 J = {n: i for i, n in enumerate(names)}
 sv, sw = shirt.fit(base), shirt.skin(weights)
 sf = [f[1:] for f in shirt.faces]
@@ -112,26 +115,54 @@ for _, vi, ti in shirt.faces:
         q = [(shirt.uv[k, 0] * 1024, (1 - shirt.uv[k, 1]) * 1024) for k in ti]
         jd.polygon(q, fill=255, outline=255, width=6)
 
+SHORT = "short" in who["shirt"]
+CUT = who["shirt"]["short" if SHORT else "rolled_to"]     # short sleeves end at this fraction of the upper arm, long ones are rolled up to this fraction of the forearm
+
+
+def along_arm(p, side):
+    """Position along the arm (0 shoulder, 1 elbow, further on in upper-arm lengths) and distance from the bone."""
+    s, e, h = (heads[J[side + n]] for n in ("Arm", "ForeArm", "Hand"))
+    U = np.linalg.norm(e - s); ux = (e - s) / U; ax = (h - e) / np.linalg.norm(h - e)
+    t = np.where((p - e) @ ax > 0, 1 + (p - e) @ ax / U, (p - s) @ ux / U)
+    foot = np.where(t[:, None] > 1, e + np.outer((p - e) @ ax, ax), s + np.outer((p - s) @ ux, ux))
+    return np.where(np.sign(p[:, 0]) == np.sign(e[0]), t, -9), np.linalg.norm(p - foot, axis=1), ux, U
+
+
 def even_sleeve(side, end):
     """Give a sleeve a round, even girth that tapers from the shoulder to the cuff."""
+    stop, turn = (CUT, CUT - .2) if SHORT else (1.3, 1)
     s, e, h = (heads[J[side + n]] for n in ("Arm", "ForeArm", "Hand"))
     U = np.linalg.norm(e - s); ux = (e - s) / U; ax = (h - e) / np.linalg.norm(h - e)
     along = np.where((sv - e) @ ax > 0, 1 + (sv - e) @ ax / U, (sv - s) @ ux / U)
     foot = np.where(along[:, None] > 1, e + np.outer((sv - e) @ ax, ax), s + np.outer((sv - s) @ ux, ux))
     r = np.linalg.norm(sv - foot, axis=1)
-    own = (np.sign(sv[:, 0]) == np.sign(e[0])) & (along > .1) & (r < 1.2) & ~is_jeans
-    grid = np.linspace(.3, 1.3, 11)
+    own = (np.sign(sv[:, 0]) == np.sign(e[0])) & (along > .1) & (r < 1.2) & ~is_jeans & live
+    grid = np.linspace(.3, stop, 11)
     have = np.array([r[own & (np.abs(along - c) < .09)].mean() for c in grid])
     want = np.interp(grid, [.3, .6, 1, 1.3], who["shirt"]["sleeve"])
     fix = np.interp(along, grid, want / have) - 1
     even = np.interp(along, grid, want) / np.maximum(r, 1e-6) - 1
-    round_ = .5 + .5 * smooth(along, .9, 1.1)             # fully round where the cuff sits
+    round_ = .5 + .5 * smooth(along, turn - .1, turn + .1)             # fully round where the cuff sits
     sv[:] += (sv - foot) * ((fix + round_ * (even - fix)) * own * smooth(along, .15, .45) * (1 - smooth(along, end - .1, end)))[:, None]
 
 
-CUT = who["shirt"]["rolled_to"]           # sleeves are rolled up to this fraction of the forearm
 kept_skin, elbow_skin, extra = set(), set(), []
-for side in ("Left", "Right"):
+live = np.ones(len(sv), bool)              # vertices still part of the clothes
+for side in ("Left", "Right") if SHORT else ():
+    t, r, ux, U = along_arm(sv, side)
+    arm = (r < 1.3) & (t > .3) & ~is_jeans
+    gone = [f for f in sf if all(arm[i] and t[i] > CUT for i in f[0])]
+    sf = [f for f in sf if not all(arm[i] and t[i] > CUT for i in f[0])]
+    rim = np.zeros(len(sv), bool); rim[[i for f in gone for i in f[0]]] = True
+    past = arm & ((t > CUT) | rim)                       # the new edge lies in one plane
+    dead = np.ones(len(sv), bool); dead[[i for f in sf for i in f[0]]] = False
+    live &= ~dead
+    sv[past] -= np.outer((sv[past] - heads[J[side + "Arm"]]) @ ux - CUT * U, ux)
+    k = (smooth(t, .45, .7) * arm)[:, None]              # the hem stays with the upper arm when the elbow bends
+    sw[:] = sw * (1 - k) + np.eye(len(names))[J[side + "Arm"]] * k
+    bt, br, *_ = along_arm(base, side)
+    kept_skin |= set(np.where((br < 1.0) & (bt > CUT - .22))[0])
+for side in () if SHORT else ("Left", "Right"):
     e, h = heads[J[side + "ForeArm"]], heads[J[side + "Hand"]]
     L, ax = np.linalg.norm(h - e), (h - e) / np.linalg.norm(h - e)
     arm = np.sign(sv[:, 0]) == np.sign(e[0])
@@ -210,7 +241,14 @@ for _ in range(2):
 move = mask > 0
 sv[move] = np.linalg.solve(Mr[move], (posed - Mt)[move][..., None])[..., 0]
 for side in ("Left", "Right"):
-    even_sleeve(side, 1.05)
+    even_sleeve(side, 9 if SHORT else 1.05)
+    if SHORT:                                            # a turned hem, and some lining to see inside the opening
+        t, r, ux, U = along_arm(sv, side)
+        over = live & (t > CUT) & (r < 1.3) & ~is_jeans
+        sv[over] -= np.outer((t[over] - CUT) * U, ux)
+        pts = sv[live & (t > CUT - .12) & (t < CUT + .05) & (r < 1.3) & ~is_jeans]
+        prof = [(-.27, .000), (-.265, .014), (-.01, .016), (.01, .0), (.0, -.03), (-.12, -.09)]
+        extra.append(ring(heads[J[side + "Arm"]] + ux * U * CUT, ux, np.array([0, 1.0, 0]), pts, .5, prof, 36, max_ratio=1.12))
 
 # tuck the shirt in: draw its lower edge onto the waistband and hide the join with a belt
 BELT = .86
@@ -254,9 +292,19 @@ def img(path, size=TEX, mode="RGB"):
 def cap(hv):
     """The hair cap raised to the drawn hairline, and its texture."""
     rel = (hv - face.mid) / face.k                       # portrait pixels, y up from the eyes
-    front = smooth(hv[:, 2], face.mid[2] - 1.0, face.mid[2] - .4) * (1 - smooth(np.abs(rel[:, 0]), 120, 190))
-    low, line, top = 150, 222, rel[:, 1].max()
+    style = who.get("hair", {})
+    front = smooth(hv[:, 2], face.mid[2] - 1.0, face.mid[2] - .4) * (1 - smooth(np.abs(rel[:, 0]), *style.get("temples", [120, 190])))
+    low, line, top = 150, who.get("hair", {}).get("line", 222), rel[:, 1].max()
     hv[:, 1] += front * np.where(rel[:, 1] < low, line - low, (line - low) * (top - rel[:, 1]) / (top - low)) * face.k
+    if "crop" in style:                                  # close to the head: this far off the skin at most
+        mid = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
+        head = head_base[sorted({i for vi, _ in body for i in vi})]
+        head = head[(head[:, 1] > face.mid[1] - 1.4) & (np.abs(head[:, 0]) < .8)]
+        ray = lambda p: (p - mid) / np.linalg.norm(p - mid, axis=1, keepdims=True)
+        gap, near = cKDTree(ray(head)).query(ray(hv), k=4)
+        scalp_r = (np.linalg.norm(head - mid, axis=1)[near] / (gap + 1e-3)).sum(1) / (1 / (gap + 1e-3)).sum(1)
+        r = np.linalg.norm(hv - mid, axis=1)
+        hv = mid + ray(hv) * np.clip(r, scalp_r + .015, scalp_r + style["crop"])[:, None]
     hi = img(f"{AS}/hair/short02/short02_diffuse.png", 1024, "RGBA")
     hc = np.clip((.085 + .55 * (lum(hi) - .25))[..., None] * [1.0, .96, .91], .02, 1)
     ha = np.asarray(hi)[..., 3].astype(np.float32) / 255
@@ -355,6 +403,13 @@ skin = scalp(skin, SP, SC, cap_img, cap_at)
 near = distance_transform_edt(SC == 0, return_distances=False, return_indices=True)
 skin = skin[near[0], near[1]]                         # no background colour bleeding in at the seams
 relief, gloss = skin_surface(plain_skin, SP, SC, face.mid)
+if "undershirt" in who:                               # a crew-neck shirt, seen in the open collar
+    q = SP - face.mid
+    d = who["undershirt"]["neck"] + .5 * q[..., 0] ** 2 - SP[..., 1]
+    k = (smooth(d, -.012, .012) * (np.abs(SP[..., 0]) < 1.4))[..., None]
+    rib = 1 - .10 * (np.sin(np.arctan2(SP[..., 0], SP[..., 2] + 1.2) * 260) > .3) * (d < .16) - .35 * np.exp(-((d - .17) / .012) ** 2) - .3 * np.exp(-(d / .012) ** 2)
+    skin = skin * (1 - k) + np.array(who["undershirt"]["colour"]) * rib[..., None] * k
+    gloss = Image.composite(Image.new("RGB", gloss.size, (255, 235, 0)), gloss, Image.fromarray((k[..., 0] * 255).astype(np.uint8)).resize(gloss.size))
 
 g = GLB()
 g.skeleton(names, parent, world(heads))
@@ -407,21 +462,29 @@ radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=Tr
 add("HairCap", hair, g.material("HairCap", g.texture(cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
     normals=radial(hv))
 st = Strands(hv, centre)
-v, uv, f = st.style()
+v, uv, f = getattr(st, who.get("hair", {}).get("style", "style"))()
 hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
 g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
        g.material("Hair", g.texture(strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
 
 # --- clothes ----------------------------------------------------------------
 c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
-suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, who["shirt"]["colour"], who["jeans"]["colour"], jm)
+if "hem" in who["jeans"]:                               # trouser legs end higher, over the boot
+    h, low = sv[:, 1] - ground, sv[is_jeans, 1].min() - ground
+    leg = is_jeans & (h < 3.5)
+    sv[leg, 1] = ground + 3.5 - (3.5 - h[leg]) * (3.5 - who["jeans"]["hem"]) / (3.5 - low)
+    for s in (1, -1):                                   # and hang a little wider there
+        m = leg & (np.sign(sv[:, 0]) == s)
+        d = sv[:, [0, 2]] - sv[m & (sv[:, 1] < ground + 1.8)][:, [0, 2]].mean(0)
+        sv[:, [0, 2]] += d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), .1) * (.09 * m * smooth(-sv[:, 1], -ground - 3.2, -ground - 1.6))[:, None]
+suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, who["shirt"]["colour"], who["jeans"]["colour"], jm, denim=who["jeans"].get("denim", 1))
 sn = smooth_normals(sv, [f[0] for f in sf])
 on_arm = sum(sw[:, J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm"))[:, None]
 P, N, A, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn, on_arm)
-suit = stitch(suit, P, N, A[..., 0], BELT)
+suit = stitch(suit, P, N, A[..., 0], BELT, **who["shirt"].get("details", {}))
 cloth = g.material("Clothes", g.texture(suit), rough=.92, normal=g.texture(img(c + "normal.png")), nscale=.5, double=True)
 g.mesh("Clothes", world(sv), shirt.uv, sf, sw, cloth)
-plain = g.material("Cuffs", color=(*who["shirt"]["cuff"], 1), rough=.92, double=True)
+plain = g.material("Cuffs", color=(*who["shirt"].get("cuff", np.array(who["shirt"]["colour"]) ** 2.2 * .86), 1), rough=.92, double=True)
 for i, (v, uv, f) in enumerate(extra):
     g.mesh(f"Cuff{i}", world(v), uv, [(p, p) for p in f], nearest_weights(v, sv, sw), plain)
 
@@ -432,12 +495,37 @@ bv, bf = buckle(np.array([0, BELT, bz]))
 g.mesh("Buckle", world(bv), np.zeros((len(bv), 2)), [(p, [0] * 4) for p in bf], np.tile(hips, (len(bv), 1)),
        g.material("Metal", color=(*who["belt"]["buckle"], 1), rough=.35))
 pv = shoes.fit(base)
-P, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv)
-shoe = paint_shoes(lum(img(f"{AS}/clothes/shoes02/shoes02_diffuse.png")), P[..., 1] - ground)
-add("Shoes", shoes, g.material("Shoes", g.texture(shoe), rough=.85))
+shoe = lum(img(f"{AS}/clothes/{SHOES}/{SHOES}_diffuse.png"))
+if "boots" in who:
+    pv = trim.boots(pv, ground, shoes.faces)
+    P, N, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv, smooth_normals(pv, [f[1] for f in shoes.faces]))
+    shoe = trim.boot_paint(shoe, P, N, ground, who["boots"]["colour"])
+else:
+    P, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv)
+    shoe = paint_shoes(shoe, P[..., 1] - ground)
+add("Shoes", shoes, g.material("Shoes", g.texture(shoe), rough=who.get("boots", {}).get("rough", .85)), pos=pv)
+if "uniform" in who:
+    t = trim.Trim(sv, sf, sn, sw)
+    at = dict(zip(names, heads))
+    trim.uniform(t, at, BELT)
+    trim.loops(t, belt[0][80:120], hips)
+    arm, wrist = at["LeftForeArm"], at["LeftHand"]
+    ax = (wrist - arm) / np.linalg.norm(wrist - arm)
+    up = np.array([0, 1.0, 0]); up -= ax * (up @ ax); up /= np.linalg.norm(up)
+    c = wrist - ax * .22
+    near = base[:13380][np.linalg.norm(base[:13380] - c, axis=1) < .8]
+    trim.watch(t, c, ax, up, near, np.eye(len(names))[J["LeftForeArm"]], ring)
+    trim.shafts(t, pv, ground, shoes.skin(weights), ring)
+    v, uv, f, w, n = t.mesh()
+    pic = trim.atlas(who["shirt"]["colour"], who["jeans"]["colour"], who["boots"]["colour"], who["uniform"]["tag"])
+    g.mesh("Trim", world(v), uv, f, w, g.material("Trim", g.texture(pic, quality=92), rough=.85, double=True), n)
+    t.clear()
+    trim.prints(t, at)
+    v, uv, f, w, n = t.mesh()
+    g.mesh("Print", world(v), uv, f, w, g.material("Print", g.texture(trim.print_cell(**who["uniform"]), "PNG"), rough=.9, alpha="BLEND"), n)
 if not args.no_anim:
     from clips import add_clips
     add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), world(sv[is_jeans]), sw[is_jeans])
-g.occlude(lambda name: name not in ("Hair", "Lashes"))
+g.occlude(lambda name: name not in ("Hair", "Lashes", "Print") and not (SHORT and name.startswith("Cuff")))   # a hem would blacken the cloth it covers
 g.save(args.out)
 print(args.out, len(g.bin) // 1024, "KB, height", round(world(base[:13380])[:, 1].max(), 3))

@@ -46,7 +46,7 @@ def lum(im):
     return np.asarray(im.convert("L")).astype(np.float32) / 255
 
 
-def recolour_suit(diffuse, ao, size, shirt_rgb, jeans_rgb, jeans_mask, seed=3):
+def recolour_suit(diffuse, ao, size, shirt_rgb, jeans_rgb, jeans_mask, seed=3, denim=1):
     """Plain charcoal shirt and dark navy jeans, keeping folds, seams and denim grain."""
     d = lum(diffuse.resize((size, size), Image.LANCZOS))
     a = lum(ao.resize((size, size), Image.LANCZOS))
@@ -59,13 +59,13 @@ def recolour_suit(diffuse, ao, size, shirt_rgb, jeans_rgb, jeans_mask, seed=3):
     shirt = (.72 + .30 * a) * (1 + weave + cloud)
     fine = d - gaussian_filter(d, 9)
     wide = gaussian_filter(d, 9)
-    jeans = fold * (1 + fine * 1.5 + (wide - .4) * .55)
+    jeans = fold * (1 + denim * (fine * 1.5 + (wide - .4) * .55))
     m = np.asarray(jeans_mask.resize((size, size))).astype(np.float32)[..., None] / 255
     out = shirt[..., None] * np.array(shirt_rgb) * (1 - m) + jeans[..., None] * np.array(jeans_rgb) * m
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
-def stitch(im, P, N, on_arm, belt):
+def stitch(im, P, N, on_arm, belt, pocket=True, button=(20, 20, 19), yoke=None, crease=1):
     """Draw placket, buttons, the chest pocket and the sleeve seams using the shirt's position map."""
     s = im.size[0]
     P, N = (np.repeat(np.repeat(a, s // len(a), 0), s // len(a), 1) for a in (P, N))
@@ -75,21 +75,24 @@ def stitch(im, P, N, on_arm, belt):
     line = lambda d, w=.016: np.clip(1 - np.abs(d) / w, 0, 1)
     k = np.ones(x.shape, np.float32)
     up = front & (y > belt) & (y < 4.9)
-    k -= .28 * (line(x - .17) + line(x + .17)) * up
+    k -= .28 * crease * (line(x - .17) + line(x + .17)) * up
     g = gaussian_filter(np.repeat(np.repeat(on_arm, s // len(on_arm), 0), s // len(on_arm), 1), 4)
     slope = np.maximum(np.hypot(*np.gradient(g)), 2e-4)          # distance to the armhole in texels
     away = (g - .5) / slope
+    if yoke:
+        k -= .22 * line(y - yoke) * (N[..., 2] < -.2)
     k -= .15 * np.exp(-(away / 2) ** 2) * (y > 1.5)
     px, py, w, h = .95, 3.35, .42, .5                      # pocket on his left chest
     dx, dy = np.abs(x - px) - w, np.abs(y - py) - h
     edge = np.maximum(dx, dy)
-    k -= .4 * line(edge) * front + .16 * line(edge + .05) * front
-    k -= .22 * line(y - (py + h - .16), .012) * (dx < 0) * front
+    if pocket:
+        k -= .4 * line(edge) * front + .16 * line(edge + .05) * front
+        k -= .22 * line(y - (py + h - .16), .012) * (dx < 0) * front
     a = np.asarray(im).astype(np.float32) * k[..., None]
     for by in np.arange(belt + .45, 4.7, .62):
         d = np.hypot(x, y - by)
         b = np.clip((.062 - d) / .012, 0, 1) * front
-        a = a * (1 - .8 * b[..., None]) + np.array([20, 20, 19]) * .8 * b[..., None]
+        a = a * (1 - .8 * b[..., None]) + np.array(button) * .8 * b[..., None]
         a += (np.clip(1 - np.abs(d - .05) / .012, 0, 1) * front)[..., None] * 38
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 

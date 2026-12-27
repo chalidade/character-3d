@@ -105,3 +105,32 @@ class Strands:
             q = R.uniform(-1, 1)
             self.ribbon([q * .4, 1, -.2], [q * 1.1, .75, -.5 + R.uniform(-.4, .5)], .10, R.uniform(.05, .09), R.uniform(.01, .06))
         return np.array(self.v), np.array(self.uv), self.f
+
+    def swept(self):
+        """Side-parted like `style`, but the front is combed up and over, clear of the forehead, and the sides are cropped."""
+        R = self.rng
+        part = lambda s: np.array([.44 + .04 * s, .92, .66 - 1.05 * s])
+        for s in np.linspace(0, 1, 16):                 # long top, over to his right
+            for j in range(8):
+                g = j / 7
+                a = part(s + R.normal(0, .03)) + [-.80 * g, .1 * g, .06 * (1 - s) * g]
+                end = [-1.0 + .45 * (1 - s) * (1 - g), .62 - .40 * s * g + R.normal(0, .05), .80 - 1.35 * s + R.normal(0, .07)]
+                front = np.clip(1 - s / .35, 0, 1)      # the quiff: highest over the forehead
+                self.ribbon(a, end, R.uniform(.16, .24), R.uniform(.08, .15) + .10 * front, R.uniform(-.02, .04), (0, .10, .12 * (1 - s)))
+        for q in np.linspace(.42, -.80, 26):            # front edge, rooted at the hairline and brushed back over
+            for j in range(3):
+                a = [q + R.normal(0, .02), .50 - .15 * q * q + .09 * j, 1.0 - .4 * q * q - .05 * j]
+                b = [q - .60 - .15 * j, .95 - .35 * max(-q, 0), .25 - .1 * j + R.normal(0, .05)]
+                self.ribbon(a, b, R.uniform(.13, .20), R.uniform(.14, .22), R.uniform(-.02, .03), (0, .08, .10))
+        for s in np.linspace(0, 1, 13):                 # short side of the part, combed down
+            for j in range(3):
+                a = part(s + R.normal(0, .03)) + [.05 + .12 * j, -.04 * j, 0]
+                end = [1.0, .10 + .22 * (s < .25) + R.normal(0, .05), .56 - 1.30 * s + R.normal(0, .05)]
+                self.ribbon(a, end, R.uniform(.15, .22), R.uniform(.02, .06), R.uniform(0, .03))
+        for az in np.linspace(-2.6, 2.6, 26):           # back and sides, close to the head
+            for j in range(2):
+                q = az + R.normal(0, .06)
+                a = [np.sin(q) * .5, .95 - .3 * j, -np.cos(q) * .5 - .25]
+                b = [np.sin(q) * 1.0, -.10 - .12 * j + .30 * (abs(q) > 1.7), -np.cos(q)]
+                self.ribbon(a, b, R.uniform(.2, .3), R.uniform(.01, .04), R.uniform(-.01, .01))
+        return np.array(self.v), np.array(self.uv), self.f
