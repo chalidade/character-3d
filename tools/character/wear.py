@@ -8,6 +8,7 @@ from skimage.measure import marching_cubes
 import trimesh
 from shapely.geometry import MultiPoint
 from hair import strand_texture
+from pathlib import Path
 from tailor import Body, Piece, Room, clip, ease, even, join, normals, rims, smin, tube, unit, waves
 
 X, Y, Z = np.eye(3)
@@ -43,9 +44,12 @@ class Fitting:
         self.neck, self.shoulder, self.hip = at["Neck"][1], at["LeftArm"][1], at["LeftUpLeg"][1]
         self.waist, self.knee, self.ankle = at["Spine"][1], at["LeftLeg"][1], at["LeftFoot"][1]
         self.crotch = self.hip - .45
+        self.cut_shirt = self.cut_legs = None
+        if any("asian-male-young" in t or "asian-male-old" in t for t in who["targets"]):
+            self.follow_pattern()                           # men's clothes have the cut of the first character's
         arm = sum(weights[:, self.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand"))
         t = self.used[arm[self.used] < .25]                 # outline of the trunk and legs, slice by slice
-        t = base[t][np.abs(base[t][:, 0]) < 2.4]
+        t = (base if self.cut_shirt is None else self.cut_shirt.v)[t]; t = t[np.abs(t[:, 0]) < 2.4]
         ys = np.arange(ground, self.shoulder + .3, .25)
         near = [t[np.abs(t[:, 1] - y) < .3] for y in ys]
         rows = np.array([(np.abs(p[:, 0]).max(), p[:, 2].min(), p[:, 2].max()) if len(p) > 3 else (np.nan,) * 3 for p in near])
@@ -59,6 +63,30 @@ class Fitting:
             hung.append(lambda y, c=gaussian_filter(c, 1.2) * sign: np.interp(y, g, c))
         self.hung = hung
         self.pieces, self.hidden, self.sole, self.covered, self.ink, self.barefoot = [], set(), None, None, None, False
+
+    def follow_pattern(self):
+        """The body as it looks in the approved shirt and jeans: pola-pria.npz says how far those stand off every skin point."""
+        cut = np.load(Path(__file__).with_name("pola-pria.npz")); n = len(self.base)
+        e = np.array([(a, c) for f in self.polys for a, c in zip(f, f[1:] + f[:1])]); e = np.vstack([e, e[:, ::-1]])
+        deg = np.maximum(np.bincount(e[:, 0], minlength=n), 1)
+
+        def spread(d, times):
+            for _ in range(times):
+                d = np.where(fixed, d, np.bincount(e[:, 0], d[e[:, 1]], n) / deg)
+            return d
+        belt = float(cut["belt"])                           # everything round the belt follows the hips, so that it stays together when he sits
+        k = ((1 - ease(np.abs(self.base[:, 1] - belt), .15, .75)) * (np.abs(self.base[:, 0]) < 2.1))[:, None]
+        self.w = self.w * (1 - k) + np.eye(len(self.J))[self.J["Hips"]] * k; self.body = Body(self.base, self.polys, self.w)
+        normal = np.zeros((n, 3)); normal[self.used] = trimesh.Trimesh(self.base, self.body.tri, process=False).vertex_normals[self.used]
+        shirt, legs = cut["shirt"], cut["trousers"]
+        free = self.w[:, [self.J[s + k] for s in ("Left", "Right") for k in ("Foot", "ToeBase")]].sum(1) > .5
+        for name, d in (("cut_shirt", np.where(np.isnan(shirt), legs + .02, shirt)), ("cut_legs", np.where(np.isnan(legs), shirt - .04, legs))):
+            fixed = ~np.isnan(d) & ~free
+            still = (self.base[:, 1] > self.neck + .1) | free | (np.abs(self.base[:, 0]) > np.abs(self.at["LeftHand"][0]))
+            fixed |= still; d = spread(np.where(still, 0, np.nan_to_num(d)), 60)
+            fixed = still; d = spread(d, 4)
+            setattr(self, name, Body(self.base + normal * d[:, None], self.polys, self.w))
+        self.waist = belt + .02                # and the belt sits where his does
 
     def arm(self, p, side):
         """Along the arm (0 shoulder, 1 elbow, 2 wrist), distance from the bone, and the angle round it."""
@@ -80,7 +108,8 @@ class Fitting:
 
     def limb(self, kind, straight=False):
         """Thickness of the bare limb as a function of the position along it."""
-        t, r = getattr(self, kind)(self.base[self.used], "Left")
+        form = self.cut_legs if kind == "leg" else self.cut_shirt
+        t, r = getattr(self, kind)((self.base if form is None else form.v)[self.used], "Left")
         g = np.linspace(.35, 1.8, 16)
         m = [np.percentile(r[(np.abs(t - c) < .06) & (r < 1.3)], 80) for c in g]
         if kind == "leg" and straight:                      # loose cloth skips the hollow above and below the calf
@@ -118,10 +147,10 @@ class Fitting:
         self.pieces.append(p)
         if hide is not None:                                # skin well under the cloth is left out
             b = self.base[self.used]
-            deep = r.at(field, b) < -.03
+            deep = r.at(field, b) < (-.03 if self.cut_shirt is None else .25)       # the men's cut lies inside the bare chest here and there
             inside = ((b > r.lo) & (b < r.lo + (np.array(field.shape) - 1) * r.h)).all(1)
             for c in clips:
-                deep &= c(b) > hide
+                deep &= c(b) > (hide if self.cut_shirt is None else min(hide, .14))
             self.hidden |= set(self.used[deep & inside])
         return p
 
@@ -200,13 +229,19 @@ def trousers(b, colour, room, hem, top, tris=9000, rise=.10, crease=.0, folds=.0
     lo, hi = [-2.9, b.ground - .1, -1.9], [2.9, top + .35, 2.3]
     r = b.room(lo, hi, .085)
     x = r.x
-    extra, bare = curve(room), b.limb("leg", True)
+    extra, bare = curve(room), b.limb("leg", b.cut_legs is None)
     F = r.d - rise + 2 * ease(b.knee + .6 - x[..., 1], 0, 1.2)      # no cloth on the feet
+    near = (.2, .2, .75)
+    if b.cut_legs is not None:                              # the room asked for counts from a plain pair of jeans
+        asked = extra; extra = lambda t: np.maximum(asked(t) - np.interp(t, [0, 1, 1.5, 2], [.05, .06, .08, .20]), 0); near = (1.3, 1.35, 1.7)
+        t = np.where(x[..., 0] > 0, b.leg(x, "Left")[0], b.leg(x, "Right")[0])
+        F = r.shape(b.cut_legs) - extra(t) - .6 * folds * waves(x, freq, 5, sharp=.7) * ease(t, .15, .6) + 2 * ease(b.ankle + 1.5 - x[..., 1], 0, 1.1)
+        y = x[..., 1]; F = smin(F, np.maximum.reduce([np.abs(x[..., 0]) - .75, b.slice[1](y) + .02 + .22 * x[..., 0] ** 2 + .9 * np.maximum(b.crotch + .40 - y, 0) ** 2 - x[..., 2], x[..., 2], b.crotch - .55 - y]) + .5 * ease(y, b.waist - .5, b.waist - .1), .2) + .07 * ease(y, top - .42, top - .2)      # the seat is one smooth cloth
     for s in ("Left", "Right"):
         t, q = b.leg(x, s)
         cuff = ease(t, .9, 1.9)
         fold = folds * waves(x, freq, 5, sharp=.7) * ease(t, .15, .6) + break_ * waves(x, (.4, 2.2, .4), 6) * (bump(t - 1.0, .12) + ease(t, 1.6, 1.95))
-        tube_ = np.where(t > .2, q - bare(t) - extra(t) - fold + .8 * (1 - ease(t, .2, .75)), 9)
+        tube_ = np.where(t > near[0], q - bare(t) - extra(t) - fold + .8 * (1 - ease(t, *near[1:])), 9)
         F = smin(F, tube_, .25)
     F = np.maximum(F, (x[..., 1] - top - .3))
     if under:                                               # stay inside the top that hangs over them
@@ -232,11 +267,11 @@ def trousers(b, colour, room, hem, top, tris=9000, rise=.10, crease=.0, folds=.0
         if paint:
             out, h = paint(P, N, out, h)
         return out, h
-    return b.add("Trousers", r, F, tris, cloth, [lambda p: p[:, 1] - b.ground - hem - (edge(p) if edge else 0), lambda p: top - p[:, 1]], weigh=by_side(b), size=size,
+    return b.add("Trousers", r, F, tris, cloth, [lambda p: p[:, 1] - b.ground - hem - (edge(p) if edge else 0), lambda p: top - p[:, 1]], weigh=by_side(b), size=size, hide=.3 if b.cut_legs is None else .04,
                  allow=lambda p, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand")) < .1)
 
 
-def shirt_field(b, r, chest, sleeve, waist, shoulder=.08, neck=.05, seat=None, square=2.5, blend=.45, folds=.05, slouch=.06, loose=1.0):
+def shirt_field(b, r, chest, sleeve, waist, shoulder=.08, neck=.05, seat=None, square=2.5, blend=.45, folds=.05, slouch=.06, loose=1.0, tucked=False, bare=False):
     """A loose top with sleeves. chest: room over the skin; waist: [(height, room)] for the tube below the chest;
     sleeve: [(0..2, room)] along the arm."""
     x = r.x
@@ -251,6 +286,17 @@ def shirt_field(b, r, chest, sleeve, waist, shoulder=.08, neck=.05, seat=None, s
         over = over * (1 - on) + (extra(t) + ring) * on
     F = r.d - over
     fall = curve(waist)
+    if b.cut_shirt is not None:                             # the room asked for counts from the approved shirt
+        usual = .11 + .0 * y
+        for s in ("Left", "Right"):
+            t, q = b.arm(x, s); usual = np.where(q < 1.4, np.interp(t, [0, .4, 1, 1.4], [.09, .11, .13, .08]), usual)
+        F = r.shape(b.cut_shirt) - np.maximum(over - usual, .25 * over - .02) * ease(-y, -b.neck, -b.neck + .5) - .03 * ease(y, b.neck - .5, b.neck)
+        for s in ("Left", "Right"):                         # his sleeves are rolled up, so below that the cloth is measured from the arm
+            t, q = b.arm(x, s); k = ease(t, 1.2, 1.45) * (q < 1.4); F = F * (1 - k) + (r.d - over) * k
+        F = np.minimum(F, r.d - .035 + .5 * ease(np.abs(x[..., 0]), 1.25, 1.75) + .5 * ease(b.shoulder + .5 - y, 0, .4)) if not bare else np.minimum(F, r.d - over)
+        if tucked:                                          # drawn in under the belt
+            return F + .15 * ease(b.waist + .42 - y, 0, .3)
+        asked = fall; fall = lambda y: np.maximum(asked(y) - .13, .25 * asked(y))
     hang = waves(x, (.9, .12, .9), 11) * folds
     T = b.trunk(x, fall, square=square, loose=loose) - hang * ease(-y, -b.shoulder + .6, -b.hip + .2)
     T = np.where(y < b.shoulder - .35, T + .9 * ease(y, b.shoulder - 2.6, b.shoulder - .35), 9)
@@ -848,9 +894,9 @@ def mask(b, colour):
 
 
 # --- head scarves and long hair -----------------------------------------------------
-def hijab(b, r, S, colour, drape, face_=(.78, 1.26, 1.13), cap=(.62, .64, .70), folds=1.0, tris=9000, name="Hijab", over=.08, size=2048, wrap=True, paint=None):
+def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", over=.08, size=2048, wrap=True, paint=None):
     """A scarf: a hood round the face that falls in folds over the top in field S (sampled in room r).
-    drape(p) is positive where the scarf reaches; face_ is half width, half height and centre (above the chin) of the opening."""
+    drape(p) is positive where the scarf reaches; wide: width of the face, 1 for most."""
     x, y, z = np.moveaxis(r.x, -1, 0)
     ch = b.chin[1]
     head = b.base[b.used]; head = head[head[:, 1] > ch]
@@ -870,9 +916,17 @@ def hijab(b, r, S, colour, drape, face_=(.78, 1.26, 1.13), cap=(.62, .64, .70), 
     # folds: swags round the neck, long ones down the chest and back
     swag = np.sin((y - ch - .30 * np.cos(ang + .5)) * 11 + 1.2 * np.sin(ang * 2 + .4)) * bump(y - ch + .55, .62)
     hang = waves(r.x, (.55, .10, .55), 101) * ease(b.neck - .1 - y, 0, 1.2)
-    F = F - folds * ((.050 if wrap else .022) * swag + .045 * hang + .03 * waves(r.x, (.5, .25, .5), 102) * ease(y, ch - .4, ch + .8))
-    rx, ry, cy = face_
-    hole = lambda p: np.where(p[..., 2] > zc - .1, (np.sqrt((p[..., 0] / rx) ** 2 + ((p[..., 1] - ch - cy) / np.where(p[..., 1] > ch + cy, ry, ry * .83)) ** 2.0) - 1) * rx, 3)
+    F = F - folds * ((.075 if wrap else .022) * swag + .045 * hang + .03 * waves(r.x, (.5, .25, .5), 102) * ease(y, ch - .4, ch + .8))
+    # the opening follows the face: under the chin, along the jaw, in front of the ears and over the hairline
+    line = np.array([(.14, 0), (.15, .15), (.21, .29), (.36, .41), (.55, .50), (.80, .585), (1.1, .645), (1.4, .665), (1.65, .635), (1.85, .53), (1.98, .33), (2.03, .12), (2.04, 0)])
+    k_ = np.linspace(0, 1, 13); g_ = np.linspace(0, 1, 90); line = np.stack([PchipInterpolator(k_, line[:, 0])(g_), PchipInterpolator(k_, line[:, 1])(g_) * wide], 1)
+    ring_ = np.vstack([line, line[::-1] * [1, -1]]); near_ = cKDTree(np.vstack([ring_[:-1] + (ring_[1:] - ring_[:-1]) * t for t in np.linspace(0, 1, 6)]))
+
+    def hole(p):
+        u = np.stack([p[..., 1] - ch, p[..., 0]], -1); inside = (np.abs(u[..., 1]) < np.interp(u[..., 0], line[:, 0], line[:, 1])) & (u[..., 0] > .14) & (u[..., 0] < 2.04)
+        return np.where(p[..., 2] > zc - .1, near_.query(u.reshape(-1, 2))[0].reshape(u.shape[:-1]) * np.where(inside, -1, 1), 3)
+    e = hole(r.x); hug = (1 - ease(e, .06, .70)) * ease(z, zc - .1, zc + .3)
+    F = F * (1 - hug) + (gaussian_filter(r.skin, .09 / r.h) - .045) * hug          # and there the cloth lies on the skin
 
     def cloth(P, N):
         an = np.arctan2(P[..., 0], P[..., 2] - zc)
@@ -885,11 +939,6 @@ def hijab(b, r, S, colour, drape, face_=(.78, 1.26, 1.13), cap=(.62, .64, .70), 
     b.covered = lambda p: np.ones(len(p), bool)
     p = b.add(name, r, F, tris, cloth, [hole, drape], size=size, hide=.22, calm=14, thick=.05, turn=.20, rough=.88,
               allow=lambda q, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("ForeArm", "Hand")) < .1)
-    if cap is not None:
-        rh = head_room(b)
-        brow = lambda p: p[..., 1] - ch - 1.98 - .12 * np.abs(p[..., 0])
-        b.add("InnerCap", rh, rh.d - .10, 900, lambda P, N: (np.array(cap) * np.ones(P.shape), -.010 * bump(brow(P) - .08, .012)),
-              [brow, lambda p: p[..., 2] - zc - .1], weigh=on_head(b), size=256, hide=None, thick=.02, turn=.03)
     return p, F
 
 
@@ -976,7 +1025,7 @@ def mukena(b):
             L = np.linalg.norm(b.at[s + "ForeArm"] - b.at[s + "Arm"])
             o = np.where((q < 1.3) & (t > .35) & (np.sign(p[..., 0]) == (1 if s == "Left" else -1)), (.80 - t) * L, o)
         return o
-    cape, F = hijab(b, r, F0, white, drape, cap=(.88, .875, .86), folds=.9, tris=12000, name="Hijab", over=.10, wrap=False)
+    cape, F = hijab(b, r, F0, white, drape, folds=.9, tris=12000, name="Hijab", over=.10, wrap=False)
     lanyard(b, [cape], r, F, (.12, .45, .26), b.shoulder - 1.55, card=(.80, .84, .82), back=b.neck + .55, half=.92)
     handbag(b, [cape], r, F, (.42, .36, .31))
     wristwatch(b, "Left", (.03, .03, .03))
@@ -1298,9 +1347,22 @@ def glasses(b, lens=(.02, .02, .025), alpha=None, frame=(.12, .12, .13), wide=.3
 
 def belt(b, y, colour=(.03, .03, .03), buckle=(.55, .55, .56), half=.18, out=.20, plate=(.26, .15)):
     r = b.room([-2.6, y - .6, -2.2], [2.6, y + .6, 2.4], .07, .16)
-    b.add("Belt", r, r.d - out, 1000, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * (bump(np.abs(P[..., 1] - y) - half + .05, .012))),
-          [lambda p: half - np.abs(p[..., 1] - y)], size=512, hide=None, thick=.04, turn=.05, rough=.45, calm=20, fine=.5,
-          allow=lambda q, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand", "UpLeg", "Leg")) < .3)
+    if b.cut_legs is None:
+        b.add("Belt", r, r.d - out, 1000, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * (bump(np.abs(P[..., 1] - y) - half + .05, .012))),
+              [lambda p: half - np.abs(p[..., 1] - y)], size=512, hide=None, thick=.04, turn=.05, rough=.45, calm=20, fine=.5,
+              allow=lambda q, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand", "UpLeg", "Leg")) < .3)
+    else:                                                   # a stiff hoop round whatever is worn there
+        worn = [p.outer[0] for p in b.pieces if p.name in ("Trousers", "Shirt")]
+        worn = np.vstack([v[(np.abs(v[:, 1] - y) < half) & (np.abs(v[:, 0]) < 2.2)] for v in worn])
+        hoop = np.array(MultiPoint(worn[:, [0, 2]]).convex_hull.buffer(.035).exterior.coords)
+        n = 72; far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(hoop, axis=0), axis=1))]; at = np.linspace(0, far[-1], n, endpoint=False)
+        hoop = np.stack([gaussian_filter(np.interp(at, far, hoop[:, k]), 1.2, mode="wrap") for k in (0, 1)], 1); middle = hoop.mean(0); away = unit(hoop - middle)
+        rows = [(-half, -.05), (-half, .03), (-half + .03, .05), (half - .03, .05), (half, .03), (half, -.05)]
+        v = np.vstack([np.stack([hoop[:, 0] + away[:, 0] * o, np.full(n, y + h), hoop[:, 1] + away[:, 1] * o], 1) for h, o in rows])
+        f = np.array([q for i in range(5) for j in range(n) for q in ((i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n), (i * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n))])
+        if (np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f[:, 0]] - [middle[0], y, middle[1]])).sum() < 0:
+            f = f[:, ::-1]
+        b.solid("Belt", v, f, b.bone(Hips=1), colour, .45)
     z = b.pieces[-1].outer[0]; z = z[np.abs(z[:, 0]) < .3][:, 2].max()
     w, h = plate
     ring_ = np.array([[-w, -h], [w, -h], [w, h], [-w, h]]); v = np.array([[x, y + yy, z + d] for d, k in ((-.02, 1), (.05, 1), (.075, .86)) for x, yy in ring_ * k])
@@ -1330,7 +1392,7 @@ def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, e
     long = sleeve > 1
     rooms = rooms or ([(tuck - .5, .05), (tuck, .06), (tuck + .45, .17), (b.waist + .9, .18), (b.shoulder - .5, .11)] if tuck else [(bottom - 1, .26), (b.hip, .24), (b.waist, .19), (b.shoulder - .5, .11)])
     arms = arms or ([(0, .08), (.5, .10), (1, .14), (1.6, .16), (1.9, .12), (2.2, .12)] if long else [(0, .08), (.4, .12), (.8, .18), (1.2, .2)])
-    S = shirt_field(b, r, chest, arms, rooms, folds=folds, loose=(lambda y: loose * ease(y, tuck + .1, tuck + 1.1)) if tuck else loose, neck=.03)
+    S = shirt_field(b, r, chest, arms, rooms, folds=folds, loose=(lambda y: loose * ease(y, tuck + .1, tuck + 1.1)) if tuck else loose, neck=.03, tucked=bool(tuck))
     foot = lambda p: b.neck + .30 - .52 * ease(p[..., 2], -.4, .9) - p[..., 1]
     vee = lambda p: np.where(p[..., 2] > .2, np.maximum(np.abs(p[..., 0]) - .62 * ease(p[..., 1], b.neck - .30 - neck_v, b.neck + .15), b.neck - .30 - neck_v - p[..., 1]), 9)
     low = lambda p: p[..., 1] - bottom - (0 if tuck else .16 * ease(np.abs(p[..., 0]), 1.0, 1.7))
@@ -1369,11 +1431,13 @@ def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, e
 def shirt_collar(b, r, S, colour, neck_v=.3, stand=.30, fall=.46, tip=.26, paint=None, close=.12):
     """Stand and leaf of a shirt collar, laid along the edge of the neck opening."""
     ax = np.array([0, 0, b.at["Neck"][2] + .10])
+    if b.cut_shirt is not None:                             # men's collars lie close to the neck and low, so that the neck shows
+        close, stand, fall, tip = max(close, .36), stand * .85, fall * .88, tip * .8
     n = 53
     a = np.linspace(.36, 2 * np.pi - .36, n)
     d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
     f = ease(np.cos(a), -.6, .95)
-    y0 = b.neck + .27 - .60 * f
+    y0 = b.neck + (.27 if b.cut_shirt is None else .17) - .60 * f
     t = np.linspace(.2, 2.4, 110)
 
     def out(y, m):
@@ -1457,8 +1521,8 @@ def block(at, half, square=4, n=20, m=10, taper=0.0):
 
 def undershirt(b, r, colour, low=1.2):
     """What shows of a T-shirt in the opening of a shirt."""
-    b.add("Under", r, r.d - .035, 900, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * bump(b.neck + .02 - P[..., 1], .015)),
-          [lambda p: b.neck + .10 - .22 * ease(p[..., 2], 0, .9) - p[..., 1], lambda p: p[..., 1] - b.shoulder + low, lambda p: .75 - np.abs(p[..., 0]), lambda p: p[..., 2] - .1], size=256, hide=None, thick=.02, turn=.02)
+    b.add("Under", r, (r.d if b.cut_shirt is None else np.minimum(r.d, r.skin)) - .035, 900, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * bump(b.neck + .02 - P[..., 1], .015)),
+          [lambda p: b.neck + .10 - .22 * ease(p[..., 2], 0, .9) - p[..., 1], lambda p: p[..., 1] - b.shoulder + low, lambda p: .75 - np.abs(p[..., 0]), lambda p: p[..., 2] - .1], size=256, hide=None if b.cut_shirt is None else .05, thick=.02, turn=.02)
 
 
 def necktie(b, over, colour, low, paint=None):
@@ -1622,7 +1686,7 @@ def polantas(b):
     G = S.copy(); x = r.x
     for s in ("Left", "Right"):
         t, q = b.arm(x, s)
-        G = np.where((t > 1.2) & (q < 1.6), np.minimum(S - .055, q - np.interp(t, [1.3, 1.45, 1.98], [.60, .60, .44])), G)
+        G = np.where((t > 1.2) & (q < 1.6), np.minimum(S - .11, q - np.interp(t, [1.3, 1.45, 1.98], [.60, .60, .44])), G)
 
     def stripes(P, N):
         a = navy * np.ones(P.shape); h = 0 * P[..., 0]
@@ -1956,7 +2020,7 @@ def singlet(b):
     white = np.array([.90, .885, .855])
     hem = b.crotch + .28
     r = b.room([-5, hem - .5, -2.5], [5, b.base[b.used][:, 1].max() + .6, 2.9], .08)
-    S = shirt_field(b, r, .10, [(0, .05), (.5, .05), (1, .05)], [(hem - 1, .16), (b.hip, .14), (b.waist, .13), (b.shoulder - .9, .07)], folds=.045, loose=.6, neck=.03, shoulder=.065)
+    S = shirt_field(b, r, .10, [(0, .05), (.5, .05), (1, .05)], bare=True, waist=[(hem - 1, .16), (b.hip, .14), (b.waist, .13), (b.shoulder - .9, .07)], folds=.045, loose=.6, neck=.03, shoulder=.065)
     trousers(b, [.235, .215, .205], [(0, .08), (.4, .11), (.8, .13), (1, .13)], b.knee - b.ground + .30, b.waist - .25, folds=.05, under=(r, S, hem + .05))
     sides = lambda p: np.interp(p[..., 1], [b.shoulder - 1.55, b.shoulder - 1.15, b.shoulder - .5, b.shoulder + .3], [2.5, 1.62, 1.30, 1.16]) - np.abs(p[..., 0])
 
@@ -2021,7 +2085,7 @@ def blazer(b):
     def drape(p):
         k = ease(p[..., 2], b.at["Neck"][2] - .3, b.at["Neck"][2] + .4)
         return front(p) * k + back(p) * (1 - k)
-    _, F = hijab(b, r, J, (.70, .62, .575), drape, cap=(.64, .56, .52), over=.06, face_=(.71, 1.22, 1.13), tris=12000)
+    _, F = hijab(b, r, J, (.70, .62, .575), drape, over=.06, tris=12000)
     v, f = block([0, b.neck + .02, 0], (.24, .20, .14), 2.6)
     z = np.linspace(-2.4, 0, 120); at = z[(r.at(F, np.stack([0 * z, 0 * z + b.neck + .02, z], 1)) < 0).argmax()]
     b.solid("KnotTie", v + [0, 0, at - .02], f, b.bone(Neck=.6, Spine2=.4), (.68, .60, .555), .88)
@@ -2071,7 +2135,7 @@ def hijab_pink(b):
     ring = lambda p: p[..., 1] - (b.shoulder - .15)
     back = lambda p: p[..., 1] - (b.shoulder - 1.45 + 1.0 * np.abs(p[..., 0]))
     drape = lambda p: np.minimum(np.where(p[..., 2] > b.at["Neck"][2] + .05, np.maximum(front(p), ring(p)), back(p)), 1.85 - np.abs(p[..., 0]))
-    hijab(b, r, S, rose, drape, cap=plum * .8, paint=stripes, face_=(.71, 1.22, 1.13), tris=12000)
+    hijab(b, r, S, rose, drape, paint=stripes, tris=12000)
     glasses(b, (.10, .07, .06), None, (.16, .11, .09), wide=.30, tall=.23, up=(1.02, .20, -.45), thick=.022)
     handbag(b, [top], r, S, (.50, .245, .13), side="Right", drop=2.9, size=(1.05, .66, .30), strap=.08, flare=.45)
     canvas_plain = (.33, .295, .27)

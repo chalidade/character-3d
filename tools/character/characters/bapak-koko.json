@@ -5,6 +5,12 @@
  "head": 1.13,
  "face_width": [0.03, 0.02],
  "targets": {
+  "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
   "macrodetails/asian-male-old": 0.55,
   "macrodetails/universal-male-old-averagemuscle-averageweight": 0.55,
   "expression/units/asian/mouth-corner-puller": 0.15,
