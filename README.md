@@ -10,7 +10,8 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `src/materials.js`: pori kulit, cahaya yang menembus kulit, kilau rambut dan mata, serta anyaman kain. Dipasang otomatis oleh `Character.load()`.
 - `demo/`: halaman untuk memilih karakter dan kendaraan, lalu mencoba semua gerakannya. Aset baru didaftarkan di `demo/katalog.js`, dengan gambar di `demo/gambar/`.
 - `assets/pocong.glb`, `kuntilanak.glb`: hantu, bisa `float()` (melayang). Pocong punya rangka dan gerakan sendiri: dia melompat, dan tidak bisa duduk atau memukul.
-- `tools/character/`, `tools/vehicle/`, `tools/building/`, dan `tools/ghost/`: skrip Python yang membuat file GLB.
+- `assets/kucing-oren.glb`: kucing berkaki empat dengan rangka dan gerakan sendiri (jalan, lari, duduk di lantai, lompat, mencakar, meregang, rebahan). Dikendalikan lewat `Character` yang sama.
+- `tools/character/`, `tools/vehicle/`, `tools/building/`, `tools/ghost/`, dan `tools/animal/`: skrip Python yang membuat file GLB.
 
 ## Coba demo
 

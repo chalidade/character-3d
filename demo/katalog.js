@@ -19,6 +19,7 @@ export const KATALOG = [
   { id: 'mbak-pink', nama: 'Mbak hijab pink', jenis: 'karakter', file: 'mbak-pink.glb' },
   { id: 'pocong', nama: 'Pocong', jenis: 'hantu', file: 'pocong.glb' },
   { id: 'kuntilanak', nama: 'Kuntilanak', jenis: 'hantu', file: 'kuntilanak.glb' },
+  { id: 'kucing-oren', nama: 'Kucing oren', jenis: 'hewan', file: 'kucing-oren.glb' },
   { id: 'motor-matic', nama: 'Motor matic', jenis: 'kendaraan', file: 'motor-matic.glb', clip: 'RideScooter', top: 9 },
   { id: 'motor-trail', nama: 'Motor trail', jenis: 'kendaraan', file: 'motor-trail.glb', clip: 'RideTrail', top: 9 },
   { id: 'becak', nama: 'Becak', jenis: 'kendaraan', file: 'becak.glb', clip: 'Pedal', top: 3.5 },
@@ -31,4 +32,4 @@ export const KATALOG = [
   { id: 'taman', nama: 'Taman', jenis: 'bangunan' }, // the park the demo opens with
   { id: 'kantor-polisi', nama: 'Kantor polisi', jenis: 'bangunan', file: 'kantor-polisi.glb' },
 ];
-export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', kendaraan: 'Kendaraan', bangunan: 'Bangunan' };
+export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan' };

@@ -139,6 +139,16 @@ test('every character file has what the controller cannot do without', async () 
   }
 });
 
+test('a cat sits down where it stands and keeps its own pace', () => {
+  const clip = (n, extra) => Object.assign(new THREE.AnimationClip(n, 1, []), { userData: { loop: true, ...extra } });
+  const c = new Character({ scene: new THREE.Group(), animations: [clip('Idle'), clip('Walk', { speed: 0.7 }), clip('Run', { speed: 3 }), clip('SitIdle', { floor: true, back: 0 }), clip('SitDown', { loop: false }), clip('StandUp', { loop: false })] });
+  assert.ok(c.sit()); run(c, 1.5);
+  assert.equal(c.activity, 'SitIdle');
+  assert.equal(c.position.length(), 0);
+  assert.ok(c.stand()); run(c, 2); c.move(0, 1); run(c, 3);
+  assert.ok(Math.abs(c.speed - 0.7) < 0.02);
+});
+
 test('falls, stays down, gets up again', () => {
   const c = make();
   assert.ok(c.fall()); run(c, 3);

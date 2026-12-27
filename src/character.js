@@ -6,7 +6,7 @@ const damp = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const turnTowards = (from, to, step) => from + THREE.MathUtils.clamp(wrap(to - from), -step, step);
 
-const RUN_SPEED = 3.9;
+const RUN_SPEED = 3.9; // of people; an animal goes at the speed its clips were made for
 const WALK_SPEED = 1.45;
 const TURN_RATE = 9; // rad/s while moving
 const SPIN_RATE = 2.6; // rad/s when turning on the spot
@@ -72,6 +72,10 @@ export class Character extends THREE.EventDispatcher {
       action.setEffectiveWeight(clip.name === 'Idle' ? 1 : 0);
       this.actions[clip.name] = action;
     }
+    const own = this.info.SitIdle?.floor; // four-legged: sits on the ground, has its own pace
+    this.pace = own ? { walk: this.info.Walk.speed, run: this.info.Run.speed } : { walk: WALK_SPEED, run: RUN_SPEED };
+    gltf.scene.updateMatrixWorld(true);
+    this.height = gltf.scene.getObjectByName('Head')?.getWorldPosition(new THREE.Vector3()).y ?? 1.5; // of the head's joint, for cameras
     this.weights = Object.fromEntries(Object.keys(this.actions).map((n) => [n, n === 'Idle' ? 1 : 0]));
     this.state = 'free'; // free | action | approach | sitDown | sitting | standUp | down | getUp | pose | riding
     this.speed = 0;
@@ -100,7 +104,7 @@ export class Character extends THREE.EventDispatcher {
     if (this.state === 'pose' || this.state === 'riding') return this.current;
     if (this.floating) return 'Float';
     if (this.spinLeft) return 'Spin';
-    return this.speed > (WALK_SPEED + RUN_SPEED) / 2 ? 'Run' : this.speed > 0.15 ? 'Walk' : 'Idle';
+    return this.speed > (this.pace.walk + this.pace.run) / 2 ? 'Run' : this.speed > 0.15 ? 'Walk' : 'Idle';
   }
 
   /**
@@ -127,6 +131,8 @@ export class Character extends THREE.EventDispatcher {
 
   wave() { return this.#play('Wave'); }
   dance() { return this.#play('Dance'); }
+  /** The cat's long stretch. */
+  stretch() { return this.#play('Stretch'); }
 
   /** Hit and kick with the right hand and foot. They land `info.Punch.hit` and `info.Kick.hit` seconds in. */
   punch() { return this.#play('Punch'); }
@@ -222,15 +228,16 @@ export class Character extends THREE.EventDispatcher {
   }
 
   /**
-   * Walk to a seat and sit down on it.
+   * Walk to a seat and sit down on it. An animal sits down where it is and needs no seat.
    * @param {{position: THREE.Vector3, heading: number}} seat centre of the seat on the floor and
    *   the direction the sitter faces. Seats should be `info.SitIdle.seat` metres high.
    */
   sit(seat) {
     if (!this.actions.SitDown || (this.state !== 'free' && !(this.state === 'action' && this.current !== 'Jump'))) return false;
     this.floating = false;
-    this.seat = seat;
     this.spinLeft = 0;
+    if (this.info.SitIdle.floor) { this.#start('SitDown'); this.state = 'sitDown'; return true; }
+    this.seat = seat;
     this.state = 'approach';
     this.approachTime = 0;
     return true;
@@ -280,7 +287,7 @@ export class Character extends THREE.EventDispatcher {
       this.approachTime += dt;
       if (dist > 0.05 && this.approachTime < 8) {
         face = dist > 0.12 ? Math.atan2(to.x, to.z) : null;
-        target = Math.min(WALK_SPEED, dist * 3 + 0.15);
+        target = Math.min(this.pace.walk, dist * 3 + 0.15);
         if (dist < 0.35) { // last step: glide in while already turning around
           this.position.addScaledVector(to.normalize(), Math.min(dist, dt * 0.7));
           face = s.heading;
@@ -299,7 +306,7 @@ export class Character extends THREE.EventDispatcher {
     } else if (this.state === 'free' || this.current === 'Jump') {
       const k = this.wish.length();
       if (k > 0.1) {
-        target = k * (this.running ? RUN_SPEED : WALK_SPEED);
+        target = k * (this.running ? this.pace.run : this.pace.walk);
         face = Math.atan2(this.wish.x, this.wish.z);
       }
     }

@@ -9,11 +9,11 @@ import { SUN, buildWorld, softSpot } from './world.js';
 const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri',
-  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang',
+  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
 
-const TYPE = { karakter: Character, hantu: Character, kendaraan: Vehicle, bangunan: Building };
-const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float' }; // what a button needs from the model
+const TYPE = { karakter: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building };
+const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch' }; // what a button needs from the model
 
 const item = (id) => KATALOG.find((k) => k.id === id);
 
@@ -126,6 +126,7 @@ async function start() {
     hit: () => hero.hit(),
     fall: () => (hero.state === 'down' ? hero.getUp() : hero.fall()),
     hands: () => hero.handsUp(hero.state !== 'pose'),
+    stretch: () => hero.stretch(),
     float: () => hero.float(!hero.floating),
     ride: () => (riding() ? getOff() : getOn()),
     doors: () => {
@@ -160,19 +161,21 @@ async function start() {
     hero.express(next);
     for (const b of document.querySelectorAll('[data-face]')) b.setAttribute('aria-pressed', b.dataset.face === next);
   };
+  const tall = () => hero.height / 1.5; // 1 for a grown-up; the camera comes down to a cat
+  const near = () => Math.max(tall(), 0.4);
   let faceCam = false;
   const lookAtFace = (on = !faceCam) => {
     if (on === faceCam) return;
     faceCam = on;
     $('[data-do=look]').setAttribute('aria-pressed', on);
-    if (on) { cam.yaw = (riding() ? car.heading + (car.info.kind === 'motorbike' ? 0.25 : 1.15) : hero.heading + 0.25); cam.pitch = hero.state === 'down' ? 0.7 : 0.02; cam.dist = 0.95; } else { cam.pitch = 0.1; cam.dist = 4.2; }
+    if (on) { cam.yaw = (riding() ? car.heading + (car.info.kind === 'motorbike' ? 0.25 : 1.15) : hero.heading + 0.25); cam.pitch = hero.state === 'down' ? 1.15 : 0.02; cam.dist = 0.95 * near(); } else { cam.pitch = 0.1; cam.dist = 4.2 * near(); }
   };
   act.look = () => lookAtFace();
   act.talk = () => hero.talk(4);
   for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyR: 'ride', KeyO: 'doors', KeyB: 'boot' };
+    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyR: 'ride', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
@@ -183,12 +186,12 @@ async function start() {
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   const needs = { ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
-  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float'];
+  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch'];
   const run = (name) => {
     if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;
     if (riding() && onFoot.includes(name)) getOff();
     act[name]();
-    if (hero.state === 'down') Object.assign(cam, { pitch: 0.5, dist: 4.6 }); // see all of him on the ground
+    if (hero.state === 'down') Object.assign(cam, { pitch: 0.5, dist: 4.6 * near() }); // see all of him on the ground
   };
   const press = (name) => { // a key lights its button up
     const b = $(`[data-do=${name}], [data-face=${name}]`);
@@ -257,14 +260,16 @@ async function start() {
   const lift = (e) => { fingers.delete(e.pointerId); pinch = 0; };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
-  const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9, house ? 40 : 16); };
+  const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9 * near(), house ? 40 : 16); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
   const showActivity = (e) => {
-    $('#status').textContent = LABEL[e.activity];
+    $('#status').textContent = e.activity === 'Punch' && hero.info.SitIdle?.floor ? 'Mencakar' : LABEL[e.activity];
     const name = (b, text) => { $(`[data-do=${b}] span`).textContent = text; };
     name('sit', e.activity === 'SitIdle' ? 'Berdiri' : 'Duduk');
-    name('fall', e.activity === 'Lying' ? 'Bangun' : 'Jatuh');
+    const animal = hero.info.SitIdle?.floor;
+    name('fall', e.activity === 'Lying' ? 'Bangun' : animal ? 'Rebahan' : 'Jatuh');
+    name('punch', animal ? 'Cakar' : 'Pukul');
     $('[data-do=float]').setAttribute('aria-pressed', hero.floating);
     name('ride', riding() ? 'Turun' : 'Naik');
   };
@@ -346,6 +351,7 @@ async function start() {
     scene.add(hero.object);
     setFace(hero.expression); // clears the pressed face button
     window.demo.hero = hero;
+    if (!riding()) { faceCam = false; Object.assign(cam, { pitch: 0.1, dist: 4.2 * near() }); }
     showActivity(hero);
   }
   async function bring(name) {
@@ -383,7 +389,7 @@ async function start() {
       Object.assign(cam, { yaw: -0.3, pitch: 0.03, dist: 13 });
     } else {
       hero.position.set(0, 0, 1.5);
-      Object.assign(cam, { yaw: 0.3, pitch: 0.1, dist: 4.2 });
+      Object.assign(cam, { yaw: 0.3, pitch: 0.1, dist: 4.2 * near() });
     }
     lookAtFace(false);
     if (car) park();
@@ -480,16 +486,16 @@ async function start() {
     const head = hero.object.getObjectByName('Head');
     const lying = hero.state === 'down';
     const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
-    const h = riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist, 0, 1.4)) - (hero.state === 'sitting' ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
+    const h = riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
     cam.look.lerp(new THREE.Vector3(spot.x, h + (riding() ? 0 : p.y), spot.z).addScaledVector(
-      new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 : 0), 1 - Math.exp(-8 * dt));
+      new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 * tall() : 0), 1 - Math.exp(-8 * dt));
     camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
     camera.position.multiplyScalar(house ? Math.max(house.clear(cam.look, camera.position, cam.dist) - 0.2, 0.6) : cam.dist).add(cam.look);
-    camera.position.y = Math.max(camera.position.y, 0.15);
+    camera.position.y = Math.max(camera.position.y, 0.15 * near());
     camera.lookAt(cam.look);
     sun.target.position.copy(spot);
     sun.position.copy(spot).addScaledVector(SUN, house ? 32 : 12);
-    const reach = THREE.MathUtils.clamp(cam.dist * (house ? 1.5 : 0.9), 1.25, house ? 24 : 9); // spend the shadow map on what is in view
+    const reach = THREE.MathUtils.clamp(cam.dist * (house ? 1.5 : 0.9), 1.25 * near(), house ? 24 : 9); // spend the shadow map on what is in view
     const box = sun.shadow.camera;
     if (Math.abs(box.right - reach) > 0.05) {
       Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach });
@@ -497,6 +503,7 @@ async function start() {
     }
     $('#near').hidden = !needs.ride() || hero.state !== 'free' || faceCam || !$('[data-panel=kendaraan]').hidden || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
     feet.visible = !riding();
+    feet.scale.setScalar(near());
     feet.position.set(spot.x, p.y + 0.006, spot.z);
   }
   const draw = () => renderer.render(scene, camera);

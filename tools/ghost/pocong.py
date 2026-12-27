@@ -9,12 +9,11 @@ import numpy as np
 import trimesh
 from scipy.interpolate import CubicSpline
 from scipy.spatial.transform import Rotation as Rot
-from skimage.measure import marching_cubes
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "character"))
 from glb import GLB
+from sculpt import ball, rod, solid
 from tailor import Piece, ease, join, smin, tidy, tube, unit, waves
-import fast_simplification
 
 # --- bones ----------------------------------------------------------------------
 BONES = [("Hips", -1, (0, 9.3, 0)), ("Spine", 0, (0, 10.6, 0)), ("Chest", 1, (0, 12.0, 0)), ("Neck", 2, (0, 13.65, 0)), ("Head", 3, (0, 14.1, 0)),
@@ -158,30 +157,6 @@ def flap(s):
     i = np.arange(m * n).reshape(m, n); a, b, c_, d = (k.ravel() for k in (i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]))
     f = np.vstack([np.stack([a, b, c_], 1), np.stack([a, c_, d], 1)])
     return v.reshape(-1, 3), f
-
-
-def solid(field, lo, hi, h, tris):
-    n = [int(np.ceil((b - a) / h)) + 1 for a, b in zip(lo, hi)]
-    x = np.stack(np.meshgrid(*[a + np.arange(k) * h for a, k in zip(lo, n)], indexing="ij"), -1)
-    v, f, *_ = marching_cubes(np.pad(field(x), 1, constant_values=9), 0)
-    v = (v - 1) * h + lo
-    if trimesh.Trimesh(v, f, process=False).volume < 0:
-        f = f[:, ::-1]
-    v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), target_count=tris)
-    return tidy(np.asarray(v, float), np.asarray(f))
-
-
-def ball(p, c, r):
-    r = np.array(r, float); return (np.linalg.norm((p - c) / r, axis=-1) - 1) * r.min()
-
-
-def rod(p, *pts, r=.1):
-    d = 9.0
-    for a, b in zip(pts[:-1], pts[1:]):
-        a, b = np.array(a, float), np.array(b, float)
-        t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
-        d = np.minimum(d, np.linalg.norm(p - a - t[..., None] * (b - a), axis=-1) - r)
-    return d
 
 
 def knot():
