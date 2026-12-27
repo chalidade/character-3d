@@ -65,8 +65,8 @@ def recolour_suit(diffuse, ao, size, shirt_rgb, jeans_rgb, jeans_mask, seed=3):
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
-def stitch(im, P, N, belt):
-    """Draw placket, buttons and the chest pocket using the shirt's position map."""
+def stitch(im, P, N, on_arm, belt):
+    """Draw placket, buttons, the chest pocket and the sleeve seams using the shirt's position map."""
     s = im.size[0]
     P, N = (np.repeat(np.repeat(a, s // len(a), 0), s // len(a), 1) for a in (P, N))
     P = gaussian_filter(P, (1, 1, 0)) if s != 1024 else P
@@ -76,6 +76,10 @@ def stitch(im, P, N, belt):
     k = np.ones(x.shape, np.float32)
     up = front & (y > belt) & (y < 4.9)
     k -= .28 * (line(x - .17) + line(x + .17)) * up
+    g = gaussian_filter(np.repeat(np.repeat(on_arm, s // len(on_arm), 0), s // len(on_arm), 1), 4)
+    slope = np.maximum(np.hypot(*np.gradient(g)), 2e-4)          # distance to the armhole in texels
+    away = (g - .5) / slope
+    k -= .15 * np.exp(-(away / 2) ** 2) * (y > 1.5)
     px, py, w, h = .95, 3.35, .42, .5                      # pocket on his left chest
     dx, dy = np.abs(x - px) - w, np.abs(y - py) - h
     edge = np.maximum(dx, dy)

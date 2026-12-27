@@ -135,7 +135,7 @@ class Skeleton:
                 continue
             W[:, i] = b.rot[a:z, b[MAP[n]]] @ C
             if n.endswith("Shoulder"):      # let the collarbones drop: natural, sloping shoulders
-                W[:, i] = W[:, i] @ Rot.from_euler("z", -.12 if n[0] == "L" else .12).as_matrix()
+                W[:, i] = W[:, i] @ Rot.from_euler("z", -.04 if n[0] == "L" else .04).as_matrix()
         ln = lambda p: np.linalg.norm(p)
         src = ln(b.off[b["LeftLeg"]]) + ln(b.off[b["LeftFoot"]])
         tgt = ln(self.h[J["LeftLeg"]] - self.h[J["LeftUpLeg"]]) + ln(self.h[J["LeftFoot"]] - self.h[J["LeftLeg"]])
@@ -170,7 +170,7 @@ class Skeleton:
                 d = self.h[j[1]] - self.h[j[0]]; d /= np.linalg.norm(d)
                 flat = d - n * (d @ n)
                 gather = Rot.from_rotvec(Rot.align_vectors([along], [flat / np.linalg.norm(flat)])[0].as_rotvec()
-                                         * (.25 if f == "Thumb" else .75))
+                                         * (.5 if f == "Thumb" else .75))
                 ang = 0
                 for i, share in zip(j, (.35, .5, .4) if f == "Thumb" else (1.1, 1.5, .9)):
                     ang += share * curl * (.85 if f == "Index" else 1)
@@ -196,12 +196,33 @@ class Skeleton:
         for i in [f] + kids:
             W[i] = R @ W[i]
 
-    def aim_hand(self, W, side, along, palm):
-        """Orient a hand by finger direction and palm normal (single pose, in place)."""
+    def square_up(self, W):
+        """Stand evenly on both sides, arms hanging as drawn: straight, a little off the body (in place)."""
+        J = self.J
+        flip = np.diag([-1.0, 1, 1])
+        other = [J[n.replace("Left", "?").replace("Right", "Left").replace("?", "Right")] for n in self.names]
+        W[:] = Rot.concatenate([Rot.from_matrix([a, flip @ b @ flip]).mean() for a, b in zip(W, W[other])]).as_matrix()
+        for s, sg in (("Left", 1), ("Right", -1)):
+            a, f, h = (J[s + n] for n in ("Arm", "ForeArm", "Hand"))
+            hand = [i for i, n in enumerate(self.names) if n.startswith(s + "Hand")]
+            for i, k, want, kids in ((a, f, (sg * .15, -1, -.03), [a, f] + hand), (f, h, (sg * .10, -1, .12), [f] + hand)):
+                R = shortest(W[i] @ (self.h[k] - self.h[i]), np.array(want, float))
+                W[kids] = R @ W[kids]
+            self.aim_hand(W, s, np.array([sg * .02, -1, .12]), np.array([-sg * 1.0, 0, -.25]), share=.6)
+
+    def aim_hand(self, W, side, along, palm, share=0.0):
+        """Orient a hand by finger direction and palm normal (single pose, in place).
+
+        share: how much of the roll the forearm takes over, so that the wrist does not twist.
+        """
         n, d = self.palm(side)
         i = self.J[side + "Hand"]
         R = Rot.align_vectors([along, palm], [d, n], weights=[1, .8])[0].as_matrix()
         twist = R @ W[i].T
+        if share:
+            f = self.J[side + "ForeArm"]
+            ax = W[f] @ (self.h[i] - self.h[f]); ax /= np.linalg.norm(ax)
+            W[f] = Rot.from_rotvec(ax * (Rot.from_matrix(twist).as_rotvec() @ ax) * share).as_matrix() @ W[f]
         for k, nm in enumerate(self.names):
             if nm.startswith(side + "Hand"):
                 W[k] = twist @ W[k]

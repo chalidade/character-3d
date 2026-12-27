@@ -94,10 +94,8 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
     for side, sg in (("Left", 1), ("Right", -1)):              # feet a little apart, as drawn
         for bone in ("UpLeg", "Leg"):
             stand[J[side + bone]] = Rot.from_euler("z", sg * .045).as_matrix() @ stand[J[side + bone]]
-        for i, nm in enumerate(names):                         # arms hang clear of the body
-            if nm.startswith(side) and nm[len(side):].startswith(("Arm", "ForeArm", "Hand")):
-                stand[i] = Rot.from_euler("z", sg * .06).as_matrix() @ stand[i]
-    Wi = breathe(sk, stand, 150); sk.fingers(Wi, .33)
+    sk.square_up(stand)
+    Wi = breathe(sk, stand, 150); sk.fingers(Wi, .22)
     ri = ground(sk, Wi, np.repeat(r[3:4], 151, 0)); ri[:, [0, 2]] = 0
     qi = sk.local(Wi)
     f = sk.feet(Wi[:1], ri[:1])[0]

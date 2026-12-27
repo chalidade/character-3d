@@ -56,6 +56,25 @@ def thicken(v, joints, girth, reach, lead, tail=.3):
     v += move
 
 
+def lengthen(v, joints, gain, lead):
+    """Make a limb longer: slide everything along the chain of joints, the far end moving rigidly."""
+    best = np.full(len(v), np.inf)
+    move = np.zeros_like(v)
+    past = np.zeros(3)
+    for i in range(len(joints) - 1):
+        a, d = joints[i], joints[i + 1] - joints[i]
+        t = np.clip((v - a) @ d / (d @ d), 0, 1)
+        near = np.linalg.norm(v - a - np.outer(t, d), axis=1)
+        if i == 0:
+            t = t * np.clip(t / lead, 0, 1)
+        m = near < best
+        best[m], move[m] = near[m], (past + np.outer(t, d) * gain)[m]
+        past = past + d * gain
+    end = np.linalg.norm(v - joints[-1], axis=1) < 2.4
+    keep = np.where(end, 1, np.clip((1.1 - best) / .25, 0, 1))
+    v += move * keep[:, None]
+
+
 class Proxy:
     """A .mhclo asset: geometry bound to base-mesh triangles."""
 

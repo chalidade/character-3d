@@ -8,7 +8,7 @@ from anim import BVH, Skeleton, face_forward
 from face import Face, raster, smooth
 from hair import Strands, strand_texture
 from glb import GLB, smooth_normals
-from mh import Proxy, apply_target, load_obj, load_rig, load_weights, thicken
+from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, thicken
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -38,13 +38,15 @@ for t, a in {"macrodetails/asian-male-young": 1,
 bones, _, at, _ = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
 at = {n.split(":")[1]: p for n, p in zip(bones, at)}
 trunk = smooth(base[:, 1], .7, 1.5) * (1 - smooth(base[:, 1], 3.2, 4.2)) * (1 - smooth(np.abs(base[:, 0]), 1.7, 2.1))
-base[:, 0] *= 1 - .05 * trunk
 base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .06 * trunk
+chest = smooth(base[:, 1], 1.2, 2.7) * (1 - smooth(base[:, 1], 3.6, 4.4))
+base[:, 0] *= 1 + .08 * chest * (1 - smooth(np.abs(base[:, 0]), 1.8, 2.3))
 for s in ("Left", "Right"):
     arm, elbow, wrist, tip = (at[s + n] for n in ("Arm", "ForeArm", "Hand", "HandMiddle1"))
     hand = smooth((base - wrist) @ (tip - wrist) / ((tip - wrist) @ (tip - wrist)), -.1, .3) * (np.linalg.norm(base - tip, axis=1) < 1.6)
-    thicken(base, [arm, elbow, wrist], [1.12, 1.34, 1.24], .9, .5)
+    thicken(base, [arm, elbow, wrist], [1.18, 1.42, 1.24], .9, .5)
     base += (base - wrist) * (.14 * hand)[:, None]
+    lengthen(base, [arm, elbow, wrist], .09, .4)
     hip, knee, ankle = (at[s + n] for n in ("UpLeg", "Leg", "Foot"))
     thicken(base, [hip, knee, ankle], [1.08, 1.13, 1.0], 1.5, .4)
 eye_verts = {s: sorted({i for grp, vi, _ in base_faces if grp == f"helper-{s}-eye" for i in vi}) for s in "lr"}
@@ -65,6 +67,7 @@ def grow(p):
 
 
 base = grow(base)
+chin_low = grow(np.array([[0, face.mid[1] - 1.236, face.mid[2]]]))[0]      # underside of the chin
 names, parent, heads, tails = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
 names = [n.split(":")[1] for n in names]
 weights = load_weights(f"{RIG}/weights.mixamo.json", ["mixamorig:" + n for n in names], len(base))
@@ -126,10 +129,10 @@ for side in ("Left", "Right"):
     t = np.minimum(t, np.where(arm, CUT + .04, t))
     bt = (base - e) @ ax / L
     near = (np.sign(base[:, 0]) == np.sign(e[0])) & (np.linalg.norm(np.cross(base - e, ax), axis=1) < .9)
-    kept_skin |= set(np.where(near & (bt > CUT + .02) & (bt < 1.3))[0])
-    elbow_skin |= set(np.where(near & (bt > -.5) & (bt <= CUT + .02))[0])
+    kept_skin |= set(np.where(near & (bt > CUT + .04) & (bt < 1.3))[0])
+    elbow_skin |= set(np.where(near & (bt > -.5) & (bt <= CUT + .04))[0])
     pts = sv[arm & (t > CUT - .3) & (t < CUT + .12)]
-    prof = [(-.30, -.03), (-.29, .04), (-.15, .05), (.05, .04), (.15, .01), (.17, -.03), (.14, -.10), (-.1, -.16)]
+    prof = [(-.30, -.03), (-.29, .03), (-.15, .04), (.05, .03), (.15, .01), (.17, -.03), (.14, -.10), (-.1, -.16)]
     under_cuff = np.where(arm & (t > CUT - .09))[0]     # and stays inside it all round
     out = sv[under_cuff] - e; out -= np.outer(out @ ax, ax)
     far = np.linalg.norm(out, axis=1)
@@ -139,12 +142,17 @@ for side in ("Left", "Right"):
     for w, along, own in ((sw, t, arm), (weights, bt, near & (bt < .6))):
         k = (smooth(along, .02, CUT - .14) * own)[:, None]
         w[:] = w * (1 - k) + fore * k
-    extra.append(ring(e + ax * L * CUT, ax, np.array([0, 1.0, 0]), pts, .5, prof, max_ratio=1.12))
+    extra.append(ring(e + ax * L * CUT, ax, np.array([0, 1.0, 0]), pts, .5, prof, max_ratio=1.05))
 
-# smooth the shoulders as they look with the arms down, then carry that back to the rest pose
+# Shape the shoulders as they look with the arms down, then carry that back to the rest pose.
+# The drawn outline from collar over the shoulder to the elbow: (half-width, height), chin to sole = 1.
+OUTLINE = np.array([(.086, .993), (.111, .972), (.142, .957), (.160, .9445), (.171, .931), (.1776, .917), (.183, .903), (.189, .877),
+                    (.193, .821), (.200, .770)])
+PIVOT = np.array([.09, .84])
 sk = Skeleton(names, parent, heads, tails, None)
 stand = BVH(f"{args.src}/cmu-mocap/data/016/16_01.bvh")
 W, r = face_forward(*sk.retarget(stand, 3, 4, slice(0, 12)))
+sk.square_up(W[0])
 offset = sk.fk(W, r)[0] - np.einsum("jab,jb->ja", W[0], heads)
 Mr, Mt = np.einsum("vj,jab->vab", sw, W[0]), sw @ offset
 posed = np.einsum("vab,vb->va", Mr, sv) + Mt
@@ -155,6 +163,33 @@ deg = np.maximum(np.bincount(edges[:, 0], minlength=len(sv)), 1)[:, None]
 for _ in range(14):
     avg = np.zeros_like(posed); np.add.at(avg, edges[:, 0], posed[edges[:, 1]])
     posed += (avg / deg - posed) * .6 * mask[:, None]
+tall = chin_low[1] - ground
+top = W[0, J["Head"]] @ chin_low + offset[J["Head"]]
+tris = np.array([(f[0][0], f[0][i], f[0][i + 1]) for f in sf for i in range(1, len(f[0]) - 1) if not is_jeans[f[0][0]]])
+bary = np.array([(i, j, 5 - i - j) for i in range(6) for j in range(6 - i)]) / 5
+
+
+def polar(p, sg):
+    d = np.stack([(p[:, 0] - top[0]) * sg / tall, 1 + (p[:, 1] - top[1]) / tall], 1) - PIVOT
+    return np.degrees(np.arctan2(d[:, 0], d[:, 1])), np.hypot(*d.T)
+
+
+drawn = OUTLINE - PIVOT
+drawn_at, drawn_r = np.degrees(np.arctan2(*drawn.T)), np.hypot(*drawn.T)
+for _ in range(2):
+    for sg in (1, -1):
+        angle, radius = polar(np.einsum("kb,tba->tka", bary, posed[tris]).reshape(-1, 3), sg)
+        grid = np.arange(-40, 160, 4.0)
+        have = np.array([radius[np.abs(angle - g) < 3].max(initial=1e-6) for g in grid])
+        want = np.interp(grid, drawn_at, drawn_r)
+        fit = np.interp(grid, [4, 16, 105, 140], [0, 1, 1, 0])
+        ratio = gaussian_filter(1 + (want / have - 1) * fit, .7)
+        angle, radius = polar(posed, sg)
+        g = np.interp(angle, grid, ratio, left=1, right=1)
+        k = (g - 1) * smooth(radius / np.interp(angle, grid, have), .35, .9) * ~is_jeans * (1 - sw[:, J["Neck"]] - sw[:, J["Head"]]) * ((posed[:, 0] - top[0]) * sg > 0)
+        centre = top[:2] + (PIVOT * [sg, 1] - [0, 1]) * tall
+        posed[:, :2] += (posed[:, :2] - centre) * k[:, None]
+        mask = np.maximum(mask, np.abs(k) > 1e-4)
 move = mask > 0
 sv[move] = np.linalg.solve(Mr[move], (posed - Mt)[move][..., None])[..., 0]
 
@@ -315,11 +350,12 @@ g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
 c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
 suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, (.27, .27, .26), (.23, .235, .255), jm)
 sn = smooth_normals(sv, [f[0] for f in sf])
-P, N, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn)
-suit = stitch(suit, P, N, BELT)
+on_arm = sum(sw[:, J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm"))[:, None]
+P, N, A, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn, on_arm)
+suit = stitch(suit, P, N, A[..., 0], BELT)
 cloth = g.material("Clothes", g.texture(suit), rough=.92, normal=g.texture(img(c + "normal.png")), nscale=.8, double=True)
 g.mesh("Clothes", world(sv), shirt.uv, sf, sw, cloth)
-plain = g.material("Cuffs", color=(.036, .036, .033, 1), rough=.92, double=True)
+plain = g.material("Cuffs", color=(.050, .050, .047, 1), rough=.92, double=True)
 for i, (v, uv, f) in enumerate(extra):
     g.mesh(f"Cuff{i}", world(v), uv, [(p, p) for p in f], nearest_weights(v, sv, sw), plain)
 
