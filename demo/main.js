@@ -76,16 +76,17 @@ async function start() {
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
     const parts = [];
     let size = 0;
+    const total = Number(res.headers.get('content-encoding') ? 0 : res.headers.get('content-length')) / 1e6;
     for (const reader = res.body.getReader(); ;) {
       const { done, value } = await reader.read();
       if (done) break;
       parts.push(value); size += value.length;
-      note?.(size / 1e6);
+      note?.(size / 1e6, total ? size / 1e6 / total : 0);
     }
     return new Blob(parts).arrayBuffer();
   };
   const loaded = {}; // promises, by id
-  const load = (id) => loaded[id] ??= bytes(document.documentElement.dataset.assets + item(id).file, (mb) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`); })
+  const load = (id) => loaded[id] ??= bytes(document.documentElement.dataset.assets + item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
     .then((b) => (item(id).jenis === 'karakter' ? Character : Vehicle).load(b)).catch((e) => { delete loaded[id]; throw e; });
   let busy = (text) => { $('#load').textContent = text; };
   const wanted = location.hash.slice(1).split('+').map(item).filter(Boolean);
@@ -136,6 +137,7 @@ async function start() {
     car.parked = false;
     if (car.doorsOpen) act.doors();
     lookAtFace(false);
+    showTab('kendaraan');
     Object.assign(cam, { yaw: car.heading + Math.PI, pitch: 0.16, dist: far(car) });
   }
   function getOff() {
@@ -143,6 +145,7 @@ async function start() {
     car.parked = true;
     hero.leave(car.info.kind === 'car' ? 1.35 : 0.8);
     cam.dist = 4.2;
+    showTab('gerakan');
   }
   const far = (v) => (2.6 + v.size.z * 1.05) * (camera.aspect < 0.8 ? 1.3 : 1);
   const setFace = (name) => {
@@ -167,7 +170,7 @@ async function start() {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
     if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
-    if (!e.repeat && bind[e.code]) run(bind[e.code]);
+    if (!e.repeat && bind[e.code]) { run(bind[e.code]); press(bind[e.code]); }
     keys.add(e.code);
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -180,10 +183,16 @@ async function start() {
     act[name]();
     if (hero.state === 'down') Object.assign(cam, { pitch: 0.5, dist: 4.6 }); // see all of him on the ground
   };
+  const press = (name) => { // a key lights its button up
+    const b = $(`[data-do=${name}], [data-face=${name}]`);
+    b?.classList.add('lit');
+    setTimeout(() => b?.classList.remove('lit'), 140);
+  };
+  $('#near').addEventListener('click', (e) => { run('ride'); e.currentTarget.blur(); });
   $('#dock').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.tab) showTab(b.dataset.tab);
+    if (b.dataset.tab) { showTab(b.dataset.tab); lookAtFace(b.dataset.tab === 'ekspresi' && !riding()); }
     else run(b.dataset.do ?? b.dataset.face);
     b.blur(); // so the space bar keeps meaning "jump"
   });
@@ -192,25 +201,34 @@ async function start() {
     for (const p of document.querySelectorAll('[data-panel]')) p.hidden = p.dataset.panel !== name;
   };
 
-  const touch = matchMedia('(pointer: coarse)').matches;
-  document.body.classList.toggle('touch', touch);
-  $('#help').textContent = touch
-    ? 'Geser lingkaran untuk jalan. Geser layar untuk memutar kamera.'
-    : 'W A S D atau panah untuk jalan. Seret mouse untuk memutar kamera, scroll untuk zoom.';
+  const useTouch = (on) => {
+    document.body.classList.toggle('touch', on);
+    $('#tip').textContent = on
+      ? 'Geser lingkaran untuk jalan, dorong sampai tepi untuk lari. Geser layar untuk memutar kamera.'
+      : 'W A S D atau panah untuk jalan. Seret mouse untuk memutar kamera, scroll untuk zoom.';
+  };
+  useTouch(matchMedia('(pointer: coarse)').matches);
+  addEventListener('pointerdown', (e) => { // a touch laptop, or a phone that calls its pen a mouse
+    if (e.pointerType === 'touch' && !document.body.classList.contains('touch')) useTouch(true);
+  }, true);
+  const learnt = () => { $('#tip').classList.add('gone'); setTimeout(() => { $('#tip').hidden = true; }, 500); };
 
   const pad = $('#stick');
   const setStick = (e) => {
     const r = pad.getBoundingClientRect();
-    let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+    const x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
     const l = Math.max(Math.hypot(x, y), 1);
     stick.x = x / l; stick.y = y / l;
-    $('#knob').style.transform = `translate(${stick.x * 38}px, ${stick.y * 38}px)`;
+    stick.fast = Math.hypot(x, y) > 0.92;
+    pad.classList.toggle('fast', stick.fast);
+    $('#knob').style.transform = `translate(${stick.x * 40}px, ${stick.y * 40}px)`;
   };
-  const freeStick = () => { stick.x = stick.y = 0; $('#knob').style.transform = ''; };
+  const freeStick = () => { stick.x = stick.y = 0; stick.fast = false; pad.classList.remove('fast'); $('#knob').style.transform = ''; };
   pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); setStick(e); });
   pad.addEventListener('pointermove', (e) => pad.hasPointerCapture(e.pointerId) && setStick(e));
   pad.addEventListener('pointerup', freeStick);
   pad.addEventListener('pointercancel', freeStick);
+  addEventListener('contextmenu', (e) => { if (e.target.closest('#stick, #dock, canvas')) e.preventDefault(); }); // a long press is not a menu
 
   const fingers = new Map();
   let pinch = 0;
@@ -237,15 +255,19 @@ async function start() {
 
   const showActivity = (e) => {
     $('#status').textContent = LABEL[e.activity];
-    $('[data-do=sit]').firstChild.textContent = e.activity === 'SitIdle' ? 'Berdiri ' : 'Duduk ';
-    $('[data-do=fall]').firstChild.textContent = e.activity === 'Lying' ? 'Bangun ' : 'Jatuh ';
-    $('[data-do=ride]').firstChild.textContent = riding() ? 'Turun ' : 'Naik ';
+    const name = (b, text) => { $(`[data-do=${b}] span`).textContent = text; };
+    name('sit', e.activity === 'SitIdle' ? 'Berdiri' : 'Duduk');
+    name('fall', e.activity === 'Lying' ? 'Bangun' : 'Jatuh');
+    name('ride', riding() ? 'Turun' : 'Naik');
   };
   hero.addEventListener('activity', showActivity);
 
   // --- the front page: pick who and what is on stage -----------------------
   const mark = () => {
     for (const b of document.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', b.dataset.id === who || b.dataset.id === carItem?.id);
+    $('#name').textContent = item(who).nama;
+    $('#face').src = `./gambar/${who}.jpg`;
+    if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
     $('[data-tab=kendaraan]').hidden = !car;
     for (const n in needs) $(`[data-do=${n}]`).hidden = !needs[n]();
     if (!car && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
@@ -260,6 +282,7 @@ async function start() {
     h.textContent = JENIS[jenis];
     const row = document.createElement('div');
     row.className = 'cards';
+    h.dataset.kind = row.dataset.kind = jenis;
     for (const k of KATALOG.filter((k) => k.jenis === jenis)) {
       const b = document.createElement('button');
       b.dataset.id = k.id;
@@ -269,6 +292,31 @@ async function start() {
       row.append(b);
     }
     $('#cards').append(h, row);
+  }
+  for (const [id, text] of [['', 'Semua'], ...Object.entries(JENIS)]) {
+    const b = Object.assign(document.createElement('button'), { textContent: text });
+    b.setAttribute('aria-pressed', !id);
+    b.addEventListener('click', () => {
+      for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
+      for (const el of document.querySelectorAll('[data-kind]')) el.hidden = Boolean(id) && el.dataset.kind !== id;
+      $('#gallery').scrollTop = 0;
+    });
+    $('#kinds').append(b);
+  }
+
+  /** Phones run out of memory: keep what is on stage and the last few, let go of the rest. */
+  const recent = [];
+  async function tidy() {
+    for (const id of [carItem?.id, who]) if (id) { recent.splice(0, recent.length, id, ...recent.filter((k) => k !== id)); }
+    for (const id of recent.splice(4)) {
+      const old = await loaded[id];
+      delete loaded[id];
+      old?.object.traverse((o) => {
+        o.geometry?.dispose();
+        o.skeleton?.dispose();
+        for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if (t?.isTexture) { t.dispose(); t.source.data?.close?.(); } m.dispose(); }
+      });
+    }
   }
 
   async function swap(name) {
@@ -310,7 +358,9 @@ async function start() {
   async function choose(id) {
     if (choosing) return;
     choosing = true;
-    busy = (text) => { $('#busy').textContent = text; };
+    const card = $(`.cards [data-id="${id}"]`);
+    card.classList.add('loading');
+    busy = (text, part) => { $('#busy').textContent = text; card.style.setProperty('--done', part); };
     $('#busy').hidden = false;
     try {
       await (item(id).jenis === 'karakter' ? swap : bring)(id);
@@ -320,7 +370,9 @@ async function start() {
       console.error(e);
       $('#busy').textContent = `${item(id).nama} gagal dimuat. Cek koneksi, lalu coba lagi.`;
     }
+    card.classList.remove('loading');
     mark();
+    await tidy();
     choosing = false;
   }
   $('#cards').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); });
@@ -361,7 +413,8 @@ async function start() {
     const y = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp') + stick.y;
     const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
     if (riding()) drive(dt, x, y);
-    else hero.move(x * c + y * s, y * c - x * s, runLock || down('ShiftLeft', 'ShiftRight') === 1);
+    else hero.move(x * c + y * s, y * c - x * s, runLock || stick.fast || down('ShiftLeft', 'ShiftRight') === 1);
+    if ((x || y) && !$('#tip').hidden && !$('#tip').classList.contains('gone')) learnt();
     if (car) car.update(dt, hero);
     hero.update(dt);
     if (hero.speed > 0.3 && faceCam) lookAtFace(false); // step back when he walks off
@@ -395,12 +448,20 @@ async function start() {
       Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach });
       box.updateProjectionMatrix();
     }
+    $('#near').hidden = !car || hero.state !== 'free' || faceCam || !$('[data-panel=kendaraan]').hidden || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
     feet.visible = !riding();
     feet.position.set(spot.x, 0.006, spot.z);
   }
   const draw = () => renderer.render(scene, camera);
   let last = performance.now();
-  const frame = (now) => { step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
+  let slow = 0;
+  const ease = (ms) => { // a phone that can't keep up gets fewer pixels, not a stutter
+    slow = slow * 0.96 + ms * 0.04;
+    if (slow < 36 || renderer.getPixelRatio() <= 1) return;
+    renderer.setPixelRatio(Math.max(renderer.getPixelRatio() * 0.8, 1));
+    slow = 0;
+  };
+  const frame = (now) => { ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
   window.demo = { hero, car, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
   const first = wanted.find((k) => k.jenis === 'kendaraan');
