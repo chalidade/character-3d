@@ -898,9 +898,10 @@ def mask(b, colour):
 
 
 # --- head scarves and long hair -----------------------------------------------------
-def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", over=.08, size=2048, wrap=True, paint=None):
+def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", over=.08, size=2048, wrap=True, paint=None, tall=1.0, hug_=.48):
     """A scarf: a hood round the face that falls in folds over the top in field S (sampled in room r).
-    drape(p) is positive where the scarf reaches; wide: width of the face, 1 for most."""
+    drape(p) is positive where the scarf reaches; wide, tall: size of the face, 1 for most;
+    hug_: how far from the opening the cloth still lies close to the head."""
     x, y, z = np.moveaxis(r.x, -1, 0)
     ch = b.chin[1]
     head = b.base[b.used]; head = head[head[:, 1] > ch]
@@ -926,13 +927,14 @@ def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", 
     line = np.array([(.14, 0), (.15, .17), (.21, .32), (.36, .435), (.55, .52), (.80, .59), (1.1, .635), (1.4, .645), (1.65, .59), (1.85, .46), (1.98, .28), (2.03, .11), (2.04, 0)])
     m = b.base[b.used]; m = m[(np.abs(m[:, 0]) < .1) & (m[:, 2] > b.chin[2]) & (m[:, 1] > ch)]; low = m[:, 1].min() - ch + .07      # just above the edge of the chin
     line[:, 0] = np.where(line[:, 0] < 1.4, low + (line[:, 0] - .14) * (1.4 - low) / 1.26, line[:, 0])
+    line[:, 0] = low + (line[:, 0] - low) * tall
     k_ = np.linspace(0, 1, 13); g_ = np.linspace(0, 1, 90); line = np.stack([PchipInterpolator(k_, line[:, 0])(g_), PchipInterpolator(k_, line[:, 1])(g_) * wide], 1)
     ring_ = np.vstack([line, line[::-1] * [1, -1]]); near_ = cKDTree(np.vstack([ring_[:-1] + (ring_[1:] - ring_[:-1]) * t for t in np.linspace(0, 1, 6)]))
 
     def hole(p):
-        u = np.stack([p[..., 1] - ch, p[..., 0]], -1); inside = (np.abs(u[..., 1]) < np.interp(u[..., 0], line[:, 0], line[:, 1])) & (u[..., 0] > low) & (u[..., 0] < 2.04)
+        u = np.stack([p[..., 1] - ch, p[..., 0]], -1); inside = (np.abs(u[..., 1]) < np.interp(u[..., 0], line[:, 0], line[:, 1])) & (u[..., 0] > low) & (u[..., 0] < line[-1, 0])
         return np.where(p[..., 2] > zc - .1, near_.query(u.reshape(-1, 2))[0].reshape(u.shape[:-1]) * np.where(inside, -1, 1), 3)
-    e = hole(r.x); hug = (1 - ease(e, .05, .48)) * ease(z, zc - .1, zc + .3)
+    e = hole(r.x); hug = (1 - ease(e, .05, hug_)) * ease(z, zc - .1, zc + .3)
     # and there the cloth lies on the skin; below the jaw it hangs straight down from it, so that no neck shows under the chin
     under = gaussian_filter(np.where(e < -.10, 1.5, gaussian_filter(r.skin, .06 / r.h)), .04 / r.h); reach = max(2, int(1.1 / r.h))
     under = gaussian_filter(minimum_filter1d(under, reach, axis=1, origin=-((reach - 1) // 2)), .05 / r.h)

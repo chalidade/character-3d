@@ -15,7 +15,8 @@ from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, 
 import beard
 import trim
 import wear
-import wear_more  # noqa: F401  registers more outfits
+import wear_bayi  # noqa: F401  registers the baby's clothes
+import wear_more  # noqa: F401  more outfits
 import wear_tokoh  # noqa: F401  and the story's own people
 import wear_warga  # noqa: F401  the working men among them
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
@@ -43,6 +44,9 @@ SCALE = 0.1 * who["scale"]  # base mesh is in decimetres
 base, base_uv, base_faces = load_obj(f"{MH}/3dobjs/base.obj")
 for t, a in who["targets"].items():
     apply_target(base, f"{MH}/targets/{t}.target", a)
+if "enlarge" in who:                                     # a baby is modelled with a head as big as the others', so that every seam and lash fits it
+    k, eye_height = who["enlarge"]; ids = sorted({i for grp, vi, _ in base_faces if grp == "helper-l-eye" for i in vi})
+    base[:, 1] -= base[ids, 1].mean(); base *= k; base[:, 1] += eye_height
 # A lean trunk, and arms in the proportions of common game characters. Measured on five open models
 # (three.js and three-vrm samples), as a share of body height: upper arm 15 %, forearm 13.5 %,
 # hand 10.5 %, palm 5 %; the arm is thickest at the shoulder and tapers all the way to the wrist.

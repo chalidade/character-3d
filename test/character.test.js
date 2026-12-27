@@ -167,7 +167,7 @@ test('light copies share the bones, are small, and bring only the movements that
       assert.ok(t.sparse.count > 300 && t.min[1] < -0.012);
     }
     if (['pocong', 'kucing-oren'].includes(k.id)) assert.ok(clips.includes('Walk'), k.id);
-    else { assert.equal(bones(g), bones(json), k.id); assert.deepEqual(clips, OWN[k.id] ?? (k.id.startsWith('anak-sd') ? ['Idle', 'SitDown', 'SitIdle', 'StandUp'] : [])); }
+    else { assert.equal(bones(g), bones(json), k.id); assert.deepEqual(clips, OWN[k.id] ?? (k.id === 'bayi' ? ['Idle', 'SitDown', 'SitIdle', 'StandUp', 'Crawl', 'SitFloor'] : k.id.startsWith('anak-sd') ? ['Idle', 'SitDown', 'SitIdle', 'StandUp'] : [])); }
   }
 });
 

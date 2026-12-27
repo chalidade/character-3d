@@ -36,6 +36,7 @@ export const KATALOG = [
   { id: 'mbak-kemeja', nama: 'Mbak kemeja putih', jenis: 'karakter', file: 'mbak-kemeja.glb' },
   { id: 'ibu-kos', nama: 'Ibu kos', jenis: 'karakter', file: 'ibu-kos.glb' },
   { id: 'bu-tini', nama: 'Bu Tini', jenis: 'karakter', file: 'bu-tini.glb' },
+  { id: 'bayi', nama: 'Bayi berhijab', jenis: 'karakter', file: 'bayi.glb' },
   { id: 'kakek-darmo', nama: 'Kakek Darmo', jenis: 'karakter', file: 'kakek-darmo.glb' },
   { id: 'dodi', nama: 'Dodi', jenis: 'karakter', file: 'dodi.glb' },
   { id: 'bang-rompal', nama: 'Bang Rompal', jenis: 'karakter', file: 'bang-rompal.glb' },

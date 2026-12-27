@@ -145,6 +145,29 @@ def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False
             return K(handL=(.095, chest - .16, .285), poleL=(.8, -.8, -.4), pointL=(-.55, .25, .85), palmL=(-.35, .90, -.2), handR=(-.085 - .05 * j, chest - .115 + .03 * j, .335), poleR=(-.8, -.8, -.4), pointR=(.65, .0, .75), palmR=(.40, -.85, .1),
                      head=(.42, 0, 0), chest=(.06, 0, 0), curl=(.35, .30 + .25 * j))
         once("Count", T(34, f, (.6, 3.9)) + [(4.5, K())], 4.5, prop="Money")
+    if "Baby" in extra:
+        far = lambda a, c: np.linalg.norm(P[J[a]] - P[J[c]])
+        thigh, shank, arm = far("LeftUpLeg", "LeftLeg"), far("LeftLeg", "LeftFoot"), far("LeftArm", "LeftForeArm") + far("LeftForeArm", "LeftHand"); trunk = P[J["LeftArm"]][1] - P[J["LeftUpLeg"]][1]; wide = abs(P[J["LeftUpLeg"]][0]); broad = abs(P[J["LeftArm"]][0])
+        low = thigh * .96 + .022; wrist = .030                       # heights of the hips and the wrists while on all fours
+        pitch = np.pi / 2 - np.arcsin(np.clip((arm * .93 + wrist - low) / trunk, -.6, .9)); front = low * 0 + trunk * np.sin(pitch); n, step = 32, .055; W, R = [], []
+        for t in np.arange(n + 1) / n * 2 * np.pi:
+            k = {}
+            for c, sg, at in (("L", 1, 0), ("R", -1, np.pi)):        # an arm goes with the opposite knee
+                go = lambda a: (step * np.cos(a), max(0, -np.sin(a)))  # sliding back on the floor, then forward through the air
+                z, up_ = go(t + at); zk, uk = go(t + at + np.pi - .25)
+                k["hand" + c] = (sg * broad * 1.10, wrist + .030 * up_, front + .03 + z); k["pole" + c] = (sg * .8, .2, -1); k["point" + c] = (-sg * .10, -.12 - .5 * up_, 1); k["palm" + c] = (0, -1, -.1 - .4 * up_)
+                k["foot" + c] = (sg * (wide * 1.15 + .012), .032 + .008 * uk, zk - .012 - shank * .97); k["knee" + c] = (sg * .10, -1, .55); k["toe" + c] = (1.35, 0, 0)
+            sway = np.sin(t - .2)
+            w, r = p.pose(K(hips=np.array([.008 * sway, low - .004 * np.cos(2 * t) - hip, 0]) - [0, 0, root[2]], turn=(pitch, .06 * sway, .05 * sway), chest=(-.10, -.08 * sway, 0), head=(-.62 - .04 * np.cos(2 * t), -.05 * sway, 0), curl=(.12, .12), limp=.55, **k)); W.append(w); R.append(r)
+        emit("Crawl", sk.local(np.array(W)), np.array(R), speed=round(4 * step / (n / FPS) / 2 * 2 / 2, 3), loop=True)
+        # kneeling on the floor, sitting on the heels, patting the lap and looking about
+        n, seat = 120, .118; W, R = [], []
+        for t in np.arange(n + 1) / n * 2 * np.pi:
+            pat = lambda a: max(0, np.sin(4 * t + a)) * (.5 + .5 * np.sin(t))
+            k = dict(footL=(wide * .8, .036, -.045), footR=(-wide * .8, .036, -.045), kneeL=(.22, 0, 1), kneeR=(-.22, 0, 1), toeL=(1.35, -.1, 0), toeR=(1.35, .1, 0),
+                     handL=(wide * 1.1, seat + .045 + .030 * pat(0), thigh * .75), handR=(-wide * 1.1, seat + .045 + .030 * pat(np.pi), thigh * .75), poleL=(1, -.2, -.6), poleR=(-1, -.2, -.6), pointL=(-.30, -.15, 1), pointR=(.30, -.15, 1), palmL=(-.15, -1, -.1), palmR=(.15, -1, -.1))
+            w, r = p.pose(K(hips=np.array([0, seat - hip, 0]) - [0, 0, root[2]], turn=(.02, 0, .02 * np.sin(t)), chest=(.05 + .02 * np.sin(2 * t), .06 * np.sin(t), 0), head=(-.02 + .06 * np.sin(2 * t + 1), .30 * np.sin(t), .05 * np.sin(t + 1)), curl=(.25, .25), **k)); W.append(w); R.append(r)
+        emit("SitFloor", sk.local(np.array(W)), np.array(R), loop=True)
     if peaceful:
         return
 
