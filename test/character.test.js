@@ -74,7 +74,7 @@ test('expressions use shapes the model has, blend in and expire', () => {
   c.express('sad', 1); run(c, 0.9);
   assert.ok(c.face.browInnerUp > 0.9);
   run(c, 1);
-  assert.ok(c.face.browInnerUp < 0.05);
+  assert.ok(Math.abs(c.face.browInnerUp - EXPRESSIONS.neutral.browInnerUp) < 0.05);
 });
 
 test('blinks by himself and moves his mouth only while talking', () => {
