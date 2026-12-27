@@ -21,7 +21,12 @@ export class Vehicle {
     this.parts = {};
     scene.traverse((o) => {
       this.parts[o.name] = o;
-      if (o.isMesh) { o.receiveShadow = true; o.castShadow = !(o.material.transparent && o.material.map) };
+      if (o.isMesh) {
+        const sticker = o.material.transparent && o.material.map;
+        o.receiveShadow = true;
+        o.castShadow = !sticker;
+        if (sticker) o.renderOrder = 1; // on top of the glass it sticks to
+      }
     });
     this.info = this.parts.Vehicle.userData;
     this.size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3()); // width, height, length

@@ -143,7 +143,7 @@ async function start() {
   function getOff() {
     car.speed = car.steer = 0;
     car.parked = true;
-    hero.leave(car.info.kind === 'car' ? 1.35 : 0.8);
+    hero.leave(car.info.kind === 'car' ? car.size.x / 2 + 0.45 : 0.8);
     cam.dist = 4.2;
     showTab('gerakan');
   }

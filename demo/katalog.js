@@ -24,5 +24,7 @@ export const KATALOG = [
   { id: 'mobil-keluarga', nama: 'Mobil keluarga', jenis: 'kendaraan', file: 'mobil-keluarga.glb', clip: 'Drive', top: 8 },
   { id: 'angkot-biru', nama: 'Angkot biru', jenis: 'kendaraan', file: 'angkot-biru.glb', clip: 'Drive', top: 7 },
   { id: 'angkot-merah', nama: 'Angkot merah', jenis: 'kendaraan', file: 'angkot-merah.glb', clip: 'Drive', top: 7 },
+  { id: 'bus-kuning', nama: 'Bus pariwisata', jenis: 'kendaraan', file: 'bus-kuning.glb', clip: 'Drive', top: 8 },
+  { id: 'bus-putih', nama: 'Bus sedang', jenis: 'kendaraan', file: 'bus-putih.glb', clip: 'Drive', top: 8 },
 ];
 export const JENIS = { karakter: 'Karakter', kendaraan: 'Kendaraan' };

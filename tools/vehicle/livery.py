@@ -49,6 +49,13 @@ def bands(B, source, *layers):
         B.add(node, mat, *left)
 
 
+def paint(B, source, name, shape):
+    """Repaint what lies inside an outline of the side view, sharp at its edge."""
+    for (node, mat) in [k for k in B.parts if k[1] == source]:
+        for m in B.parts.pop((node, mat)):
+            a, b = cut(m, shape, "side"); B.add(node, name, a); B.add(node, mat, b)
+
+
 def words(text, colour, size=150, font=BOLD, edge=None, stretch=1.0, pad=10):
     """Lettering on a clear ground."""
     f = ImageFont.truetype(font, size); x0, y0, x1, y1 = f.getbbox(text)
@@ -82,7 +89,7 @@ def steel_wheels(C, w, width, arch, cap="Dark"):
     """Pressed steel wheels: a dished disc with a ring of slots."""
     C.make_wheels(w, width, [], arch); R = C.r * .715; h = width / 2; B = C.B
     for n, (u, v) in zip(("Front", "Rear"), C.wheels):
-        d = lathe([(h * .30, R * .90), (h * .42, R * .80), (h * .40, R * .66), (h * .10, R * .55), (h * .02, R * .40), (h * .10, R * .30), (h * .34, R * .27), (h * .34, 0)], (u, v, w), seg=64)
+        d = lathe([(max(z, 7.5), x) for z, x in [(h * .30, R * .90), (h * .42, R * .80), (h * .40, R * .66), (h * .10, R * .55), (h * .02, R * .40), (h * .10, R * .30), (h * .34, R * .27), (h * .34, 0)]], (u, v, w), seg=64)
         holes = unary_union([Point(u + R * .73 * np.cos(a), v + R * .73 * np.sin(a)).buffer(R * .075, 6) for a in np.arange(12) * np.pi / 6])
         o, d = cut(d, holes, "side", 1); d = d + rim(o, 5)
         for s, e in ((1, "L"), (-1, "R")):
