@@ -31,10 +31,15 @@ const ACTIVITY_FACE = { Wave: 'happy', Dance: 'happy', Punch: 'angry', Kick: 'an
  * Not every model has every clip: ghosts and animals have their own set. A call the model has no clip for returns false.
  */
 export class Character extends THREE.EventDispatcher {
-  /** @param {string|ArrayBuffer} source URL of character.glb, or its bytes */
-  static async load(source) {
+  /**
+   * @param {string|ArrayBuffer} source URL of character.glb, or its bytes
+   * @param {{clips?: Character}} [options] `clips`: someone already loaded who lends his movements, for the light
+   *   copies in assets/ringan, which bring only what he can't do
+   */
+  static async load(source, { clips } = {}) {
     const loader = new GLTFLoader();
     const gltf = typeof source === 'string' ? await loader.loadAsync(source) : await loader.parseAsync(source, '');
+    if (clips) gltf.animations.push(...clips.lend(gltf.scene).filter((c) => !gltf.animations.some((own) => own.name === c.name)));
     return new Character(gltf);
   }
 
@@ -58,6 +63,8 @@ export class Character extends THREE.EventDispatcher {
     this.talkLeft = 0;
     this.nextBlink = 2;
     this.clock = 0;
+    this.clips = gltf.animations;
+    this.hips = gltf.scene.getObjectByName('Hips')?.position.y; // standing at rest, before any clip moves them
     this.mixer = new THREE.AnimationMixer(gltf.scene);
     this.actions = {};
     this.info = {};
@@ -87,6 +94,22 @@ export class Character extends THREE.EventDispatcher {
     this.current = null; // name of the one-shot being played
     this.seat = null;
     this.reported = 'Idle';
+  }
+
+  /** Copies of all movements that fit another model with the same bones: only the height of the hips differs. */
+  lend(scene) {
+    const k = scene.getObjectByName('Hips').position.y / this.hips;
+    return this.clips.map((clip) => {
+      const copy = clip.clone();
+      copy.userData = clip.userData;
+      copy.tracks = clip.tracks.map((t) => {
+        if (t.name !== 'Hips.position') return t; // shared, not copied
+        const own = t.clone();
+        own.values = own.values.map((v) => v * k);
+        return own;
+      });
+      return copy;
+    });
   }
 
   get position() { return this.object.position; }

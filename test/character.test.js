@@ -149,6 +149,31 @@ test('a cat sits down where it stands and keeps its own pace', () => {
   assert.ok(Math.abs(c.speed - 0.7) < 0.02);
 });
 
+test('light copies share the bones, are small, and bring only the movements that cannot be lent', async () => {
+  const read = async (path) => { const b = await readFile(new URL(path, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
+  const bones = (g) => g.skins[0].joints.map((j) => g.nodes[j].name).join();
+  const { KATALOG } = await import('../demo/katalog.js');
+  for (const k of KATALOG.filter((k) => ['karakter', 'hantu', 'hewan'].includes(k.jenis))) {
+    const [g, size] = await read(`../assets/ringan/${k.file}`), clips = (g.animations ?? []).map((a) => a.name);
+    assert.ok(size < 1e6, k.id);
+    assert.equal(g.meshes[0].primitives.length, 1);
+    if (['pocong', 'kucing-oren'].includes(k.id)) assert.ok(clips.includes('Walk'), k.id);
+    else { assert.equal(bones(g), bones(json), k.id); assert.deepEqual(clips, k.id === 'kuntilanak' ? ['Float'] : []); }
+  }
+});
+
+test('lent movements are scaled to the height of the hips', () => {
+  const scene = (y) => { const s = new THREE.Group(), h = new THREE.Bone(); h.name = 'Hips'; h.position.y = y; return s.add(h); };
+  const walk = new THREE.AnimationClip('Walk', 1, [new THREE.VectorKeyframeTrack('Hips.position', [0, 1], [0, 1, 0, 0, 0.9, 0.1])]);
+  walk.userData = { loop: true, speed: 1 };
+  const idle = Object.assign(new THREE.AnimationClip('Idle', 1, []), { userData: { loop: true } });
+  const donor = new Character({ scene: scene(1), animations: [idle, walk] });
+  const lent = donor.lend(scene(0.5))[1];
+  assert.deepEqual([...lent.tracks[0].values].map((v) => +v.toFixed(3)), [0, 0.5, 0, 0, 0.45, 0.05]);
+  assert.equal(lent.userData.speed, 1);
+  assert.equal(walk.tracks[0].values[1], 1);
+});
+
 test('falls, stays down, gets up again', () => {
   const c = make();
   assert.ok(c.fall()); run(c, 3);

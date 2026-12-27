@@ -26,7 +26,7 @@ class GLB:
 
     def acc(self, a, kind, target=None, bounds=False, normalized=False):
         a = np.ascontiguousarray(a)
-        ct = {"float32": 5126, "uint16": 5123, "uint32": 5125, "uint8": 5121, "int16": 5122}[a.dtype.name]
+        ct = {"float32": 5126, "uint16": 5123, "uint32": 5125, "uint8": 5121, "int16": 5122, "int8": 5120}[a.dtype.name]
         d = dict(bufferView=self.view(a.tobytes(), target), componentType=ct, count=len(a), type=kind)
         if normalized:
             d["normalized"] = True
