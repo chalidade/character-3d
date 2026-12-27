@@ -10,6 +10,10 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 
 ## Coba demo
 
+Langsung di browser: https://chalidade.github.io/character-3d/
+
+Atau di komputer sendiri:
+
 ```sh
 npm install
 npm run dev      # buka alamat yang muncul
@@ -35,7 +39,7 @@ npm test
 npm install github:chalidade/character-3d#a140700 three
 ```
 
-`a140700` adalah versi 1.0. Repo ini privat, jadi komputer yang memasang perlu akses GitHub ke repo ini. Bisa juga salin `assets/character.glb`, `src/character.js`, `src/materials.js`, dan `CREDITS.md` ke project tujuan.
+`a140700` adalah versi 1.0. Bisa juga salin `assets/character.glb`, `src/character.js`, `src/materials.js`, `LICENSE.md`, dan `CREDITS.md` ke project tujuan.
 
 ```js
 import { Character } from 'character-3d';
