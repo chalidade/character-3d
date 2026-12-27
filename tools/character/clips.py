@@ -152,36 +152,28 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
         emit(name, q, r, **kw)
 
     shot("Jump", "16_01", 18, 66, .4, False)
-    # Wave: hand authored on top of the idle, raised right hand swinging from the elbow
-    n = 76
+    # Wave: authored on top of the idle. The elbow stays put beside the chest, the forearm swings
+    # from it, and the open hand stays in line with the forearm, trailing it a little. On the way
+    # up and down the hand passes in front of the body, elbow bending first, as people do.
+    n, up, down = 98, 15, 19
     Ww, rw = Wi[:n].copy(), ri[:n]
-    P = sk.fk(Ww[:1], rw[:1])[0]
-    def raise_hand(k, roll):
-        s = np.sin((k - 12) / FPS * 2 * np.pi * 1.6)
-        sk.reach(Ww[k], rw[k], "Right", P[J["RightArm"]] + [-.27 - .085 * s, .125 - .015 * abs(s), .16], np.array([-.35, -1.0, -.1]))
-        sk.roll_arm(Ww[k], "Right", roll)
-        return np.array([-.10 - .32 * s, 1.0, .05]), np.array([0, .05, 1.0])
-
-    # turn the arm at the shoulder, as people do, so that the wrist itself hardly twists
-    start = Ww[12].copy()
-    rolls = np.linspace(-1.6, 1.6, 33)
-    cost = []
-    for a in rolls:
-        Ww[12] = start
-        aim = raise_hand(12, a)
-        cost.append(abs(sk.wrist_twist(Ww[12], "Right", *aim)) + .25 * abs(a))
-    Ww[12] = start
-    roll = rolls[int(np.argmin(cost))]
+    ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
+    via = lambda a, b, c, u: unit((1 - u) ** 2 * unit(a) + 2 * u * (1 - u) * unit(b) + u ** 2 * unit(c))
+    lean = lambda a: np.array([-np.sin(a), np.cos(a), .20])
     for k in range(n):
-        aim = raise_hand(k, roll)
-        left = sk.wrist_twist(Ww[k], "Right", *aim)
-        sk.aim_hand(Ww[k], "Right", *aim, share=.6)
-    print(f"  wave: shoulder roll {roll:.2f}, wrist twist left {left:.2f} rad")
-    keep = Wi[:n].copy(); sk.fingers(Ww, .05)
+        u = ease(k / up) * ease((n - 1 - k) / down)
+        p = (k - up) / FPS * 2 * np.pi * 1.35
+        a = .30 + .27 * np.sin(p)
+        sk.point_arm(Ww[k], "Right", via((-.15, -1, -.03), (-.40, -1, .10), (-.74, -.62 + .03 * np.sin(p), .26), u),
+                     via((-.10, -1, .12), (-.35, .10, 1.2), lean(a), u))
+        sk.aim_hand(Ww[k], "Right", via((-.02, -1, .12), (-.30, .10, 1.2), lean(a - .10 * np.cos(p) - .10), u),
+                    via((1, 0, -.25), (.8, -.6, .5), (0, -.20, 1), u), share=.6)
+        sk.fingers(Ww[k:k + 1], .22 - .17 * u)
     for i, nm in enumerate(names):
         if not nm.startswith("Right"):
-            Ww[:, i] = keep[:, i]
-    emit("Wave", *ease_ends(sk.local(Ww), rw, idle, idle, 13))
+            Ww[:, i] = Wi[:n, i]
+    emit("Wave", *ease_ends(sk.local(Ww), rw, idle, idle, 4))
     # Dance: the take only moves the arms, so the hips, knees and chest get the beat added here
     W, _ = face_forward(*sk.retarget(bvh("143_35"), 0, 158, slice(0, 10)))
     sk.fingers(W, .15)

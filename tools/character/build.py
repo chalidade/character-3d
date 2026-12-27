@@ -29,7 +29,7 @@ for t, a in {"macrodetails/asian-male-young": 1,
              "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
              "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": .4,
              # the sheet shows broad shoulders over a straight waist
-             "measure/measure-shoulder-dist-incr": .9, "torso/torso-vshape-incr": .6, "hip/hip-scale-horiz-incr": .35,
+             "measure/measure-shoulder-dist-incr": .75, "torso/torso-vshape-incr": .4, "hip/hip-scale-horiz-incr": .35,
              # open, alert eyes
              "expression/units/asian/eye-left-opened-up": .35, "expression/units/asian/eye-right-opened-up": .35,
              "armslegs/l-upperarm-shoulder-muscle-decr": .5, "armslegs/r-upperarm-shoulder-muscle-decr": .5}.items():
@@ -38,11 +38,11 @@ for t, a in {"macrodetails/asian-male-young": 1,
 bones, _, at, _ = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
 at = {n.split(":")[1]: p for n, p in zip(bones, at)}
 trunk = smooth(base[:, 1], .7, 1.5) * (1 - smooth(base[:, 1], 3.2, 4.2)) * (1 - smooth(np.abs(base[:, 0]), 1.7, 2.1))
-base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .06 * trunk
+base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .12 * trunk
 chest = smooth(base[:, 1], 1.2, 2.7) * (1 - smooth(base[:, 1], 3.6, 4.4))
 belly = smooth(base[:, 1], .1, .9) * (1 - smooth(base[:, 1], 1.4, 2.9))
 base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .09 * belly * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
-base[:, 0] *= 1 + (.08 * chest - .11 * belly) * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
+base[:, 0] *= 1 + (-.02 * chest - .12 * belly) * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
 for s in ("Left", "Right"):
     arm, elbow, wrist, tip = (at[s + n] for n in ("Arm", "ForeArm", "Hand", "HandMiddle1"))
     hand = smooth((base - wrist) @ (tip - wrist) / ((tip - wrist) @ (tip - wrist)), -.1, .3) * (np.linalg.norm(base - tip, axis=1) < 1.6)
@@ -150,6 +150,7 @@ for side in ("Left", "Right"):
 # The drawn outline from collar over the shoulder to the elbow: (half-width, height), chin to sole = 1.
 OUTLINE = np.array([(.086, .993), (.111, .972), (.142, .957), (.160, .9445), (.171, .931), (.1776, .917), (.183, .903), (.189, .877),
                     (.193, .821), (.200, .770)])
+OUTLINE[:, 0] *= .95                    # the user wants him slimmer than the drawing
 PIVOT = np.array([.09, .84])
 sk = Skeleton(names, parent, heads, tails, None)
 stand = BVH(f"{args.src}/cmu-mocap/data/016/16_01.bvh")
@@ -162,6 +163,8 @@ near = np.min([np.linalg.norm(posed - (W[0, J[n]] @ heads[J[n]] + offset[J[n]]),
 mask = (1 - smooth(near, 1.0, 2.0)) * smooth(np.abs(sv[:, 0]), .75, 1.15) * ~is_jeans
 edges = np.array([(a, b) for f in sf for a, b in zip(f[0], f[0][1:] + f[0][:1])]); edges = np.vstack([edges, edges[:, ::-1]])
 deg = np.maximum(np.bincount(edges[:, 0], minlength=len(sv)), 1)[:, None]
+calm = .5 * smooth(sv[:, 1], 1.2, 1.8) * (1 - smooth(sv[:, 1], 4.2, 4.8)) * (1 - smooth(np.abs(sv[:, 0]), 2.0, 2.4)) * ~is_jeans * smooth(np.abs(sv[:, 0]), .35, .9)
+mask = np.maximum(mask, calm)                # and iron the lumps out of the front, sides and back
 for _ in range(14):
     avg = np.zeros_like(posed); np.add.at(avg, edges[:, 0], posed[edges[:, 1]])
     posed += (avg / deg - posed) * .6 * mask[:, None]
@@ -350,14 +353,14 @@ g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
 
 # --- clothes ----------------------------------------------------------------
 c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
-suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, (.27, .27, .26), (.23, .235, .255), jm)
+suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, (.285, .285, .28), (.23, .235, .255), jm)
 sn = smooth_normals(sv, [f[0] for f in sf])
 on_arm = sum(sw[:, J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm"))[:, None]
 P, N, A, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn, on_arm)
 suit = stitch(suit, P, N, A[..., 0], BELT)
-cloth = g.material("Clothes", g.texture(suit), rough=.92, normal=g.texture(img(c + "normal.png")), nscale=.8, double=True)
+cloth = g.material("Clothes", g.texture(suit), rough=.92, normal=g.texture(img(c + "normal.png")), nscale=.5, double=True)
 g.mesh("Clothes", world(sv), shirt.uv, sf, sw, cloth)
-plain = g.material("Cuffs", color=(.050, .050, .047, 1), rough=.92, double=True)
+plain = g.material("Cuffs", color=(.056, .056, .054, 1), rough=.92, double=True)
 for i, (v, uv, f) in enumerate(extra):
     g.mesh(f"Cuff{i}", world(v), uv, [(p, p) for p in f], nearest_weights(v, sv, sw), plain)
 

@@ -54,9 +54,9 @@ def recolour_suit(diffuse, ao, size, shirt_rgb, jeans_rgb, jeans_mask, seed=3):
     n = rng.normal(size=(size, size)).astype(np.float32)
     weave = gaussian_filter(n, (0.5, 2.5)) + gaussian_filter(n.T, (2.5, 0.5))
     weave *= .035 / weave.std()
-    cloud = gaussian_filter(n, 14); cloud *= .03 / cloud.std()
+    cloud = gaussian_filter(n, 14); cloud *= .008 / cloud.std()
     fold = .55 + .5 * a
-    shirt = fold * (1 + weave + cloud)
+    shirt = (.72 + .30 * a) * (1 + weave + cloud)
     fine = d - gaussian_filter(d, 9)
     wide = gaussian_filter(d, 9)
     jeans = fold * (1 + fine * 1.5 + (wide - .4) * .55)
