@@ -134,3 +134,14 @@ class Strands:
                 b = [np.sin(q) * 1.0, -.10 - .12 * j + .30 * (abs(q) > 1.7), -np.cos(q)]
                 self.ribbon(a, b, R.uniform(.2, .3), R.uniform(.01, .04), R.uniform(-.01, .01))
         return np.array(self.v), np.array(self.uv), self.f
+
+    def cropped(self):
+        """A short crew cut: the top brushed up at the front, the sides left to the cap."""
+        R = self.rng
+        for z in np.linspace(1.0, -.75, 17):
+            for x in np.linspace(-.62, .62, 13):
+                a = [x + R.normal(0, .03), .80 - .15 * abs(x) - .18 * max(z, 0) ** 3 - .22 * max(-z, 0), z * .95 + R.normal(0, .03)]
+                front = max(0, (z - .55) / .45)
+                b = [a[0] * 1.04 + R.normal(0, .05), a[1] + .10 + .10 * front, a[2] + (.24 if z < .6 else -.18) + R.normal(0, .04)]
+                self.ribbon(a, b, R.uniform(.13, .20), R.uniform(.01, .035) + .05 * front, R.uniform(.0, .03) + .03 * front, n=6)
+        return np.array(self.v), np.array(self.uv), self.f

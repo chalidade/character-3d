@@ -511,7 +511,7 @@ if style is not None and style.get("style", "style"):
     v, uv, f = getattr(st, style.get("style", "style"))()
     hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
     g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
-           g.material("Hair", g.texture(strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
+           g.material("HairCap" if style.get("style") == "cropped" else "Hair", g.texture(strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
 
 if "beard" in who:                                       # strands move with the skin they grow on
     q = {k: who["beard"].get(k) for k in ("colour", "grey")}

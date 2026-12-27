@@ -7,6 +7,8 @@ export const KATALOG = [
   { id: 'pengemudi-ojol', nama: 'Pengemudi ojol', jenis: 'karakter', file: 'pengemudi-ojol.glb' },
   { id: 'mbak-hijab', nama: 'Mbak hijab biru', jenis: 'karakter', file: 'mbak-hijab.glb' },
   { id: 'ibu-mukena', nama: 'Ibu mukena', jenis: 'karakter', file: 'ibu-mukena.glb' },
+  { id: 'mbak-rambut-panjang', nama: 'Mbak rambut panjang', jenis: 'karakter', file: 'mbak-rambut-panjang.glb' },
+  { id: 'pegawai-negeri', nama: 'Pegawai negeri', jenis: 'karakter', file: 'pegawai-negeri.glb' },
   { id: 'motor-matic', nama: 'Motor matic', jenis: 'kendaraan', file: 'motor-matic.glb', clip: 'RideScooter', top: 9 },
   { id: 'motor-trail', nama: 'Motor trail', jenis: 'kendaraan', file: 'motor-trail.glb', clip: 'RideTrail', top: 9 },
   { id: 'becak', nama: 'Becak', jenis: 'kendaraan', file: 'becak.glb', clip: 'Pedal', top: 3.5 },
