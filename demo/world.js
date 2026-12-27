@@ -49,6 +49,7 @@ export function buildWorld(scene, seatHeight, sky) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.97, 0.9) * glare, smoothstep(0.8, 2.5, glare));`);
   };
   photo.renderOrder = -1;
+  photo.material.depthWrite = false; // a tower stands taller than the sky
   scene.add(photo);
   const plaza = add(new THREE.CylinderGeometry(11, 11.06, 0.1, 96), [mat('#8f8779'), paving(), mat('#8f8779')], 0, -0.05, 0);
   plaza.castShadow = false;
@@ -110,7 +111,10 @@ export function buildWorld(scene, seatHeight, sky) {
   const gone = (p) => inTheWay.some((o) => Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1);
   return {
     seats, obstacles, radius: ROAD - 0.4,
-    yard(on) {
+    yard(on, size = 1) {
+      const k = Math.max(1, size); // the sky moves back for tall buildings
+      photo.scale.setScalar(k);
+      photo.position.y = 2.2 * k - 0.08;
       court.visible = on;
       for (const o of inTheWay) o.visible = !on;
       seats.splice(0, seats.length, ...all.seats.filter((s) => !on || !gone(s.position)));

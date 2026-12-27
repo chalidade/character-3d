@@ -20,6 +20,7 @@ def turn_in(p, t, n, uv):
 class House:
     def __init__(self):
         self.B = Build(1, (0, 0)); self.M = self.B.material; self.B.node("Building")
+        self.B.g.g["samplers"][0].update(wrapS=10497, wrapT=10497)       # pictures repeat along the walls
 
     def put(self, mat, *meshes, node="Building"):
         self.B.add(node, mat, *meshes)
@@ -123,8 +124,13 @@ class House:
         self.M(name, image=im, rough=rough); o, a = np.asarray(o, float), np.asarray(a, float); n = np.cross(a, (0, 1, 0)); up = np.array([0, 1., 0])
         p = np.array([o, o + a * w, o + a * w + up * h, o + up * h]); self.put(name, turn_in(p, [(0, 1, 2), (0, 2, 3)], np.tile(n, (4, 1)), [(.002, .002), (.998, .002), (.998, .998), (.002, .998)]))
 
-    def save(self, path, extras, reach=1.1):
-        self.B.save(path, extras, shade=lambda n: n not in ("Glass", "Flag", "Tiles", "Carved", "Leaf"), reach=reach)
+    def lit(self, name, day, night, rough=.5, metal=0.):
+        """A wall with rooms that light up: `night` is what glows. Building.lights says how much; dark until then."""
+        self.M(name, image=day, rough=rough, metal=metal); g = self.B.g
+        m = g.g["materials"][self.B.mats[name]]; m.update(emissiveTexture=dict(index=g.texture(night, "JPEG")["index"]), emissiveFactor=[1, 1, 1], extras=dict(night=1))
+
+    def save(self, path, extras, reach=1.1, plain=()):
+        self.B.save(path, extras, shade=lambda n: n not in ("Glass", "Flag", "Tiles", "Carved", "Leaf", *plain), reach=reach)
 
 
 # --- pictures that repeat ----------------------------------------------------------------------------------------
@@ -157,3 +163,15 @@ def stone(rgb, n=512, cols=2, rows=4, joint=.012, seed=6):
     each = np.random.default_rng(seed).normal(0, .07, (rows, cols + 1))[j, np.floor(x * cols + .5 * (j % 2)).astype(int) % cols]
     line = (np.minimum(u, 1 - u) / cols < joint / 2) | (np.minimum(v, 1 - v) / rows < joint / 2)
     return image(rgb, each - .45 * line + noise(n, (14, .05), (1.2, .06), seed=seed))
+
+
+def plants(H, x0, x1, z0, z1, y, count, seed=1, tall=(.28, .5), mat="Leaf"):
+    """Tufts of long leaves that fill a planter."""
+    from shape import loft
+    r = np.random.default_rng(seed); f = lambda a: np.array([-a[2], -a[1], a[0]]); s = np.linspace(0, 1, 5)
+    for _ in range(count):
+        x, z = r.uniform(x0, x1), r.uniform(z0, z1)
+        for k in range(7):
+            t = k * 2.4 + r.uniform(-.4, .4); l, up = r.uniform(.14, .30), r.uniform(*tall); w = .035 * np.sin(np.pi * np.clip(s * .85 + .12, 0, 1)) + .003
+            c = np.stack([x + np.cos(t) * l * s, y + up * (1.5 * s - .7 * s ** 2.2), z + np.sin(t) * l * s], 1); sd = np.array([-np.sin(t), 0, np.cos(t)])
+            H.put(mat, loft([[f(c[i] - sd * w[i]), f(c[i] - np.array([0, .01, 0])), f(c[i] + sd * w[i])] for i in range(5)]))

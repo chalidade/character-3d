@@ -3,17 +3,19 @@ import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { Character, EXPRESSIONS } from '../src/character.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
+import { Furniture } from '../src/furniture.js';
 import { JENIS, KATALOG } from './katalog.js';
 import { SUN, buildWorld, softSpot } from './world.js';
 
 const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri',
-  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang',
+  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
 
-const TYPE = { karakter: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building };
-const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch' }; // what a button needs from the model
+const TYPE = { karakter: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture };
+const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch',
+  scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count' }; // what a button needs from the model
 
 const item = (id) => KATALOG.find((k) => k.id === id);
 
@@ -24,7 +26,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 900);
 scene.environmentIntensity = 1.25;
 const sun = new THREE.DirectionalLight('#fff0e0', 2.2);
 sun.castShadow = true;
@@ -111,9 +113,11 @@ async function start() {
   let carItem = null;
   let house = null; // the building on stage, and its catalogue entry; none means the park
   let houseItem = null;
+  let thing = null; // the piece of furniture on stage, and its catalogue entry
+  let thingItem = null;
   const riding = () => hero.state === 'riding';
 
-  const nearestSeat = () => world.seats.reduce((a, b) =>
+  const nearestSeat = () => (thing?.seats.length ? thing.seats : world.seats).reduce((a, b) =>
     (a.position.distanceTo(hero.position) < b.position.distanceTo(hero.position) ? a : b));
   const act = {
     sit: () => (hero.state === 'sitting' ? hero.stand() : hero.sit(nearestSeat())),
@@ -127,6 +131,8 @@ async function start() {
     fall: () => (hero.state === 'down' ? hero.getUp() : hero.fall()),
     hands: () => hero.handsUp(hero.state !== 'pose'),
     stretch: () => hero.stretch(),
+    scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'),
+    use: () => { usable()?.use(); showUse(); },
     float: () => hero.float(!hero.floating),
     ride: () => (riding() ? getOff() : getOn()),
     doors: () => {
@@ -175,7 +181,7 @@ async function start() {
   for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyR: 'ride', KeyO: 'doors', KeyB: 'boot' };
+    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
@@ -185,8 +191,10 @@ async function start() {
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  const needs = { ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
-  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch'];
+  const usable = () => [thing, car, house].find((o) => o?.label);
+  const showUse = () => { $('[data-do=use] span').textContent = usable()?.label ?? ''; };
+  const needs = { use: () => usable(), ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
+  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count'];
   const run = (name) => {
     if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;
     if (riding() && onFoot.includes(name)) getOff();
@@ -260,7 +268,7 @@ async function start() {
   const lift = (e) => { fingers.delete(e.pointerId); pinch = 0; };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
-  const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9 * near(), house ? 40 : 16); };
+  const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9 * near(), house ? Math.max(40, house.info.size[1] * 2.6) : 16); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
   const showActivity = (e) => {
@@ -277,16 +285,16 @@ async function start() {
 
   // --- the front page: pick who and what is on stage -----------------------
   const mark = () => {
-    for (const b of document.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', b.dataset.id === who || b.dataset.id === carItem?.id || b.dataset.id === (houseItem?.id ?? 'taman'));
+    for (const b of document.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', b.dataset.id === who || b.dataset.id === carItem?.id || b.dataset.id === thingItem?.id || b.dataset.id === (houseItem?.id ?? 'taman'));
     $('#name').textContent = item(who).nama;
     $('#face').src = `./gambar/${who}.jpg`;
     if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
-    $('[data-tab=kendaraan]').hidden = !Object.values(needs).some((has) => has()); // a ghost can't ride a motorbike
+    $('[data-tab=kendaraan]').hidden = !['ride', 'doors', 'boot'].some((n) => needs[n]()); // a ghost can't ride a motorbike
     for (const n in needs) $(`[data-do=${n}]`).hidden = !needs[n]();
     for (const n in CLIP) $(`[data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
     for (const b of document.querySelectorAll('[data-face]')) b.hidden = !Object.keys(EXPRESSIONS[b.dataset.face]).some((n) => n in hero.face);
     if ($('[data-tab=kendaraan]').hidden && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
-    history.replaceState(null, '', `#${who}${carItem ? `+${carItem.id}` : ''}${houseItem ? `+${houseItem.id}` : ''}`);
+    history.replaceState(null, '', `#${who}${carItem ? `+${carItem.id}` : ''}${houseItem ? `+${houseItem.id}` : ''}${thingItem ? `+${thingItem.id}` : ''}`);
   };
   function gallery(open) {
     $('#gallery').hidden = !open;
@@ -379,14 +387,14 @@ async function start() {
     if (hero.state === 'sitting') hero.stand();
     if (house) scene.remove(house.object);
     house = next; houseItem = next && item(name);
-    world.yard(Boolean(house));
+    world.yard(Boolean(house), house ? house.info.size[1] / 25 : 1);
     if (house) {
       house.position.set(0, 0, -8);
       scene.add(house.object);
       const [x, , z] = house.info.stand;
       hero.position.set(x, 0, z - 8);
       hero.heading = 0.2;
-      Object.assign(cam, { yaw: -0.3, pitch: 0.03, dist: 13 });
+      Object.assign(cam, { yaw: -0.3, pitch: 0.03, dist: Math.max(13, house.info.size[1] * (camera.aspect < 0.8 ? 2.4 : 1.6)) });
     } else {
       hero.position.set(0, 0, 1.5);
       Object.assign(cam, { yaw: 0.3, pitch: 0.1, dist: 4.2 * near() });
@@ -394,6 +402,26 @@ async function start() {
     lookAtFace(false);
     if (car) park();
     window.demo.house = house;
+    showUse();
+    showTab('gerakan');
+  }
+  /** Furniture stands in the middle, next to him. Picking the same piece again takes it away. */
+  async function place(name) {
+    const next = name === thingItem?.id ? null : await load(name);
+    if (riding()) getOff();
+    if (hero.state === 'sitting') hero.stand();
+    if (thing) scene.remove(thing.object);
+    thing = next; thingItem = next && item(name);
+    window.demo.thing = thing;
+    showUse();
+    if (!thing) return;
+    thing.position.set(-0.6, 0, house ? 7 : 2.6);
+    thing.heading = 0.25;
+    scene.add(thing.object);
+    hero.position.copy(thing.object.localToWorld(new THREE.Vector3(...thing.info.stand)));
+    hero.heading = 0.3;
+    lookAtFace(false);
+    Object.assign(cam, { yaw: 0.35, pitch: 0.2, dist: 3.4 });
     showTab('gerakan');
   }
   let choosing = false;
@@ -405,7 +433,7 @@ async function start() {
     busy = (text, part) => { $('#busy').textContent = text; card.style.setProperty('--done', part); };
     $('#busy').hidden = false;
     try {
-      await ({ kendaraan: bring, bangunan: build }[item(id).jenis] ?? swap)(id);
+      await ({ kendaraan: bring, bangunan: build, perabot: place }[item(id).jenis] ?? swap)(id);
       $('#busy').hidden = true;
       gallery(false);
     } catch (e) {
@@ -476,29 +504,34 @@ async function start() {
       }
       around(p);
       house?.keepOut(p);
+      thing?.keepOut(p);
     }
     const r = riding() ? 0 : Math.hypot(p.x, p.z);
     if (r > world.radius) { p.x *= world.radius / r; p.z *= world.radius / r; }
 
     if (!riding()) p.y += ((house?.floorAt(p) ?? 0) - p.y) * (1 - Math.exp(-14 * dt)); // up and down the steps
     house?.update(dt);
+    thing?.update(dt);
 
     const head = hero.object.getObjectByName('Head');
     const lying = hero.state === 'down';
     const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
     const h = riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
-    cam.look.lerp(new THREE.Vector3(spot.x, h + (riding() ? 0 : p.y), spot.z).addScaledVector(
+    const up = house ? THREE.MathUtils.clamp((cam.dist - 13) * 0.3, 0, house.info.size[1] * 0.42) : 0; // from far away, look at the building instead of the feet
+    cam.look.lerp(new THREE.Vector3(spot.x, h + up + (riding() ? 0 : p.y), spot.z).addScaledVector(
       new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 * tall() : 0), 1 - Math.exp(-8 * dt));
     camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
     camera.position.multiplyScalar(house ? Math.max(house.clear(cam.look, camera.position, cam.dist) - 0.2, 0.6) : cam.dist).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15 * near());
     camera.lookAt(cam.look);
+    const close = THREE.MathUtils.clamp(cam.dist / 80, 0.05, 2);
+    if (Math.abs(camera.near / close - 1) > 0.05) { camera.near = close; camera.updateProjectionMatrix(); }
     sun.target.position.copy(spot);
-    sun.position.copy(spot).addScaledVector(SUN, house ? 32 : 12);
-    const reach = THREE.MathUtils.clamp(cam.dist * (house ? 1.5 : 0.9), 1.25 * near(), house ? 24 : 9); // spend the shadow map on what is in view
+    sun.position.copy(spot).addScaledVector(SUN, house ? Math.max(32, house.info.size[1] * 1.5) : 12);
+    const reach = THREE.MathUtils.clamp(cam.dist * (house ? 1.5 : 0.9), 1.25 * near(), house ? Math.max(24, house.info.size[1] * 0.75) : 9); // spend the shadow map on what is in view
     const box = sun.shadow.camera;
     if (Math.abs(box.right - reach) > 0.05) {
-      Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach });
+      Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach, far: Math.max(70, reach * 4) });
       box.updateProjectionMatrix();
     }
     $('#near').hidden = !needs.ride() || hero.state !== 'free' || faceCam || !$('[data-panel=kendaraan]').hidden || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
@@ -518,7 +551,7 @@ async function start() {
   const frame = (now) => { ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
   window.demo = { hero, car, house, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
-  for (const k of ['bangunan', 'kendaraan']) {
+  for (const k of ['bangunan', 'kendaraan', 'perabot']) {
     const first = wanted.find((w) => w.jenis === k);
     if (first) await choose(first.id);
   }

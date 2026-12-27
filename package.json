@@ -10,6 +10,7 @@
     "./materials": "./src/materials.js",
     "./vehicle": "./src/vehicle.js",
     "./building": "./src/building.js",
+    "./furniture": "./src/furniture.js",
     "./character.glb": "./assets/character.glb",
     "./assets/*": "./assets/*"
   },

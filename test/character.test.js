@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { Character, EXPRESSIONS } from '../src/character.js';
 import { Building } from '../src/building.js';
+import { Furniture } from '../src/furniture.js';
 import { Vehicle } from '../src/vehicle.js';
 import { refineMaterials } from '../src/materials.js';
 
@@ -149,6 +150,8 @@ test('a cat sits down where it stands and keeps its own pace', () => {
   assert.ok(Math.abs(c.speed - 0.7) < 0.02);
 });
 
+const OWN = { kuntilanak: ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'], wisudawati: ['Cheer'], 'manusia-silver': ['Salute'], 'tukang-parkir': ['Direct', 'Phone', 'Count'] };
+
 test('light copies share the bones, are small, and bring only the movements that cannot be lent', async () => {
   const read = async (path) => { const b = await readFile(new URL(path, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
   const bones = (g) => g.skins[0].joints.map((j) => g.nodes[j].name).join();
@@ -162,7 +165,7 @@ test('light copies share the bones, are small, and bring only the movements that
       assert.ok(t.sparse.count > 300 && t.min[1] < -0.012);
     }
     if (['pocong', 'kucing-oren'].includes(k.id)) assert.ok(clips.includes('Walk'), k.id);
-    else { assert.equal(bones(g), bones(json), k.id); assert.deepEqual(clips, k.id === 'kuntilanak' ? ['Float'] : []); }
+    else { assert.equal(bones(g), bones(json), k.id); assert.deepEqual(clips, OWN[k.id] ?? (k.id.startsWith('anak-sd') ? ['Idle', 'SitDown', 'SitIdle', 'StandUp'] : [])); }
   }
 });
 
@@ -233,4 +236,59 @@ test('a building keeps people out of its walls and lifts them onto its steps', (
   assert.equal(b.floorAt(new THREE.Vector3(13, 0, 0)), 0);
   assert.ok(Math.abs(b.clear(new THREE.Vector3(14, 1, 0), new THREE.Vector3(-1, 0, 0), 20) - 4) < 1e-6);
   assert.equal(b.clear(new THREE.Vector3(14, 1, 0), new THREE.Vector3(1, 0, 0), 20), 20);
+});
+
+test('furniture: a door blocks until it is opened, a fan turns, a chair can be sat on', () => {
+  const build = (userData, ...parts) => {
+    const root = new THREE.Group();
+    const info = new THREE.Group(); info.name = 'Vehicle'; info.userData = userData;
+    for (const [name, data, child] of parts) {
+      const o = new THREE.Group(); o.name = name; o.userData = data;
+      if (child) { const c = new THREE.Group(); [c.name, c.userData] = child; o.add(c); }
+      info.add(o);
+    }
+    return new Furniture(root.add(info));
+  };
+  const wait = (f, s) => { for (let i = 0; i < s * 60; i++) f.update(1 / 60); };
+  const door = build({ blocks: [], shut: [-0.4, 0.4, -0.03, 0.03, 2], use: { on: 'Buka', off: 'Tutup' } }, ['Leaf', { openAngle: -1.7 }]);
+  assert.ok(door.keepOut(new THREE.Vector3(0, 0, 0.1)));
+  assert.equal(door.label, 'Buka');
+  door.use(); wait(door, 2);
+  assert.ok(!door.keepOut(new THREE.Vector3(0, 0, 0.1)));
+  assert.ok(door.lid.rotation.y < -1.6);
+  const fan = build({ blocks: [], swing: 0.7, use: { on: 'a', off: 'b' } }, ['Head', {}, ['Blades', { spin: 26 }]]);
+  wait(fan, 1);
+  assert.equal(fan.blades.rotation.z, 0);
+  fan.use(); wait(fan, 2);
+  assert.ok(fan.blades.rotation.z < -10 && fan.head.rotation.y !== 0);
+  const chair = build({ blocks: [], seats: [[0, 0, 0.1]] });
+  chair.position.set(2, 0, 0); chair.heading = Math.PI / 2;
+  assert.ok(Math.abs(chair.seats[0].position.x - 2.1) < 1e-6);
+  assert.equal(chair.use(), false);
+});
+
+test('gestures bring their own prop, and children have no rough movements', async () => {
+  const read = async (n) => { const b = await readFile(new URL(`../assets/${n}.glb`, import.meta.url)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
+  for (const [who, clips] of Object.entries(OWN).filter(([who]) => who !== 'kuntilanak')) {
+    const g = await read(who);
+    for (const n of clips) {
+      const clip = g.animations.find((a) => a.name === n);
+      assert.ok(clip, `${who} ${n}`);
+      if (clip.extras.prop) assert.ok(g.meshes.some((m) => m.name.startsWith(`Prop_${clip.extras.prop}`)), `${who} ${n}: prop`);
+    }
+  }
+  for (const who of ['anak-sd-cepak', 'anak-sd-poni', 'anak-sd-kuncir', 'anak-sd-bob']) {
+    const g = await read(who);
+    assert.ok(g.animations.find((a) => a.name === 'Idle').extras.peaceful, who);
+    assert.ok(!g.animations.some((a) => /Punch|Kick|HitReact|Fall|Ride|Drive/.test(a.name)), who);
+  }
+  const c = make();
+  const prop = new THREE.Mesh(); prop.name = 'Prop_Phone0';
+  const talker = new Character({ scene: new THREE.Group().add(prop), animations: [...c.clips, Object.assign(new THREE.AnimationClip('Phone', 1, []), { userData: { prop: 'Phone' } })] });
+  run(talker, 0.1);
+  assert.ok(!prop.visible);
+  assert.ok(talker.act('Phone')); run(talker, 0.2);
+  assert.ok(prop.visible);
+  run(talker, 2);
+  assert.ok(!prop.visible);
 });

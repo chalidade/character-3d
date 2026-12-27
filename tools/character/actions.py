@@ -93,7 +93,8 @@ def vehicle(name):
         b = f.read(20); return json.loads(f.read(struct.unpack("<I", b[12:16])[0]))["nodes"][0]["extras"]
 
 
-def add_actions(emit, sk, stand, root, idle, ease_ends, extra=()):
+def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False):
+    """peaceful: children neither fight nor get hurt, and don't drive."""
     p = Poser(sk, stand, root); K, P, J = p.key, p.P, p.J
     v = np.array
     hip, chest, head = P[J["Hips"]][1], P[J["Spine2"]][1] + .10, P[J["Head"]][1] + .06
@@ -105,6 +106,41 @@ def add_actions(emit, sk, stand, root, idle, ease_ends, extra=()):
         q, r = ease_ends(sk.local(q), r, idle, idle if back else None, n)
         emit(name, q, r, **extra)
         return q, r
+
+    # --- what only some people do -------------------------------------------
+    b = P[J["Head"]][1]; T = lambda n, f, ends: [(0, K())] + [(t, f(t)) for t in np.linspace(*ends, n)]
+    if "Salute" in extra:
+        at = K(handR=(-.235, b + .055, .13), poleR=(-1, -.25, -.1), pointR=(.80, .55, .12), palmR=(.35, -.55, .75), chest=(-.04, 0, 0), head=(-.03, 0, 0), curl=(.25, .02))
+        once("Salute", [(0, K()), (.45, at), (2.2, at), (2.7, K())], 2.7)
+    if "Cheer" in extra:                                     # the rolled diploma held up high
+        f = lambda t: K(handR=(-.30, b + .30 + .045 * np.sin(t * 9), .10), poleR=(-1, -.6, -.1), pointR=(-.12, 1, .10), palmR=(.25, .05, 1), chest=(-.07, .10, -.05), turn=(0, .06, 0), head=(-.12, -.08, 0), hips=(-.012, -.012 + .010 * np.sin(t * 9 + 1), 0),
+                        curl=(.35, .62))
+        once("Cheer", T(16, f, (.5, 2.9)) + [(3.5, K())], 3.5, prop="Diploma")
+    if "Scold" in extra:                                     # one fist on the hip, the other hand jabbing the air
+        def f(t):
+            j = np.sin(t * 11) * (np.sin(t * 2.1) > -.3)
+            return K(handR=(-.13 + .02 * np.sin(t * 3), chest + .10 + .045 * j, .50 + .03 * j), poleR=(-.8, -.8, 0), pointR=(.05, .10 - .25 * j, 1), palmR=(.55, -.8, 0), handL=(.27, hip + .055, -.02), poleL=(1, .1, -.55), pointL=(-.70, -.45, .45), palmL=(-.75, .1, -.5),
+                     chest=(.16 + .02 * j, .14, 0), turn=(.06, .06, 0), head=(.05 - .04 * j, .10 * np.sin(t * 2.5), .03 * j), curl=(.5, .55), hips=(0, -.015, .02))
+        once("Scold", T(34, f, (.4, 3.5)) + [(4.0, K())], 4.0)
+    if "Direct" in extra:                                    # stop with one hand, wave on with the other
+        def f(t):
+            j = np.sin(t * 6)
+            return K(handR=(-.36, b + .10, .20), poleR=(-.7, -1, 0), pointR=(-.05, 1, .06), palmR=(0, -.1, 1), handL=(.60 - .07 * j, chest + .10 + .06 * j, .22 + .05 * j), poleL=(.3, -1, -.2), pointL=(1 - .35 * j, .15 + .45 * j, .35), palmL=(-.2, .5, .9),
+                     head=(0, .42 * ease_(t, .5, .9), 0), chest=(0, .10, 0), curl=(.10, .05))
+        ease_ = lambda t, a, c: np.clip((t - a) / (c - a), 0, 1)
+        once("Direct", T(34, f, (.45, 3.9)) + [(4.4, K())], 4.4)
+    if "Phone" in extra:
+        f = lambda t: K(handR=(-.155, b + .015, .085), poleR=(-.7, -1, .1), pointR=(.10, 1, -.12), palmR=(1, .1, -.15), head=(.05 + .03 * np.sin(t * 2.3), .10 * np.sin(t * 1.1), .10), chest=(0, .03 * np.sin(t), 0), curl=(.25, .42),
+                        handL=(.20 + .03 * np.sin(t * 2.2), hip + .16 + .03 * np.sin(t * 2.9), .27), poleL=(.7, -.8, -.7), pointL=(-.1, .15, 1), palmL=(-.35, .9, 0))
+        once("Phone", T(20, f, (.7, 4.6)) + [(5.3, K())], 5.3, prop="Phone")
+    if "Count" in extra:                                     # the thumb slides note after note off the stack
+        def f(t):
+            j = .5 + .5 * np.sin(t * 9)
+            return K(handL=(.095, chest - .16, .285), poleL=(.8, -.8, -.4), pointL=(-.55, .25, .85), palmL=(-.35, .90, -.2), handR=(-.085 - .05 * j, chest - .115 + .03 * j, .335), poleR=(-.8, -.8, -.4), pointR=(.65, .0, .75), palmR=(.40, -.85, .1),
+                     head=(.42, 0, 0), chest=(.06, 0, 0), curl=(.35, .30 + .25 * j))
+        once("Count", T(34, f, (.6, 3.9)) + [(4.5, K())], 4.5, prop="Money")
+    if peaceful:
+        return
 
     # --- fighting -----------------------------------------------------------
     up = lambda s, x=.10, y=0, z=.26: {"hand" + ("L" if s > 0 else "R"): (s * x, chest + .10 + y, z), "pole" + ("L" if s > 0 else "R"): (s * .5, -1, -.2),

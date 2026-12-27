@@ -21,7 +21,7 @@ def density(q, z, areas):
     return out * np.clip((z - EAR) / .10, 0, 1) * np.clip(1 - side * np.clip((z - EAR - .26) / .08, 0, 1) - (side > 1), 0, 1)
 
 
-def paint(skin, P, C, face, areas, colour, grey=None):
+def paint(skin, P, C, face, areas, colour, grey=None, stubble=False):
     """Returns the skin with roots, and a function giving density and colour anywhere on the head."""
     colour = np.array(colour)
     tips = np.array(grey if grey else colour)
@@ -34,7 +34,11 @@ def paint(skin, P, C, face, areas, colour, grey=None):
     d = d * C
     rng = np.random.default_rng(12)
     hairs = gaussian_filter(rng.normal(size=C.shape).astype(np.float32), (.8, 3.5)) + gaussian_filter(rng.normal(size=C.shape).astype(np.float32), (3.5, .8))
+    if stubble:                                             # days old: fine dots, no crossing strokes
+        hairs = gaussian_filter(rng.normal(size=C.shape).astype(np.float32), .7)
     hairs /= hairs.std()
+    if stubble:
+        hairs *= .45
     k = np.clip(d * 1.25 + (d > .02) * .22 * hairs * (1 - d * .5) - .06, 0, .96)[..., None]
     pale = np.clip(.24 + .60 * white + .20 * hairs, 0, 1)[..., None] if grey else 0
     c = colour * (1 - pale) + tips * pale

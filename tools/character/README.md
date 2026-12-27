@@ -54,3 +54,5 @@ Semua angka milik satu orang ada di `characters/<nama>.json`. `characters/pemuda
 Lambang di seragam buatan sendiri. Jangan memakai logo atau nama asli tanpa izin pemiliknya.
 
 Pakaian, rambut, topi, dan sepatu baru ditulis sebagai fungsi `@outfit` di `wear.py`. `portrait.glasses` menghapus kacamata dari potret, `portrait.sockets` menghitamkan sekitar mata.
+
+Setelan lain: `portrait.ease` memindahkan hidung, mulut, dan dagu dari potret kartun ke tempat aslinya di wajah model (`rows`, `across`, `set`), dan `flat` menurunkan ujung bibir yang digambar melengkung. `beard.stubble` untuk jenggot tipis. `peaceful` untuk anak-anak: tanpa gerakan berkelahi. `silver` mengecat semuanya jadi logam. Pakaian yang lebih baru ada di `wear_more.py`.

@@ -52,7 +52,7 @@ def ease_ends(q, r, pose_a=None, pose_b=None, n=8):
     return q, r
 
 
-def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extra=()):
+def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extra=(), peaceful=False):
     sole = {}
     for side, sg in (("Left", 1), ("Right", -1)):
         p = shoe[shoe[:, 0] * sg > 0]
@@ -101,7 +101,7 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     qi = sk.local(Wi)
     f = sk.feet(Wi[:1], ri[:1])[0]
     ri[:, [0, 2]] -= f[:, [0, 2]].mean(0) - [0, .0]
-    emit("Idle", qi, ri, loop=True)
+    emit("Idle", qi, ri, loop=True, **({"peaceful": True} if peaceful else {}))
     idle = (qi[0], ri[0])
 
     cycle("Walk", "07_01", 28, 42, .35, True)
@@ -196,4 +196,4 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
         for side, sg in (("Left", 1), ("Right", -1)):
             sk.reach(W[k], r[k], side, ankles[side], np.array([sg * .10, 0, 1.0]), ("UpLeg", "Leg", "Foot"))
     emit("Dance", *ease_ends(sk.local(W), r, idle, idle, 9))
-    add_actions(emit, sk, Wi[0], ri[0], idle, ease_ends, extra)
+    add_actions(emit, sk, Wi[0], ri[0], idle, ease_ends, extra, peaceful)

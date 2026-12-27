@@ -30,6 +30,25 @@ export const KATALOG = [
   { id: 'bus-kuning', nama: 'Bus pariwisata', jenis: 'kendaraan', file: 'bus-kuning.glb', clip: 'Drive', top: 8 },
   { id: 'bus-putih', nama: 'Bus sedang', jenis: 'kendaraan', file: 'bus-putih.glb', clip: 'Drive', top: 8 },
   { id: 'taman', nama: 'Taman', jenis: 'bangunan' }, // the park the demo opens with
+  { id: 'mbak-bergo', nama: 'Mbak hijab bergo', jenis: 'karakter', file: 'mbak-bergo.glb' },
+  { id: 'mbak-kemeja', nama: 'Mbak kemeja putih', jenis: 'karakter', file: 'mbak-kemeja.glb' },
+  { id: 'ibu-kos', nama: 'Ibu kos', jenis: 'karakter', file: 'ibu-kos.glb' },
+  { id: 'wisudawan', nama: 'Wisudawan', jenis: 'karakter', file: 'wisudawan.glb' },
+  { id: 'wisudawati', nama: 'Wisudawati', jenis: 'karakter', file: 'wisudawati.glb' },
+  { id: 'manusia-silver', nama: 'Manusia silver', jenis: 'karakter', file: 'manusia-silver.glb' },
+  { id: 'tukang-parkir', nama: 'Tukang parkir', jenis: 'karakter', file: 'tukang-parkir.glb' },
+  { id: 'anak-sd-cepak', nama: 'Anak SD rambut cepak', jenis: 'karakter', file: 'anak-sd-cepak.glb' },
+  { id: 'anak-sd-poni', nama: 'Anak SD poni', jenis: 'karakter', file: 'anak-sd-poni.glb' },
+  { id: 'anak-sd-kuncir', nama: 'Anak SD kuncir', jenis: 'karakter', file: 'anak-sd-kuncir.glb' },
+  { id: 'anak-sd-bob', nama: 'Anak SD rambut bob', jenis: 'karakter', file: 'anak-sd-bob.glb' },
   { id: 'kantor-polisi', nama: 'Kantor polisi', jenis: 'bangunan', file: 'kantor-polisi.glb' },
+  { id: 'menara-kaca', nama: 'Gedung pencakar langit', jenis: 'bangunan', file: 'menara-kaca.glb' },
+  { id: 'kantor-tiga-lantai', nama: 'Kantor tiga lantai', jenis: 'bangunan', file: 'kantor-tiga-lantai.glb' },
+  { id: 'kipas-angin', nama: 'Kipas angin', jenis: 'perabot', file: 'kipas-angin.glb' },
+  { id: 'kasur-busa', nama: 'Kasur busa dan bantal', jenis: 'perabot', file: 'kasur-busa.glb' },
+  { id: 'pintu-kayu', nama: 'Pintu kayu', jenis: 'perabot', file: 'pintu-kayu.glb' },
+  { id: 'rice-cooker', nama: 'Rice cooker', jenis: 'perabot', file: 'rice-cooker.glb' },
+  { id: 'bangku-kayu', nama: 'Kursi panjang kayu', jenis: 'perabot', file: 'bangku-kayu.glb' },
+  { id: 'kursi-kayu', nama: 'Kursi kayu', jenis: 'perabot', file: 'kursi-kayu.glb' },
 ];
-export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan' };
+export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', perabot: 'Perabot' };

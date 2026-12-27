@@ -15,6 +15,7 @@ from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, 
 import beard
 import trim
 import wear
+import wear_more  # noqa: F401  registers more outfits
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -435,6 +436,8 @@ if "beard" in who:
     skin, beard_at = beard.paint(skin, SP, SC, face, **who["beard"])
 if WEAR and outfit.ink:                                # tattoos
     skin = outfit.ink(SP, skin)
+if who.get("silver"):                                   # painted from head to toe: only light and dark are left
+    l = skin.mean(-1, keepdims=True); l = np.clip(l / np.median(l[SC > 0]), .55, 1.4); skin = np.clip(np.array([.66, .68, .71]) * l ** .9, 0, 1)
 near = distance_transform_edt(SC == 0, return_distances=False, return_indices=True)
 skin = skin[near[0], near[1]]                         # no background colour bleeding in at the seams
 relief, gloss = skin_surface(plain_skin, SP, SC, face.mid)
@@ -509,6 +512,11 @@ short = (roots[cKDTree(roots).query(lash0)[1]] - lash0) * .5       # short lashe
 lash_fit, lashes.fit = lashes.fit, lambda b: lash_fit(b) + short
 add("Lashes", lashes, g.material("Lashes", g.texture(lash_tex, "PNG"), rough=.9, alpha="BLEND", double=True), expressive=True)
 
+def silvered(im):
+    a = np.asarray(im).astype(np.float32) / 255; l = a[..., :3].mean(-1); l = l / np.median(l[a[..., 3] > .5])
+    return Image.fromarray((np.dstack([np.clip(l[..., None] ** .7 * [.62, .64, .67], 0, 1), a[..., 3]]) * 255).astype(np.uint8))
+
+
 # --- hair -------------------------------------------------------------------
 if style is not None:
     hv = cap_at
@@ -517,16 +525,18 @@ if style is not None:
         hair.faces = [f for f in hair.faces if not under[list(f[1])].all()]
     centre = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
     radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=True)
-    add("HairCap", hair, g.material("HairCap", g.texture(cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
+    add("HairCap", hair, g.material("HairCap", g.texture(silvered(cap_img) if who.get("silver") else cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
         normals=radial(hv))
     st = Strands(hv, centre)
 if style is not None and style.get("style", "style"):
     v, uv, f = getattr(st, style.get("style", "style"))()
+    if WEAR and outfit.covered:
+        under = outfit.covered(grow(v)); f = [q for q in f if not under[list(q)].any()]
     hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
     g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
-           g.material("HairCap" if style.get("style") == "cropped" else "Hair", g.texture(strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
+           g.material("HairCap" if style.get("style") == "cropped" else "Hair", g.texture(silvered(strand_texture()) if who.get("silver") else strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
 
-if "beard" in who:                                       # strands move with the skin they grow on
+if "beard" in who and any(q["density"] > .35 for q in who["beard"]["areas"]):      # strands move with the skin they grow on
     q = {k: who["beard"].get(k) for k in ("colour", "grey")}
     n0 = smooth_normals(head_base, [f[1] for f in base_faces if f[0] == "body"])
     v, uv, f, at, bn = beard.strands(beard_at, head_base, n0, [vi for vi, _ in body], face)
@@ -599,7 +609,12 @@ if "uniform" in who:
     g.mesh("Print", world(v), uv, f, w, g.material("Print", g.texture(trim.print_cell(**who["uniform"]), "PNG"), rough=.9, alpha="BLEND"), n)
 if not args.no_anim:
     from clips import add_clips
-    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])), extra=who.get("clips", ()))
-g.occlude(lambda name: name not in ("Hair", "Lashes", "Print") and not (SHORT and name.startswith("Cuff")))   # a hem would blacken the cloth it covers
+    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])), extra=who.get("clips", ()), peaceful=who.get("peaceful", False))
+if who.get("silver"):                                   # metallic paint over everything but the eyes
+    for m in g.g["materials"]:
+        if m["name"] in ("Skin", "Trousers", "Hair", "HairCap", "Belt", "Buckle", "Tin"):
+            m["pbrMetallicRoughness"].pop("metallicRoughnessTexture", None)
+            m["pbrMetallicRoughness"].update(metallicFactor=.55, roughnessFactor=.36)
+g.occlude(lambda name: not name.startswith("Prop_") and name not in ("Hair", "Lashes", "Print") and not (SHORT and name.startswith("Cuff")))   # a hem would blacken the cloth it covers
 g.save(args.out)
 print(args.out, len(g.bin) // 1024, "KB, height", round(world(base[:13380])[:, 1].max(), 3))

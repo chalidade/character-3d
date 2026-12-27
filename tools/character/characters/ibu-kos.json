@@ -1,0 +1,125 @@
+{
+ "name": "ibu-kos",
+ "about": "Ibu kos dari model sheet: rol rambut warna-warni, daster putih berenda, rokok, sandal.",
+ "scale": 1.03,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-old": 0.65,
+  "macrodetails/universal-female-old-averagemuscle-averageweight": 0.3,
+  "macrodetails/proportions/female-old-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0,
+  "macrodetails/asian-female-young": 0.35,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 0.35,
+  "macrodetails/universal-female-old-averagemuscle-maxweight": 0.35,
+  "expression/units/asian/mouth-depression": 0.25
+ },
+ "skin": "middleage_asian_female/middleage_lightskinned_female_diffuse2",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2388.6, 304.8],
+  "zoom": 5.6676,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [197, 484]],
+   [63, [309, 492]],
+   [6804, [545, 484]],
+   [6847, [433, 492]],
+   [3, [261, 450]],
+   [6787, [481, 450]],
+   [1069, [261, 492]],
+   [7761, [481, 492]],
+   [5055, [298, 614]],
+   [11672, [444, 614]],
+   [302, [371, 634]],
+   [407, [300, 722]],
+   [7167, [442, 722]],
+   [362, [371, 682]],
+   [468, [371, 714]],
+   [591, [371, 748]],
+   [5225, [371, 866]],
+   [5177, [141, 600]],
+   [11789, [601, 600]],
+   [5264, [134, 475]],
+   [11872, [608, 475]]
+  ],
+  "jaw": [
+   [600, 230],
+   [620, 226],
+   [640, 222],
+   [660, 216],
+   [680, 208],
+   [700, 200],
+   [720, 187],
+   [740, 174],
+   [760, 160],
+   [780, 145],
+   [800, 130],
+   [820, 102],
+   [840, 75],
+   [855, 54],
+   [862, 45]
+  ],
+  "skin_area": [
+   [140, 430],
+   [165, 330],
+   [210, 264],
+   [300, 226],
+   [371, 218],
+   [440, 226],
+   [530, 264],
+   [578, 330],
+   [600, 430],
+   [589, 520],
+   [585, 600],
+   [571, 660],
+   [542, 720],
+   [503, 770],
+   [432, 836],
+   [371, 852],
+   [309, 836],
+   [238, 770],
+   [199, 720],
+   [170, 660],
+   [157, 600],
+   [152, 520]
+  ],
+  "ink": 0.35,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.2,
+  "lower_lash": 0.6,
+  "teeth_back": 0.09,
+  "lid": [436, 446],
+  "mouth": 716,
+  "jaw_base": [4.72, 4.92],
+  "plain": {
+   "area": [[130, 770], [200, 735], [300, 690], [326, 700], [330, 742], [250, 790], [190, 840], [130, 840]],
+   "keep": [[306, 712], [340, 688], [420, 690], [446, 722], [420, 748], [335, 748]]
+  }
+ },
+ "wear": "daster",
+ "clips": ["Scold"]
+}

@@ -1,0 +1,128 @@
+{
+ "name": "manusia-silver",
+ "about": "Manusia silver dari model sheet: badan dan celana pendek sobek dicat perak, kaleng di tangan, tanpa alas kaki.",
+ "scale": 1.05,
+ "head": 1.13,
+ "face_width": [0.03, 0.02],
+ "targets": {
+  "macrodetails/asian-male-young": 1,
+  "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "expression/units/asian/eye-left-opened-up": 0.35,
+  "expression/units/asian/eye-right-opened-up": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
+  "expression/units/asian/mouth-corner-puller": 0.2
+ },
+ "slim": {
+  "trunk_depth": 0.12,
+  "belly_depth": 0.09,
+  "chest_width": 0.02,
+  "belly_width": 0.12
+ },
+ "arms": {
+  "girth": [1.1, 1.1, 1.32],
+  "length": [0.07, -0.055],
+  "hand": -0.06
+ },
+ "legs": {
+  "girth": [1.08, 1.13, 1.0]
+ },
+ "eyes": {
+  "iris": [1.75, 1.3, 0.98]
+ },
+ "portrait": {
+  "corner": [2145.3, 276.0],
+  "zoom": 4.134,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [203, 484]],
+   [63, [314, 492]],
+   [6804, [539, 484]],
+   [6847, [428, 492]],
+   [3, [261, 458]],
+   [6787, [481, 458]],
+   [1069, [261, 492]],
+   [7761, [481, 492]],
+   [5055, [303, 614]],
+   [11672, [439, 614]],
+   [302, [371, 642]],
+   [407, [274, 708]],
+   [7167, [468, 708]],
+   [362, [371, 678]],
+   [468, [371, 708]],
+   [591, [371, 752]],
+   [5225, [371, 858]],
+   [5177, [151, 600]],
+   [11789, [591, 600]],
+   [5264, [137, 475]],
+   [11872, [605, 475]]
+  ],
+  "jaw": [
+   [600, 220],
+   [620, 216],
+   [640, 212],
+   [660, 208],
+   [680, 203],
+   [700, 198],
+   [720, 186],
+   [740, 174],
+   [760, 157],
+   [780, 135],
+   [800, 113],
+   [820, 87],
+   [840, 62],
+   [852, 47]
+  ],
+  "skin_area": [
+   [140, 440],
+   [160, 380],
+   [215, 372],
+   [228, 284],
+   [290, 244],
+   [371, 236],
+   [500, 244],
+   [538, 284],
+   [560, 364],
+   [600, 440],
+   [583, 520],
+   [575, 600],
+   [563, 660],
+   [541, 720],
+   [497, 770],
+   [431, 826],
+   [371, 842],
+   [311, 826],
+   [245, 770],
+   [201, 720],
+   [178, 660],
+   [167, 600],
+   [158, 520]
+  ],
+  "ink": 0.45,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.45,
+  "lower_lash": 0.4,
+  "teeth_back": 0.09,
+  "lid": [440, 450],
+  "mouth": 709
+ },
+ "hair": {
+  "style": "swept",
+  "line": 222,
+  "crop": 0.07
+ },
+ "wear": "silver",
+ "silver": true,
+ "clips": ["Salute"]
+}

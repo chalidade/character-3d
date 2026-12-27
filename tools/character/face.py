@@ -8,11 +8,11 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
-    JAW = np.array(portrait["jaw"])                        # half-width of the jaw line at heights down the portrait
+    JAW = np.array(portrait["jaw"], float)                       # half-width of the jaw line at heights down the portrait
     FACE = [tuple(p) for p in portrait["skin_area"]]       # clean skin and features: no hair, ears or jaw outline
     INK = portrait["ink"]                                  # how much of the drawn line work is faded out
     NOSTRILS = portrait.get("nostrils", [[342, 616], [400, 616]])
@@ -25,6 +25,7 @@ def use(portrait):
     PLAIN = portrait.get("plain")                          # drawn beard to replace by skin: see shave
     SOCKETS = portrait.get("sockets", 0)                   # 0..1: how black the skin round the eyes is (ghosts)
     RIMS = portrait.get("glasses")                         # drawn spectacles to take off: see no_glasses
+    EASE = portrait.get("ease")                            # a cartoon's nose and mouth moved to where a real face has them: see eased
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
 
@@ -70,6 +71,15 @@ class Face:
             near = np.stack([gaussian_filter(self.img[..., i] * hard, 16) for i in range(3)], -1) / np.maximum(gaussian_filter(hard, 16), .02)[..., None]
             self.img *= (mean / np.maximum(near, .05)) ** (EVEN * bare * smooth(hard, .3, .9))[..., None]
         self.mask = np.clip(np.asarray(m) / 255 * 1.6 - .5, 0, 1)
+        if EASE:
+            y, x = np.mgrid[0:958, 0:750].astype(np.float32)
+            sy = np.interp(y, *np.array(EASE["rows"], float).T[::-1])
+            sx = cx + np.sign(x - cx) * squeeze(np.abs(x - cx), y)
+            flat, seam = EASE.get("flat", 0), eased([cx, MOUTH])[1]              # drawn mouth corners brought down by this much
+            sy = sy - flat * smooth(np.abs(x - cx), 15, 85) * (1 - smooth(np.abs(x - cx), 95, 150)) * (1 - smooth(np.abs(y - seam + 8), 22, 60))
+            self.img = np.stack([map_coordinates(self.img[..., i], [sy, sx], order=1, mode="nearest") for i in range(3)], -1)
+            self.mask = map_coordinates(self.mask, [sy, sx], order=1, mode="nearest")
+            JAW[:, 0] = np.interp(JAW[:, 0], *np.array(EASE["rows"], float).T)
 
     def to_base(self, p):
         return np.stack([(p[..., 0] - EYES[:, 0].mean()) * self.k + self.mid[0],
@@ -80,6 +90,7 @@ class Face:
                          EYES[0, 1] - (q[..., 1] - self.mid[1]) / self.k], -1)
 
     def warp(self, base):
+        LANDMARKS[:] = [[a, EASE.get("set", {}).get(str(a), eased(b)) if EASE else b] for a, b in LANDMARKS]
         src = np.array([base[a, :2] if isinstance(a, int) else np.add(a, self.mid[:2]) for a, _ in LANDMARKS])
         dst = self.to_base(np.array([b for _, b in LANDMARKS], float))
         hold = np.array([(-1, 1.2), (0, 1.3), (1, 1.2), (-1.1, 0), (1.1, 0), (-.9, -.9), (.9, -.9), (-.6, -1.7),
@@ -144,13 +155,29 @@ class Face:
             dark = SOCKETS * (1 - smooth(r, .35, 1.25)) * (P[..., 2] > self.mid[2] - .8) * C
             out = out * (1 - dark[..., None]) + np.array([.035, .03, .032]) * dark[..., None]
         # mouth cavity: everything behind the lips is dark red
-        lip = self.to_base(np.array([371., MOUTH]))
+        lip = self.to_base(np.array(eased([371., MOUTH])))
         rx, ry = (P[..., 0] - lip[0]) / .36, (P[..., 1] - lip[1]) / .28
         front = pos[(np.abs(pos[:, 0] - lip[0]) < .03) & (np.abs(pos[:, 1] - lip[1]) < .12), 2].max()
         depth = smooth(front - P[..., 2] - .10 * np.abs(rx) ** 2, .10, .22) * (1 - visible(P, C, self.k)) * (np.hypot(rx, ry) < 1) * (P[..., 2] > front - 1.1) * C
         depth = gaussian_filter(depth, .8)[..., None]
         out = out * (1 - depth) + np.array([.30, .085, .08]) * depth
         return np.clip(out, 0, 1), tone
+
+
+def squeeze(d, y):
+    """Drawn distance from the middle of the face for a distance on the real one, at height y (already moved)."""
+    top, low = EASE["between"]
+    k = smooth(y, top - 25, top) * (1 - smooth(y, low, low + 40))
+    return d + (np.interp(d, *np.array(EASE["across"], float).T) - d) * k
+
+
+def eased(p):
+    """Where a point of the drawing goes. rows: [drawn height, real height]; across: [real, drawn] distance from the middle, for heights `between`."""
+    if not EASE:
+        return p
+    x, cx = np.arange(0, 400.), EYES[:, 0].mean()
+    y = float(np.interp(p[1], *np.array(EASE["rows"], float).T))
+    return [float(cx + np.sign(p[0] - cx) * np.interp(abs(p[0] - cx), squeeze(x, y), x)), y]
 
 
 def remove_ink(img):

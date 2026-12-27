@@ -11,8 +11,10 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `demo/`: halaman untuk memilih karakter dan kendaraan, lalu mencoba semua gerakannya. Aset baru didaftarkan di `demo/katalog.js`, dengan gambar di `demo/gambar/`.
 - `assets/pocong.glb`, `kuntilanak.glb`: hantu, bisa `float()` (melayang). Pocong punya rangka dan gerakan sendiri: dia melompat, dan tidak bisa duduk atau memukul.
 - `assets/kucing-oren.glb`: kucing berkaki empat dengan rangka dan gerakan sendiri (jalan, lari, duduk di lantai, lompat, mencakar, meregang, rebahan). Dikendalikan lewat `Character` yang sama.
+- `assets/menara-kaca.glb`, `kantor-tiga-lantai.glb`, `kantor-polisi.glb`: bangunan. Lampu jendela menara menyala lewat `gedung.lights = 1` (malam) dan padam dengan 0.
+- `assets/kipas-angin.glb`, `kasur-busa.glb`, `pintu-kayu.glb`, `rice-cooker.glb`, `bangku-kayu.glb`, `kursi-kayu.glb`: perabot, dikendalikan lewat `src/furniture.js`: `use()` menyalakan kipas atau membuka pintu dan tutup panci, `seats` memberi tempat duduk untuk `character.sit()`.
 - `assets/ringan/`: salinan ringan semua karakter untuk adegan ramai: satu mesh, satu gambar, sekitar 10 ribu segitiga, 0,4 sampai 0,8 MB. Gerakannya dipinjam dari karakter pertama: `Character.load(url, { clips: pemuda })`. Dibuat ulang dengan `python3 tools/ringan.py assets assets/ringan`.
-- `tools/character/`, `tools/vehicle/`, `tools/building/`, `tools/ghost/`, dan `tools/animal/`: skrip Python yang membuat file GLB.
+- `tools/character/`, `tools/vehicle/`, `tools/building/`, `tools/furniture/`, `tools/ghost/`, dan `tools/animal/`: skrip Python yang membuat file GLB.
 
 ## Coba demo
 
@@ -71,6 +73,7 @@ orang.stand();
 orang.express('happy');    // neutral, happy, sad, angry, surprised, thinking; null = ikut gerakan
 orang.express('sad', 3);  // kembali biasa setelah 3 detik
 orang.talk(4);            // mulut bergerak 4 detik
+orang.act('Scold');       // gerakan khusus, hanya untuk yang punya (lihat Animasi)
 orang.addEventListener('activity', (e) => console.log(e.activity));
 ```
 
@@ -100,6 +103,8 @@ Impor `assets/character.glb` seperti model biasa (Godot dan Blender langsung bis
 ## Animasi
 
 `Idle`, `Walk`, `Run`, `SitDown`, `SitIdle`, `StandUp`, `Jump`, `Wave`, `Dance`, `Punch`, `Kick`, `HitReact`, `Fall`, `Lying`, `GetUp`, `HandsUp`, `RideScooter`, `RideTrail`, `Pedal`, `Drive`. Jalan dan lari diam di tempat; kecepatan aslinya (m/detik) tersimpan di `extras.speed` tiap animasi. Nama tulang mengikuti Mixamo (`Hips`, `Spine`, `LeftArm`, ...), tetapi pose dasarnya berbeda, jadi animasi Mixamo perlu di-retarget dulu.
+
+Gerakan khusus, dipanggil dengan `act(nama)` dan bernilai `false` kalau orangnya tidak punya: `Scold` (ibu kos), `Cheer` (wisudawan, wisudawati, sambil mengangkat ijazah), `Salute` (manusia silver), `Direct`, `Phone`, `Count` (tukang parkir). Barang di tangan hanya muncul selama gerakan itu. Anak-anak tidak punya gerakan berkelahi, terluka, atau mengemudi.
 
 ## Ekspresi
 

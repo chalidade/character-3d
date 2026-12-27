@@ -151,7 +151,8 @@ class Fitting:
     def sew(self, g, world, skin):
         for p in self.pieces:
             p.sew(g, world)
-        legs = [p for p in self.pieces if p.name in ("Trousers", "Robe")][0]
+        seat = {p.name: p for p in self.pieces}
+        legs = seat.get("Trousers") or (seat.get("Gown") or seat["Robe"])        # what touches a chair
         self.legs, self.legs_w = world(legs.outer[0]), legs.outer[3]
 
 
@@ -194,7 +195,7 @@ def skirted(b, spread=.55):
     return weigh
 
 
-def trousers(b, colour, room, hem, top, tris=9000, rise=.10, crease=.0, folds=.02, paint=None, size=1024, freq=(1.0, .35, 1.0), break_=.022, under=None):
+def trousers(b, colour, room, hem, top, tris=9000, rise=.10, crease=.0, folds=.02, paint=None, size=1024, freq=(1.0, .35, 1.0), break_=.022, under=None, edge=None):
     """room: extra radius from hip to ankle as [(0..2, r)], hem: height above the ground, top: height of the waistband."""
     lo, hi = [-2.9, b.ground - .1, -1.9], [2.9, top + .35, 2.3]
     r = b.room(lo, hi, .085)
@@ -231,7 +232,7 @@ def trousers(b, colour, room, hem, top, tris=9000, rise=.10, crease=.0, folds=.0
         if paint:
             out, h = paint(P, N, out, h)
         return out, h
-    return b.add("Trousers", r, F, tris, cloth, [lambda p: p[:, 1] - b.ground - hem, lambda p: top - p[:, 1]], weigh=by_side(b), size=size,
+    return b.add("Trousers", r, F, tris, cloth, [lambda p: p[:, 1] - b.ground - hem - (edge(p) if edge else 0), lambda p: top - p[:, 1]], weigh=by_side(b), size=size,
                  allow=lambda p, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand")) < .1)
 
 
@@ -1136,6 +1137,8 @@ def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None
         for i, a in enumerate(np.linspace(.86, np.pi - .06, 11)):       # from the face to the back of the head
             front = 1 - ease(a, 1.0, 2.0)
             stop = b.shoulder - 1.75 - .25 * rng.random() + .55 * front - (.45 if side < 0 and i < 2 else 0)
+            if end is not None:
+                stop = end + .5 * rng.random()
             t = np.linspace(0, 1, 60)
             z0 = np.interp(a, [.86, np.pi], [zc + .62, zc - .55])
             ys = np.concatenate([top + .06 - (top - ch - .9) * (1 - np.cos(np.linspace(0, np.pi / 2, 24))), np.linspace(ch + .9, stop, 37)[1:]])

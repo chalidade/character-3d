@@ -57,7 +57,7 @@ def light(src, out, lent):
     for m in g["meshes"]:
         for p in m["primitives"]:
             mat = g["materials"][p["material"]]; name = mat["name"]
-            if name in DROP or m["name"] in DROP or (name == "Hair" and m["name"] == "Hair"):
+            if m["name"].startswith("Prop_") or name in DROP or m["name"] in DROP or (name == "Hair" and m["name"] == "Hair"):
                 continue
             pbr = mat["pbrMetallicRoughness"]; at = p["attributes"]
             part = dict(name=name, idx=f.acc(p["indices"]).ravel().astype(np.uint32), **{k: f.acc(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0", "COLOR_0")})
@@ -173,4 +173,5 @@ if __name__ == "__main__":
     for p in sorted(Path(src).glob("*.glb")):
         f = File(p)
         if "skins" not in f.g or (names and p.stem not in names): continue
-        light(p, f"{out}/{p.stem}.glb", clips if bones(f.g) == bones(him) else set())
+        child = any(a["name"] == "Idle" and a.get("extras", {}).get("peaceful") for a in f.g["animations"])       # shorter: sits in his own way
+        light(p, f"{out}/{p.stem}.glb", set() if bones(f.g) != bones(him) else clips - {"Idle", "SitDown", "SitIdle", "StandUp"} if child else clips)
