@@ -1,0 +1,131 @@
+{
+ "name": "pria-topi",
+ "about": "Pria bertopi dari model sheet: kaus singlet putih, celana pendek, rambut panjang, kumis, sandal.",
+ "scale": 1.05,
+ "head": 1.13,
+ "face_width": [0.03, 0.02],
+ "targets": {
+  "macrodetails/asian-male-young": 1,
+  "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "expression/units/asian/eye-left-opened-up": 0.35,
+  "expression/units/asian/eye-right-opened-up": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
+  "expression/units/asian/mouth-corner-puller": 0.2
+ },
+ "slim": {
+  "trunk_depth": 0.12,
+  "belly_depth": 0.09,
+  "chest_width": 0.02,
+  "belly_width": 0.12
+ },
+ "arms": {
+  "girth": [1.1, 1.1, 1.32],
+  "length": [0.07, -0.055],
+  "hand": -0.06
+ },
+ "legs": {
+  "girth": [1.08, 1.13, 1.0]
+ },
+ "eyes": {
+  "iris": [1.75, 1.3, 0.98]
+ },
+ "portrait": {
+  "corner": [2377.6, 283.8],
+  "zoom": 4.8889,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [204, 484]],
+   [63, [314, 492]],
+   [6804, [538, 484]],
+   [6847, [428, 492]],
+   [3, [261, 452]],
+   [6787, [481, 452]],
+   [1069, [261, 495]],
+   [7761, [481, 495]],
+   [5055, [301, 612]],
+   [11672, [441, 612]],
+   [302, [371, 640]],
+   [407, [287, 724]],
+   [7167, [455, 724]],
+   [362, [371, 706]],
+   [468, [371, 724]],
+   [591, [371, 764]],
+   [5225, [371, 854]],
+   [5177, [154, 600]],
+   [11789, [588, 600]],
+   [5264, [146, 475]],
+   [11872, [596, 475]]
+  ],
+  "jaw": [
+   [600, 217],
+   [620, 213],
+   [640, 209],
+   [660, 204],
+   [680, 198],
+   [700, 193],
+   [720, 180],
+   [740, 167],
+   [760, 151],
+   [780, 131],
+   [800, 111],
+   [820, 78],
+   [838, 50]
+  ],
+  "skin_area": [
+   [160, 436],
+   [200, 402],
+   [290, 352],
+   [371, 342],
+   [450, 352],
+   [540, 402],
+   [585, 436],
+   [577, 520],
+   [572, 600],
+   [559, 660],
+   [535, 720],
+   [492, 770],
+   [442, 812],
+   [371, 828],
+   [299, 812],
+   [250, 770],
+   [206, 720],
+   [182, 660],
+   [170, 600],
+   [164, 520]
+  ],
+  "ink": 0.6,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.45,
+  "lower_lash": 0.4,
+  "teeth_back": 0.09,
+  "lid": [436, 446],
+  "mouth": 724,
+  "plain": {
+   "area": [[210, 660], [262, 636], [371, 642], [480, 636], [535, 660], [535, 770], [480, 790], [262, 790], [210, 770]],
+   "keep": [[296, 722], [371, 708], [446, 722], [430, 756], [371, 776], [312, 756]]
+  }
+ },
+ "hair": null,
+ "wear": "singlet",
+ "beard": {
+  "colour": [0.1, 0.085, 0.08],
+  "areas": [
+   {
+    "density": 0.98,
+    "poly": [[0, 656], [40, 646], [90, 662], [126, 690], [128, 730], [108, 736], [92, 716], [50, 708], [0, 706]]
+   }
+  ]
+ }
+}

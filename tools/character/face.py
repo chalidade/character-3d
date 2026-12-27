@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, JAW_BASE
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
@@ -23,6 +23,7 @@ def use(portrait):
     MOUTH = portrait.get("mouth", 706)                     # height of the lips
     JAW_BASE = portrait.get("jaw_base", [5.7, 5.9])         # heights on the mesh between which the jaw fades into the neck
     PLAIN = portrait.get("plain")                          # drawn beard to replace by skin: see shave
+    RIMS = portrait.get("glasses")                         # drawn spectacles to take off: see no_glasses
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
 
@@ -41,6 +42,8 @@ class Face:
         m = Image.new("L", (750, 958))
         ImageDraw.Draw(m).polygon(FACE, fill=255)
         m = m.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(13))
+        if RIMS:
+            self.img = no_glasses(self.img, **RIMS)
         if PLAIN:
             self.img = shave(self.img, **PLAIN)
         if SMILE:
@@ -184,6 +187,19 @@ def shave(img, area, keep=()):
     hole, lips = poly(area), poly(keep)
     soft = gaussian_filter(hole.astype(np.float32), 6) * (1 - gaussian_filter(lips.astype(np.float32), 3))
     return img * (1 - soft[..., None]) + skin_over(img, hole, poly(FACE)) * soft[..., None]
+
+
+def no_glasses(img, rings, boxes=()):
+    """Take drawn spectacles off, so the model can wear real ones. rings: [x, y, half width, half height, thickness]; boxes: bridge and hinges."""
+    h, w = img.shape[:2]
+    m = Image.new("L", (w, h)); d = ImageDraw.Draw(m)
+    for x, y, rx, ry, t in rings:
+        d.ellipse([x - rx - t / 2, y - ry - t / 2, x + rx + t / 2, y + ry + t / 2], outline=255, width=int(t))
+    for q in boxes:
+        d.rectangle(q, fill=255)
+    hole = np.asarray(m) > 0
+    soft = np.clip(gaussian_filter(hole.astype(np.float32), 2.5) * 1.6, 0, 1)[..., None]
+    return img * (1 - soft) + skin_over(img, hole) * soft
 
 
 def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips, curl=4, tint=(1, 1, 1), bow=.16, shade=.90):

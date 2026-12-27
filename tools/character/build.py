@@ -431,6 +431,8 @@ if style is not None:
     skin = scalp(skin, SP, SC, cap_img, cap_at)
 if "beard" in who:
     skin, beard_at = beard.paint(skin, SP, SC, face, **who["beard"])
+if WEAR and outfit.ink:                                # tattoos
+    skin = outfit.ink(SP, skin)
 near = distance_transform_edt(SC == 0, return_distances=False, return_indices=True)
 skin = skin[near[0], near[1]]                         # no background colour bleeding in at the seams
 relief, gloss = skin_surface(plain_skin, SP, SC, face.mid)
