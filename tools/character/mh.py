@@ -1,0 +1,113 @@
+"""Readers for the MakeHuman / MPFB CC0 data files (mesh, targets, clothes, rig)."""
+import json
+import numpy as np
+
+
+def load_obj(path):
+    """Return verts, uvs and faces as [(group, [vi...], [ti...])]."""
+    v, vt, faces, group = [], [], [], ""
+    for line in open(path, encoding="utf-8", errors="replace"):
+        p = line.split()
+        if not p:
+            continue
+        if p[0] == "v":
+            v.append([float(x) for x in p[1:4]])
+        elif p[0] == "vt":
+            vt.append([float(x) for x in p[1:3]])
+        elif p[0] == "g":
+            group = p[1] if len(p) > 1 else ""
+        elif p[0] == "f":
+            c = [q.split("/") for q in p[1:]]
+            faces.append((group, [int(q[0]) - 1 for q in c],
+                          [int(q[1]) - 1 if len(q) > 1 and q[1] else 0 for q in c]))
+    return np.array(v), np.array(vt or [[0, 0]]), faces
+
+
+def apply_target(v, path, amount):
+    for line in open(path, encoding="utf-8", errors="replace"):
+        p = line.split()
+        if len(p) == 4 and not line.startswith("#"):
+            v[int(p[0])] += amount * np.array([float(x) for x in p[1:]])
+
+
+class Proxy:
+    """A .mhclo asset: geometry bound to base-mesh triangles."""
+
+    def __init__(self, folder, name):
+        self.folder = folder
+        _, self.uv, self.faces = load_obj(f"{folder}/{name}.obj")
+        self.scale, self.deleted = {}, set()
+        idx, wts, off, mode = [], [], [], None
+        for line in open(f"{folder}/{name}.mhclo", encoding="utf-8", errors="replace"):
+            p = line.split()
+            if not p or p[0].startswith("#"):
+                continue
+            if p[0] in ("x_scale", "y_scale", "z_scale"):
+                self.scale["xyz".index(p[0][0])] = (int(p[1]), int(p[2]), float(p[3]))
+            elif p[0] == "verts":
+                mode = "verts"
+            elif p[0] == "delete_verts":
+                mode = "delete"
+            elif mode == "verts" and (p[0].isdigit()):
+                if len(p) == 1:
+                    idx.append([int(p[0])] * 3); wts.append([1, 0, 0]); off.append([0, 0, 0])
+                else:
+                    idx.append([int(x) for x in p[:3]])
+                    wts.append([float(x) for x in p[3:6]])
+                    off.append([float(x) for x in p[6:9]] if len(p) >= 9 else [0, 0, 0])
+            elif mode == "delete" and p[0].isdigit():
+                k = 0
+                while k < len(p):
+                    if k + 2 < len(p) and p[k + 1] == "-":
+                        self.deleted.update(range(int(p[k]), int(p[k + 2]) + 1)); k += 3
+                    else:
+                        self.deleted.add(int(p[k])); k += 1
+        self.idx, self.wts, self.off = np.array(idx), np.array(wts, float), np.array(off, float)
+
+    def fit(self, base):
+        s = np.ones(3)
+        for ax, (a, b, den) in self.scale.items():
+            s[ax] = abs(base[a, ax] - base[b, ax]) / den
+        return np.einsum("ij,ijk->ik", self.wts, base[self.idx]) + self.off * s
+
+    def skin(self, weights):
+        w = np.einsum("ij,ijk->ik", np.clip(self.wts, 0, None), weights[self.idx])
+        return w / np.maximum(w.sum(1, keepdims=True), 1e-9)
+
+
+def load_rig(path, base, faces):
+    """Return names (parents first), parent indices, heads and tails."""
+    cubes = {}
+    for g, vi, _ in faces:
+        if g.startswith("joint-"):
+            cubes.setdefault(g, set()).update(vi)
+    bones = json.load(open(path))["bones"]
+
+    def pos(e):
+        if e["strategy"] == "CUBE":
+            return base[sorted(cubes[e["cube_name"]])].mean(0)
+        if e["strategy"] == "MEAN":
+            return base[e["vertex_indices"]].mean(0)
+        return base[e["vertex_index"]]
+
+    order = []
+
+    def visit(n):
+        if n not in order:
+            if bones[n]["parent"]:
+                visit(bones[n]["parent"])
+            order.append(n)
+    for n in bones:
+        visit(n)
+    parent = [order.index(bones[n]["parent"]) if bones[n]["parent"] else -1 for n in order]
+    return (order, parent, np.array([pos(bones[n]["head"]) for n in order]),
+            np.array([pos(bones[n]["tail"]) for n in order]))
+
+
+def load_weights(path, names, count):
+    w = np.zeros((count, len(names)))
+    for n, pairs in json.load(open(path))["weights"].items():
+        for i, x in pairs:
+            if i < count and n in names:
+                w[i, names.index(n)] = x
+    return w / np.maximum(w.sum(1, keepdims=True), 1e-9)

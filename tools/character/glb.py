@@ -1,0 +1,145 @@
+"""Minimal binary glTF writer: skinned meshes, embedded images, animations."""
+import io
+import json
+import struct
+import numpy as np
+
+
+class GLB:
+    def __init__(self):
+        self.bin = bytearray()
+        self.g = dict(asset=dict(version="2.0", generator="simulator-game character builder"),
+                      scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[],
+                      textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987)],
+                      accessors=[], bufferViews=[], skins=[], animations=[])
+
+    def view(self, data, target=None):
+        while len(self.bin) % 4:
+            self.bin.append(0)
+        bv = dict(buffer=0, byteOffset=len(self.bin), byteLength=len(data))
+        if target:
+            bv["target"] = target
+        self.bin += data
+        self.g["bufferViews"].append(bv)
+        return len(self.g["bufferViews"]) - 1
+
+    def acc(self, a, kind, target=None, bounds=False, normalized=False):
+        a = np.ascontiguousarray(a)
+        ct = {"float32": 5126, "uint16": 5123, "uint32": 5125, "uint8": 5121, "int16": 5122}[a.dtype.name]
+        d = dict(bufferView=self.view(a.tobytes(), target), componentType=ct, count=len(a), type=kind)
+        if normalized:
+            d["normalized"] = True
+        if bounds:
+            b = a.reshape(len(a), -1)
+            d["min"], d["max"] = b.min(0).tolist(), b.max(0).tolist()
+        self.g["accessors"].append(d)
+        return len(self.g["accessors"]) - 1
+
+    def texture(self, img, fmt="JPEG", **kw):
+        b = io.BytesIO()
+        img.save(b, fmt, **(kw or (dict(quality=88) if fmt == "JPEG" else {})))
+        self.g["images"].append(dict(bufferView=self.view(b.getvalue()), mimeType=f"image/{fmt.lower()}"))
+        self.g["textures"].append(dict(source=len(self.g["images"]) - 1, sampler=0))
+        return dict(index=len(self.g["textures"]) - 1)
+
+    def material(self, name, tex=None, color=(1, 1, 1, 1), rough=0.8, normal=None, nscale=1.0,
+                 alpha=None, cutoff=0.5, double=False):
+        m = dict(name=name, pbrMetallicRoughness=dict(baseColorFactor=list(color), metallicFactor=0,
+                                                      roughnessFactor=rough))
+        if tex:
+            m["pbrMetallicRoughness"]["baseColorTexture"] = tex
+        if normal:
+            m["normalTexture"] = dict(normal, scale=nscale)
+        if alpha:
+            m["alphaMode"] = alpha
+            if alpha == "MASK":
+                m["alphaCutoff"] = cutoff
+        if double:
+            m["doubleSided"] = True
+        self.g["materials"].append(m)
+        return len(self.g["materials"]) - 1
+
+    def skeleton(self, names, parent, heads):
+        base = len(self.g["nodes"])
+        for i, n in enumerate(names):
+            t = heads[i] - (heads[parent[i]] if parent[i] >= 0 else 0)
+            self.g["nodes"].append(dict(name=n, translation=[float(x) for x in t]))
+        for i, p in enumerate(parent):
+            if p >= 0:
+                self.g["nodes"][base + p].setdefault("children", []).append(base + i)
+            else:
+                self.g["scenes"][0]["nodes"].append(base + i)
+        ibm = np.tile(np.eye(4, dtype=np.float32), (len(names), 1, 1))
+        ibm[:, 3, :3] = -heads   # column-major storage
+        self.g["skins"].append(dict(joints=list(range(base, base + len(names))), skeleton=base,
+                                    inverseBindMatrices=self.acc(ibm.astype(np.float32), "MAT4")))
+        self.joint0 = base
+
+    def mesh(self, name, pos, uv, faces, weights, material, normals=None):
+        """faces: [(vi, ti)] polygons. Splits vertices on UV seams, keeps smooth normals."""
+        if normals is None:
+            normals = smooth_normals(pos, [f[0] for f in faces])
+        key, vi, ti, tri = {}, [], [], []
+        for a, b in faces:
+            c = []
+            for x, y in zip(a, b):
+                if (x, y) not in key:
+                    key[x, y] = len(vi); vi.append(x); ti.append(y)
+                c.append(key[x, y])
+            tri += [[c[0], c[k], c[k + 1]] for k in range(1, len(c) - 1)]
+        vi = np.array(vi); u = uv[ti].astype(np.float32).copy(); u[:, 1] = 1 - u[:, 1]
+        w = weights[vi]
+        j = np.argsort(-w, 1)[:, :4]
+        ww = np.take_along_axis(w, j, 1); ww /= ww.sum(1, keepdims=True)
+        q = np.round(ww * 65535).astype(int); q[:, 0] += 65535 - q.sum(1)
+        j[q == 0] = 0
+        idx = np.array(tri, np.uint32).reshape(-1)
+        at = dict(POSITION=self.acc(pos[vi].astype(np.float32), "VEC3", 34962, True),
+                  NORMAL=self.acc(normals[vi].astype(np.float32), "VEC3", 34962),
+                  TEXCOORD_0=self.acc(u, "VEC2", 34962),
+                  JOINTS_0=self.acc(j.astype(np.uint8), "VEC4", 34962),
+                  WEIGHTS_0=self.acc(q.astype(np.uint16), "VEC4", 34962, normalized=True))
+        self.g["meshes"].append(dict(name=name, primitives=[dict(
+            attributes=at, material=material,
+            indices=self.acc(idx.astype(np.uint16) if len(vi) < 65535 else idx, "SCALAR", 34963))]))
+        self.g["nodes"].append(dict(name=name, mesh=len(self.g["meshes"]) - 1, skin=0))
+        self.g["scenes"][0]["nodes"].append(len(self.g["nodes"]) - 1)
+
+    def animation(self, name, times, rot, root, extras=None):
+        """rot: frames x joints x quat(xyzw) local; root: frames x 3 translation of joint 0."""
+        a = dict(name=name, channels=[], samplers=[])
+        t = self.acc(times.astype(np.float32), "SCALAR", bounds=True)
+
+        def ch(node, path, acc):
+            a["samplers"].append(dict(input=t, output=acc, interpolation="LINEAR"))
+            a["channels"].append(dict(sampler=len(a["samplers"]) - 1, target=dict(node=node, path=path)))
+        ch(self.joint0, "translation", self.acc(root.astype(np.float32), "VEC3"))
+        for i in range(rot.shape[1]):
+            q = np.round(rot[:, i] * 32767).astype(np.int16)
+            ch(self.joint0 + i, "rotation", self.acc(q, "VEC4", normalized=True))
+        if extras:
+            a["extras"] = extras
+        self.g["animations"].append(a)
+
+    def save(self, path):
+        g = {k: v for k, v in self.g.items() if v != []}
+        while len(self.bin) % 4:
+            self.bin.append(0)
+        g["buffers"] = [dict(byteLength=len(self.bin))]
+        j = json.dumps(g, separators=(",", ":")).encode()
+        j += b" " * (-len(j) % 4)
+        with open(path, "wb") as f:
+            f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(self.bin)))
+            f.write(struct.pack("<II", len(j), 0x4E4F534A) + j)
+            f.write(struct.pack("<II", len(self.bin), 0x004E4942) + self.bin)
+
+
+def smooth_normals(pos, polys):
+    n = np.zeros_like(pos)
+    for p in polys:
+        q = pos[p]
+        c = np.zeros(3)
+        for k in range(1, len(p) - 1):
+            c += np.cross(q[k] - q[0], q[k + 1] - q[0])
+        n[p] += c
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)

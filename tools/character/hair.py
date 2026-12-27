@@ -1,0 +1,104 @@
+"""Side-parted, swept hair: a fitted cap plus layered ribbon strands on top."""
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter
+
+
+def strand_texture(size=(512, 512), columns=4, seed=5):
+    """Four strand clumps side by side, tapering to separate tips at the bottom."""
+    w, h = size
+    rng = np.random.default_rng(seed)
+    x = np.arange(w)
+    shade = gaussian_filter(rng.normal(size=(h // 16, w)), (6, 1.1))
+    shade = np.repeat(shade / shade.std(), 16, 0)
+    v = np.linspace(0, 1, h)[:, None]
+    alpha = np.zeros((h, w))
+    cw = w // columns
+    for c in range(columns):
+        for _ in range(46):
+            cx, end = rng.uniform(.08, .92), rng.uniform(.72, 1.0)
+            pull = .5 + (cx - .5) * (1 - .75 * v ** 1.6)     # strands gather towards the tip
+            half = (.05 * (1 - np.clip((v / end), 0, 1) ** 4)) * cw
+            d = np.abs(x[None] - (c + pull) * cw)
+            alpha = np.maximum(alpha, np.clip(half - d + .5, 0, 1) * (v < end))
+    lum = .135 + .036 * shade + .060 * np.exp(-((v - .35) / .16) ** 2)
+    rgb = np.clip(lum[..., None] * np.array([1.0, .96, .91]), .03, 1)
+    return Image.fromarray((np.dstack([rgb, alpha]) * 255).astype(np.uint8))
+
+
+def slerp(a, b, t):
+    o = np.arccos(np.clip(a @ b, -1, 1))
+    return (np.sin((1 - t) * o)[:, None] * a + np.sin(t * o)[:, None] * b) / np.sin(o)
+
+
+def unit(v):
+    return np.asarray(v, float) / np.linalg.norm(v, axis=-1, keepdims=True)
+
+
+class Strands:
+    """Ribbons that follow the cap surface around the head centre."""
+
+    def __init__(self, cap, centre, seed=2):
+        d = cap - centre
+        self.c, self.r = centre, np.linalg.norm(d, axis=1)
+        self.d = d / self.r[:, None]
+        self.rng = np.random.default_rng(seed)
+        self.v, self.uv, self.f = [], [], []
+
+    def radius(self, dirs):
+        w = np.exp(((dirs @ self.d.T) - 1) * 220)
+        return (w * self.r).sum(1) / w.sum(1)
+
+    def ribbon(self, a, b, width, lift, flick=0.0, bow=(0, 0, 0), n=9):
+        t = np.linspace(0, 1, n)
+        q = unit(slerp(unit(a), unit(b), t) + np.sin(np.pi * t)[:, None] * np.array(bow))
+        rad = self.radius(q) + lift * np.sin(np.pi * np.clip(t * .8 + .12, 0, 1)) + flick * t ** 3
+        p = self.c + q * rad[:, None]
+        tan = np.gradient(p, axis=0)
+        side = unit(np.cross(tan, q))
+        wd = width * (.55 + .45 * np.sin(np.pi * np.clip(t + .15, 0, 1)))
+        tilt = self.rng.uniform(-.25, .25)
+        s = side + q * tilt
+        k, col = len(self.v), self.rng.integers(4)
+        for i in range(n):
+            for e, u in ((-1, .03), (1, .97)):
+                self.v.append(p[i] + s[i] * e * wd[i] / 2)
+                self.uv.append(((col + u) / 4, 1 - t[i]))
+        for i in range(n - 1):
+            j = k + 2 * i
+            self.f.append([j, j + 1, j + 3, j + 2])
+
+    def style(self):
+        """x is the character's left, y up, z forward. The part sits on his left."""
+        R = self.rng
+        part = lambda s: np.array([.42 + .05 * s, .93, .62 - 1.0 * s])   # s 0 front .. 1 crown
+        for s in np.linspace(0, 1, 15):                 # long sweep over the top to his right
+            for j in range(8):
+                g = j / 7
+                a = part(s + R.normal(0, .03)) + [-.75 * g, .1 * g, .1 * (1 - s) * g]
+                end = [-1.0 + .55 * (1 - s) * (1 - g), .42 - .32 * s * g + R.normal(0, .06), 1.0 - 1.45 * s + R.normal(0, .08)]
+                if s < .3:                              # fringe: up and across, clear of the brow
+                    end = [-.95 + .55 * g * (1 - s) + R.normal(0, .05), .60 + .24 * g + R.normal(0, .03), .98 - .5 * s]
+                self.ribbon(a, end, R.uniform(.17, .26), R.uniform(.07, .17), R.uniform(0, .09), (0, .06, .10 * (1 - s)))
+        for g in np.linspace(0, 1, 13):                 # quiff: across the forehead, front to top
+            for j in range(4):
+                a = [.52 - .10 * g + R.normal(0, .04), .60 + .36 * g, .95 - .33 * g]
+                end = [-.98 + R.normal(0, .05), .16 + .42 * g + R.normal(0, .08), .78 - .12 * g + R.normal(0, .08)]
+                if j == 0:                              # shorter pieces break up the fringe edge
+                    end = [R.uniform(-.85, .15), .30 + .3 * g + R.normal(0, .04), 1.0]
+                self.ribbon(a, end, R.uniform(.15, .24), R.uniform(.06, .15), R.uniform(.0, .08), (0, .05 + .05 * j + .1 * g, .10))
+        for s in np.linspace(0, 1, 11):                 # short side of the part, combed down
+            for j in range(3):
+                a = part(s + R.normal(0, .03)) + [.05 + .12 * j, -.04 * j, 0]
+                end = [1.0, .02 + .16 * (s < .25) + R.normal(0, .06), .62 - 1.35 * s + R.normal(0, .05)]
+                self.ribbon(a, end, R.uniform(.16, .24), R.uniform(.03, .08), R.uniform(0, .05))
+        for az in np.linspace(-2.6, 2.6, 26):           # back and sides below the crown
+            for j in range(2):
+                q = az + R.normal(0, .06)
+                a = [np.sin(q) * .5, .95 - .3 * j, -np.cos(q) * .5 - .25]
+                b = [np.sin(q) * 1.0, -.15 - .15 * j + .25 * (abs(q) > 1.7), -np.cos(q)]
+                self.ribbon(a, b, R.uniform(.2, .3), R.uniform(.02, .06), R.uniform(-.01, .03))
+        for _ in range(9):                              # loose flyaways at the crown
+            q = R.uniform(-1, 1)
+            self.ribbon([q * .4, 1, -.2], [q * 1.1, .75, -.5 + R.uniform(-.4, .5)], .09, R.uniform(.12, .2), R.uniform(.05, .16))
+        return np.array(self.v), np.array(self.uv), self.f

@@ -1,0 +1,163 @@
+"""The character's animation set, cut from CMU mocap takes."""
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial.transform import Rotation as Rot, Slerp
+from anim import BVH, FPS, Skeleton, best_loop, close_loop, face_forward
+
+
+def ground(sk, W, root, contact=True):
+    """Put the soles on y=0: every frame if a foot is always down, else once per clip."""
+    low = sk.feet(W, root)[:, :, 1].min(1)
+    root = root.copy()
+    root[:, 1] -= gaussian_filter1d(low, 1.5, mode="nearest") if contact else np.percentile(low, 8)
+    return root
+
+
+def breathe(sk, W, n, amount=1.0):
+    """Living hold: a single pose with breathing and a slow head drift. Loops exactly."""
+    t = np.arange(n + 1) / n * 2 * np.pi
+    W = np.repeat(W[None], n + 1, 0).copy()
+    br = np.sin(2 * t)
+    for name, ax, a in (("Spine1", "x", -.010 * br), ("Spine2", "x", -.014 * br), ("Neck", "x", .016 * br),
+                        ("Head", "y", .10 * np.sin(t) + .05 * np.sin(2 * t + 1)), ("Head", "x", .025 * np.sin(t + 2)),
+                        ("LeftArm", "z", .012 * br), ("RightArm", "z", -.012 * br)):
+        i = sk.J[name]
+        R = Rot.from_euler(ax, (a * amount)[:, None]).as_matrix()
+        kids = [i]
+        for k in range(i + 1, len(sk.names)):
+            if sk.parent[k] in kids:
+                kids.append(k)
+        for k in kids:
+            W[:, k] = R @ W[:, k]
+    return W
+
+
+def ease_ends(q, r, pose_a=None, pose_b=None, n=8):
+    """Blend the first/last n frames towards given (quat, root) poses."""
+    q, r = q.copy(), r.copy()
+    for pose, order in ((pose_a, range(n)), (pose_b, range(len(q) - 1, len(q) - 1 - n, -1))):
+        if pose is None:
+            continue
+        for k, f in enumerate(order):
+            w = 1 - k / n; w = w * w * (3 - 2 * w)
+            for j in range(q.shape[1]):
+                a, b = Rot.from_quat(q[f, j]), Rot.from_quat(pose[0][j])
+                q[f, j] = (a * Rot.from_rotvec((a.inv() * b).as_rotvec() * w)).as_quat()
+            r[f] = r[f] * (1 - w) + pose[1] * w
+    for j in range(q.shape[1]):
+        for k in range(1, len(q)):
+            if q[k, j] @ q[k - 1, j] < 0:
+                q[k, j] *= -1
+    return q, r
+
+
+def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
+    sole = {}
+    for side, sg in (("Left", 1), ("Right", -1)):
+        p = shoe[shoe[:, 0] * sg > 0]
+        x = p[:, 0].mean()
+        ball = heads[names.index(side + "ToeBase")][2]
+        sole[side] = (np.array([x, 0, p[:, 2].min() + .02]), np.array([x, 0, ball + .02]))
+    sk = Skeleton(names, parent, heads, tails, sole)
+    bvh = lambda n: BVH(f"{data}/{n.split('_')[0].zfill(3)}/{n}.bvh")
+    J = sk.J
+
+    def emit(name, q, r, **extra):
+        g.animation(name, np.arange(len(q)) / FPS, q, r, dict(duration=round((len(q) - 1) / FPS, 3), **extra))
+        print(f"  {name:10s} {(len(q) - 1) / FPS:5.2f}s", extra)
+
+    def cycle(name, take, lo, hi, curl, contact):
+        W, r = face_forward(*sk.retarget(bvh(take)))
+        d, a, n = best_loop(W, r, lo, hi)
+        W, r = W[a:a + n + 1], r[a:a + n + 1]
+        R = Rot.from_euler("y", -np.arctan2(*(r[-1] - r[0])[[0, 2]])).as_matrix()     # travel along +z
+        W, r = R @ W, r @ R.T
+        r = ground(sk, W, r, contact)
+        speed = (r[-1, 2] - r[0, 2]) / (n / FPS)
+        r[:, 2] -= np.linspace(r[0, 2], r[-1, 2], n + 1); r[:, 0] -= r[:, 0].mean(); r[:, 2] -= r[:, 2].mean()
+        sk.fingers(W, curl)
+        # start on the left heel strike so walk and run stay in phase when blended
+        f = sk.feet(W, r)[:-1]
+        k = int((f[:, 0, 2] - f[:, 2, 2]).argmax())
+        q, r = close_loop(sk.local(W), r)
+        q = np.concatenate([q[k:-1], q[:k + 1]]); r = np.concatenate([r[k:-1], r[:k + 1]])
+        for j in range(q.shape[1]):
+            for i in range(1, len(q)):
+                if q[i, j] @ q[i - 1, j] < 0:
+                    q[i, j] *= -1
+        emit(name, q, r, speed=round(float(speed), 3), loop=True)
+
+    # Idle: a relaxed standing frame, kept alive with breathing
+    b = bvh("16_01")
+    W, r = face_forward(*sk.retarget(b, 0, 12, slice(0, 12)))
+    Wi = breathe(sk, W[3], 150); sk.fingers(Wi, .33)
+    ri = ground(sk, Wi, np.repeat(r[3:4], 151, 0)); ri[:, [0, 2]] = 0
+    qi = sk.local(Wi)
+    f = sk.feet(Wi[:1], ri[:1])[0]
+    ri[:, [0, 2]] -= f[:, [0, 2]].mean(0) - [0, .0]
+    emit("Idle", qi, ri, loop=True)
+    idle = (qi[0], ri[0])
+
+    cycle("Walk", "07_01", 28, 42, .35, True)
+    cycle("Run", "09_01", 18, 26, .75, False)
+
+    # Sitting: down, hold, up. Horizontal motion stays in the clip.
+    b = bvh("143_18")
+    h = b.pos[:, 0, 1]
+    low = h[:90].min()
+    s0 = int(np.where(h[:45] > h[0] * .97)[0].max()) - 8
+    s1 = int(np.where(h[:90] < low * 1.02)[0].min()) + 3
+    s2 = int(np.where(h[:95] < low * 1.05)[0].max())
+    s3 = s2 + int(np.where(h[s2:s2 + 40] > h[0] * .98)[0].min()) + 6
+    s0 = max(s0, 0)
+    W, r = face_forward(*sk.retarget(b, 0, s3 + 1, slice(0, 10)))
+    sk.fingers(W, .3)
+    r = ground(sk, W, r)
+    f0 = sk.feet(W[s0:s0 + 1], r[s0:s0 + 1])[0][:, [0, 2]].mean(0)
+    r[:, [0, 2]] += (sk.feet(np.asarray(Wi[:1]), ri[:1])[0][:, [0, 2]].mean(0) - f0)
+    q = sk.local(W)
+    # rest the hands on the thighs
+    hold = W[s1].copy()
+    P = sk.fk(hold[None], r[s1:s1 + 1])[0]
+    for side, sg in (("Left", 1), ("Right", -1)):
+        hip, knee = P[J[side + "UpLeg"]], P[J[side + "Leg"]]
+        leg = (knee - hip) / np.linalg.norm(knee - hip)
+        sk.reach(hold, r[s1], side, hip + (knee - hip) * .62 + [sg * .015, .105, 0], np.array([sg * .9, -.25, -.5]))
+        sk.aim_hand(hold, side, leg * .95 + np.array([-sg * .30, -.12, 0]), np.array([-sg * .15, -1.0, 0]))
+    W[s1] = hold; sk.fingers(W[s1:s1 + 1], .22)
+    Wh = breathe(sk, W[s1], 150, .8); rh = np.repeat(r[s1:s1 + 1], 151, 0)
+    qh = sk.local(Wh)
+    # what the chair must match: lowest point of the thighs and seat of the trousers
+    P = sk.fk(Wh[:1], rh[:1])[0]
+    v = sum(seat_w[:, i:i + 1] * ((seat_pts - heads[i]) @ Wh[0, i].T + P[i]) for i in range(len(names)))
+    hip = P[J["Hips"]]
+    under = v[(np.abs(v[:, 2] - hip[2]) < .10)]
+    qd, rd = ease_ends(q[s0:s1 + 1], r[s0:s1 + 1], idle, (qh[0], rh[0]), 14)
+    emit("SitDown", qd, rd)
+    emit("SitIdle", qh, rh, loop=True, seat=round(float(np.percentile(under[:, 1], 3)), 3), back=round(float(hip[2]), 3))
+    qu, ru = ease_ends(q[s2:s3 + 1], r[s2:s3 + 1], (qh[0], rh[0]), idle, 9)
+    emit("StandUp", qu, ru)
+
+    def shot(name, take, a, z, curl=.3, contact=True, **kw):
+        W, r = face_forward(*sk.retarget(bvh(take), a, z, slice(0, 10)))
+        sk.fingers(W, curl)
+        r = ground(sk, W, r, contact)
+        r[:, [0, 2]] += ri[0, [0, 2]] - r[0, [0, 2]]
+        q, r = ease_ends(sk.local(W), r, idle, idle, 9)
+        emit(name, q, r, **kw)
+
+    shot("Jump", "16_01", 18, 66, .4, False)
+    # Wave: hand authored on top of the idle, raised right hand swinging from the elbow
+    n = 76
+    Ww, rw = Wi[:n].copy(), ri[:n]
+    P = sk.fk(Ww[:1], rw[:1])[0]
+    for k in range(n):
+        s = np.sin((k - 12) / FPS * 2 * np.pi * 1.6)
+        sk.reach(Ww[k], rw[k], "Right", P[J["RightArm"]] + [-.20 - .075 * s, .235 - .015 * abs(s), .17], np.array([-.55, -1.0, -.1]))
+        sk.aim_hand(Ww[k], "Right", np.array([-.10 - .32 * s, 1.0, .05]), np.array([0, .05, 1.0]))
+    keep = Wi[:n].copy(); sk.fingers(Ww, .05)
+    for i, nm in enumerate(names):
+        if not nm.startswith("Right"):
+            Ww[:, i] = keep[:, i]
+    emit("Wave", *ease_ends(sk.local(Ww), rw, idle, idle, 13))
+    shot("Dance", "143_35", 0, 158, .15)

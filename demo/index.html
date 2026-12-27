@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulator Manusia</title>
+<meta name="claude:search" content="Game simulator kecil di browser: satu karakter manusia 3D berkemeja hitam di taman, digerakkan dengan keyboard atau joystick sentuh. Bisa jalan, lari, lompat, duduk di bangku, berputar, melambai dan joget.">
+<style>
+  :root { --ink: #23272b; --panel: rgba(250, 249, 245, .92); --line: rgba(35, 39, 43, .16); --on: #b4552d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #c9d6dc; color: var(--ink);
+    font: 500 15px/1.35 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #info { position: fixed; left: 14px; top: calc(14px + env(safe-area-inset-top)); max-width: 300px; padding: 10px 14px;
+    background: var(--panel); border-radius: 10px; pointer-events: none; }
+  #info p { margin: 0; }
+  #status { font-size: 21px; font-weight: 700; }
+  #help { font-size: 14px; }
+  #actions { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+  button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    min-height: 48px; padding: 8px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  button:hover { background: #fff; }
+  button:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: var(--on); color: #fff; border-color: transparent; }
+  kbd { font: inherit; font-size: 13px; opacity: .65; }
+  #stick { position: fixed; left: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%;
+    background: rgba(250, 249, 245, .5); border: 1px solid var(--line); touch-action: none; display: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #c9d6dc; font-size: 17px; padding: 24px; text-align: center; }
+  #load[hidden] { display: none; }
+  .touch #stick { display: block; }
+  .touch kbd { display: none; }
+  .touch button { justify-content: center; }
+  @media (max-width: 760px) {
+    #actions { display: grid; grid-template-columns: repeat(2, 1fr); left: auto; right: 12px; transform: none; gap: 6px; }
+    button { padding: 6px 12px; min-height: 46px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Dunia 3D dengan karakter yang bisa digerakkan"></canvas>
+<div id="info"><p id="status" aria-live="polite">Diam</p><p id="help"></p></div>
+<div id="stick" aria-hidden="true"><div id="knob"></div></div>
+<div id="actions">
+  <button data-do="sit">Duduk <kbd>E</kbd></button>
+  <button data-do="jump">Lompat <kbd>Spasi</kbd></button>
+  <button data-do="run" aria-pressed="false">Lari <kbd>Shift</kbd></button>
+  <button data-do="spin">Putar <kbd>Q</kbd></button>
+  <button data-do="wave">Lambai <kbd>1</kbd></button>
+  <button data-do="dance">Joget <kbd>2</kbd></button>
+</div>
+<div id="load">Memuat karakter…</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
