@@ -54,6 +54,13 @@ def tiles(rgb, n=512, cols=4, rows=4, line=.55, joint=.012, vary=.02, seed=3):
     gap = (np.minimum(u, 1 - u) < joint * cols / 2) | (np.minimum(v, 1 - v) < joint * rows / 2); return image(rgb, each - (1 - line) * gap + noise(n, (30, .012), (1, .008), seed=seed))
 
 
+def bricks(rgb=(158, 88, 66), mortar=(176, 164, 150), n=1024, cols=14, rows=44, seed=3):
+    """A brick wall in stretcher bond, 3.2 m to a picture with the usual counts."""
+    y, x = np.mgrid[:n, :n] / n; row = (y * rows).astype(int); u = (x * cols + .5 * (row % 2)) % cols; v = (y * rows) % 1; r = np.random.default_rng(seed); i = row, u.astype(int)
+    tone = r.normal(0, .10, (rows, cols))[i]; warm = r.normal(0, .05, (rows, cols))[i]; f = u % 1; e = np.minimum(np.minimum(f, 1 - f) * n / cols, np.minimum(v, 1 - v) * n / rows); k = np.clip(e - .9, 0, 1)[..., None]
+    b = np.array(rgb) * (1 + tone + noise(n, (3, .06), (1, .05), seed=seed))[..., None] * (1 + warm[..., None] * [1, 0, -1]) * (.86 + .14 * np.clip(e / 4, 0, 1))[..., None]; m = np.array(mortar) * (.80 + noise(n, (2, .05), seed=seed + 1))[..., None]
+    return Image.fromarray(np.clip((b * k + m * (1 - k)) * (1 + noise(n, (60, .03), seed=seed + 2))[..., None], 0, 255).astype(np.uint8))
+
 class Shop(Thing):
     def __init__(self):
         super().__init__(); self.info = dict(blocks=[], floors=[]); self.quiet = []
