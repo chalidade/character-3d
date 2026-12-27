@@ -292,3 +292,25 @@ test('gestures bring their own prop, and children have no rough movements', asyn
   run(talker, 2);
   assert.ok(!prop.visible);
 });
+
+test('the sound truck shows, and its trailer follows', () => {
+  const root = new THREE.Group(), part = (name, data = {}, parent = root) => { const o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); Object.assign(o, { name, userData: data }); parent.add(o); return o; };
+  part('Vehicle', { kind: 'car', wheelRadius: 0.3, wheelbase: 2.4, use: { on: 'Nyalakan', off: 'Matikan' } });
+  const trailer = part('Trailer', { length: 3 });
+  trailer.position.z = -2;
+  part('Head0', { pan: 0.2, tilt: 0.3 }, trailer);
+  const jacks = part('Jacks', { up: 0.4 }, trailer);
+  const lamp = part('Lamp', {}, trailer);
+  lamp.material.userData.night = 2;
+  const car = new Vehicle(root);
+  assert.equal(car.label, 'Nyalakan');
+  car.use();
+  for (let i = 0; i < 60; i++) car.update(1 / 30);
+  assert.equal(car.label, 'Matikan');
+  assert.ok(lamp.material.emissiveIntensity > 1.8 && car.beat > 3);
+  assert.ok(car.length > car.size.z);
+  Object.assign(car, { parked: false, speed: 4, steer: 1 });
+  for (let i = 0; i < 40; i++) car.update(1 / 30);
+  assert.ok(jacks.position.y > 0.35);
+  assert.ok(Math.sign(car.fold) === -Math.sign(car.heading) && Math.abs(car.fold) < 1.1);
+});

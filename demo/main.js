@@ -3,6 +3,7 @@ import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { Character, EXPRESSIONS } from '../src/character.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
+import { Horeg } from './horeg.js';
 import { Furniture } from '../src/furniture.js';
 import { JENIS, KATALOG } from './katalog.js';
 import { SUN, buildWorld, softSpot } from './world.js';
@@ -132,7 +133,7 @@ async function start() {
     hands: () => hero.handsUp(hero.state !== 'pose'),
     stretch: () => hero.stretch(),
     scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'),
-    use: () => { usable()?.use(); showUse(); },
+    use: () => { usable()?.use(); play(); showUse(); },
     float: () => hero.float(!hero.floating),
     ride: () => (riding() ? getOff() : getOn()),
     doors: () => {
@@ -152,7 +153,7 @@ async function start() {
     if (car.doorsOpen) act.doors();
     lookAtFace(false);
     showTab('kendaraan');
-    Object.assign(cam, { yaw: car.heading + Math.PI, pitch: 0.16, dist: far(car) });
+    Object.assign(cam, { yaw: car.heading + Math.PI, pitch: car.trailer ? 0.62 : 0.16, dist: far(car) + (car.trailer ? 4 : 0) });
   }
   function getOff() {
     car.speed = car.steer = 0;
@@ -161,7 +162,7 @@ async function start() {
     cam.dist = 4.2;
     showTab('gerakan');
   }
-  const far = (v) => (2.6 + v.size.z * 1.05) * (camera.aspect < 0.8 ? 1.3 : 1);
+  const far = (v) => (2.6 + v.length * 1.05) * (camera.aspect < 0.8 ? 1.3 : 1);
   const setFace = (name) => {
     const next = hero.expression === name ? null : name; // pressing it again goes back to normal
     hero.express(next);
@@ -191,8 +192,13 @@ async function start() {
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
+  let music = null; // the sound truck's
+  const play = () => {
+    if (Boolean(car?.info.towWheel && car.on) === Boolean(music)) return;
+    if (music) { music.stop(); music = null; } else music = new Horeg(car.tempo);
+  };
   const usable = () => [thing, car, house].find((o) => o?.label);
-  const showUse = () => { $('[data-do=use] span').textContent = usable()?.label ?? ''; };
+  const showUse = () => { for (const s of document.querySelectorAll('[data-do=use] span')) s.textContent = usable()?.label ?? ''; };
   const needs = { use: () => usable(), ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
   const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count'];
   const run = (name) => {
@@ -290,7 +296,7 @@ async function start() {
     $('#face').src = `./gambar/${who}.jpg`;
     if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
     $('[data-tab=kendaraan]').hidden = !['ride', 'doors', 'boot'].some((n) => needs[n]()); // a ghost can't ride a motorbike
-    for (const n in needs) $(`[data-do=${n}]`).hidden = !needs[n]();
+    for (const n in needs) for (const b of document.querySelectorAll(`[data-do=${n}]`)) b.hidden = !needs[n]();
     for (const n in CLIP) $(`[data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
     for (const b of document.querySelectorAll('[data-face]')) b.hidden = !Object.keys(EXPRESSIONS[b.dataset.face]).some((n) => n in hero.face);
     if ($('[data-tab=kendaraan]').hidden && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
@@ -366,16 +372,18 @@ async function start() {
     if (name === carItem?.id) return;
     const next = await load(name);
     if (riding()) getOff();
-    if (car) scene.remove(car.object);
+    if (car) { car.on = false; play(); scene.remove(car.object); }
     car = next; carItem = item(name);
     Object.assign(car, { speed: 0, steer: 0, parked: true });
     park(); // side on and with the sun behind the camera
     car.heading = Math.PI / 2;
+    if (car.trailer) car.position.x += car.length / 2 - car.size.z / 2; // the middle of the whole train
     scene.add(car.object);
-    hero.position.set(car.size.z / 2 + 0.75, 0, car.position.z + car.size.x / 2 + 0.6);
+    hero.position.set(car.position.x + car.size.z / 2 + 0.75, 0, car.position.z + car.size.x / 2 + 0.6);
     hero.heading = 0.5;
     Object.assign(cam, { yaw: 0.6, pitch: 0.18, dist: far(car) + 1.4 });
     window.demo.car = car;
+    showUse();
     showTab('kendaraan');
   }
   /** The vehicle's place: on the ring road, or in front of the building. */
@@ -477,11 +485,19 @@ async function start() {
   /** Keep a walking hero out of the parked vehicle: a box as long and wide as it is. */
   function around(p) {
     if (!car || riding()) return;
-    const w = car.size.x / 2 + 0.2, l = car.size.z / 2 + 0.2;
-    car.object.worldToLocal(at.copy(p));
+    const parts = [{ object: car.object, half: car.size.x / 2, back: -car.size.z / 2, front: car.size.z / 2 }];
+    if (car.trailer) parts.push(car.trailer);
+    for (const { object, half, back, front } of parts) box(p, object, half + 0.2, back - 0.2, front + 0.2);
+  }
+  function box(p, object, w, back, front) {
+    object.updateWorldMatrix(true, false);
+    object.worldToLocal(at.copy(p));
+    const mid = (front + back) / 2, l = (front - back) / 2;
+    at.z -= mid;
     if (Math.abs(at.x) >= w || Math.abs(at.z) >= l) return;
     if (w - Math.abs(at.x) < l - Math.abs(at.z)) at.x = Math.sign(at.x) * w; else at.z = Math.sign(at.z) * l;
-    car.object.localToWorld(at);
+    at.z += mid;
+    object.localToWorld(at);
     p.x = at.x; p.z = at.z;
   }
   function step(dt) {
@@ -492,6 +508,7 @@ async function start() {
     else hero.move(x * c + y * s, y * c - x * s, runLock || stick.fast || down('ShiftLeft', 'ShiftRight') === 1);
     if ((x || y) && !$('#tip').hidden && !$('#tip').classList.contains('gone')) learnt();
     if (car) car.update(dt, hero);
+    if (music) { if (music.beat) car.beat = music.beat; music.loudness(document.hidden ? 0 : 0.5 / (1 + hero.position.distanceTo(car.position) / 9)); }
     hero.update(dt);
     if (hero.speed > 0.3 && faceCam) lookAtFace(false); // step back when he walks off
 

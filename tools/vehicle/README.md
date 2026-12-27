@@ -36,3 +36,5 @@ Bentuk ditulis dalam piksel tampak samping: `u` dari depan ke belakang, `v` ke b
 Node `Vehicle` menyimpan ukuran di `extras`: `kind`, `wheelRadius`, `wheelbase`, `seat`, `grips`, dan titik lain untuk menempatkan pengendara, semuanya dalam meter.
 
 Tidak ada logo atau nama merek asli. Jangan ditambah tanpa izin pemiliknya.
+
+`sound-horeg.py` punya node tambahan: `Trailer` (berputar di gandengan, `extras.length` jaraknya ke roda), `Head0..9` (lampu yang bergerak, `extras` `pan` dan `tilt`), `Jacks` (kaki penyangga, `extras.up`), dan `Cones` (corong speaker). Material dengan `extras.night` menyala saat `on`.
