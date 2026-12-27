@@ -205,7 +205,7 @@ def bu_tini(b):
         front = y - (b.shoulder - .55 + .55 * ease(x, .3, 1.5)); back = y - (b.shoulder - 2.0 + 1.05 * x)
         k = ease(p[..., 2], nz - .05, nz + .35)
         return np.minimum(front * k + back * (1 - k), 1.50 - x)
-    hijab(b, r, np.minimum(S, F) - .02, teal, drape, cap=teal * .55, face_=(.62, 1.02, 1.16), folds=1.0, over=.08)
+    hijab(b, r, np.minimum(S, F) - .02, teal, drape, folds=1.0, over=.08)
     bands(b, (.20, .28, .43), [lambda u, x, y: np.minimum(.17 - np.abs(u - .60 + .05 * x), .60 - y)], (.17, .24, .38), .10, .10)
     notes = [block([.02 + .035 * i, .30 + .03 * np.sin(i * 2.1), .03 * np.cos(i * 1.7)], (.014, .72, .34), 14, 16, 6) for i in range(5)]
     held(b, "Money", "Left", [(*join(*notes[::2]), (.62, .72, .66), .85), (*join(*notes[1::2]), (.72, .78, .74), .85)])

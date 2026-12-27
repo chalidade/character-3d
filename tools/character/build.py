@@ -26,6 +26,7 @@ ap.add_argument("--sheet", required=True, help="reference model sheet image")
 ap.add_argument("--out", required=True)
 ap.add_argument("--no-anim", action="store_true")
 ap.add_argument("--fitting", help="only save the measured body to this file")
+ap.add_argument("--pattern", help="only save how far this character's shirt and trousers stand off the skin; wear.py cuts the men's clothes by it")
 ap.add_argument("--no-face", action="store_true")
 args = ap.parse_args()
 with open(args.character) as f:
@@ -312,6 +313,12 @@ else:
     k = (1 - smooth(np.abs(sv[:, 1] - BELT), .15, .75))[:, None] * (np.abs(sv[:, 0]) < 2.1)[:, None]
     hips = np.zeros(len(names)); hips[J["Hips"]] = 1
     sw = sw * (1 - k) + hips * k
+    if args.pattern:
+        from tailor import standoff
+        tri = [np.array([(f[0][0], f[0][i], f[0][i + 1]) for f in sf for i in range(1, len(f[0]) - 1) if is_jeans[f[0][0]] == k]) for k in (False, True)]
+        skin_faces = [f[1] for f in base_faces if f[0] == "body"]
+        np.savez_compressed(args.pattern, shirt=standoff(base, skin_faces, sv, tri[0]), trousers=standoff(base, skin_faces, sv, tri[1]), belt=BELT)
+        raise SystemExit
 body = [(vi, ti) for grp, vi, ti in base_faces if grp == "body" and not all(i in hidden for i in vi)]
 nrm = smooth_normals(base, [f[1] for f in base_faces if f[0] == "body"])
 

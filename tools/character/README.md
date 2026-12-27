@@ -56,3 +56,11 @@ Lambang di seragam buatan sendiri. Jangan memakai logo atau nama asli tanpa izin
 Pakaian, rambut, topi, dan sepatu baru ditulis sebagai fungsi `@outfit` di `wear.py`. `portrait.glasses` menghapus kacamata dari potret, `portrait.sockets` menghitamkan sekitar mata.
 
 Setelan lain: `portrait.ease` memindahkan hidung, mulut, dan dagu dari potret kartun ke tempat aslinya di wajah model (`rows`, `across`, `set`), dan `flat` menurunkan ujung bibir yang digambar melengkung. `beard.stubble` untuk jenggot tipis. `peaceful` untuk anak-anak: tanpa gerakan berkelahi. `silver` mengecat semuanya jadi logam. Pakaian yang lebih baru ada di `wear_more.py`.
+
+## Potongan baju laki-laki
+
+`pola-pria.npz` menyimpan jarak kemeja dan jeans karakter pertama dari kulitnya. `wear.py` memakainya untuk semua laki-laki dewasa, supaya bentuk badan, letak sabuk, dan lipatan saat bergerak sama dengan karakter pertama. Buat ulang dengan:
+
+```
+python3 build.py --character characters/pemuda.json --src SUMBER --sheet LEMBAR --out x.glb --pattern pola-pria.npz
+```

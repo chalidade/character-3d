@@ -62,7 +62,7 @@ def gamis_bergo(b):
         k = ease(p[..., 2], nz - .5, nz + .4)
         o = p[..., 1] - front * k - back * (1 - k)
         return np.minimum(o, 1.86 - a)
-    hijab(b, r, F0, pink, drape, cap=pink * .72, folds=.9, tris=12000, over=.10, wrap=False, face_=(.585, 1.08, 1.12))
+    hijab(b, r, F0, pink, drape, folds=.9, tris=12000, over=.10, wrap=False)
     bands(b, (.52, .41, .33), [lambda u, x, y: .10 - np.abs(u - .72 + .05 * x), lambda u, x, y: .10 - np.abs(u - .47 - .05 * x),
                               lambda u, x, y: np.minimum(.09 - np.abs(y - .55), .40 - u)], (.40, .31, .25))
 
@@ -91,7 +91,7 @@ def hijab_kemeja(b):
     ring = lambda p: p[..., 1] - (b.shoulder - .02)
     tails = lambda p: np.minimum(p[..., 1] - (b.shoulder - 2.35 + .25 * np.abs(p[..., 0])), .40 - np.abs(np.abs(p[..., 0]) - .72 - .10 * (b.shoulder - p[..., 1])))
     drape = lambda p: np.minimum(np.where(p[..., 2] > nz, ring(p), np.maximum(ring(p) + .1, tails(p))), 1.75 - np.abs(p[..., 0]))
-    hijab(b, r, S, sand, drape, cap=sand * .80, tris=12000, face_=(.585, 1.08, 1.12))
+    hijab(b, r, S, sand, drape, tris=12000)
     glasses(b, (.86, .88, .90), .25, (.62, .56, .50), wide=.30, tall=.25, up=(1.02, .20, -.45), thick=.018, square=2.1)
     handbag(b, [top], r, S, (.50, .41, .34), side="Right", drop=2.9, size=(.86, .62, .28), strap=.07, flare=.45)
     flats(b, (.62, .52, .44), (.42, .34, .28))
@@ -397,7 +397,7 @@ def wisudawati(b):
     F = G - .07
     medal(b, [p for p in b.pieces if p.name in ("Gown", "Stole")], r, F, tuple(sky), b.shoulder - 2.35)
     ring = lambda p: p[..., 1] - (b.shoulder + .22)
-    scarf, _ = hijab(b, r, G + .05, navy, ring, cap=None, face_=(.62, 1.16, 1.13), tris=9000, over=.06)
+    scarf, _ = hijab(b, r, G + .05, navy, ring, tris=9000, over=.06)
     diploma(b, (.72, .12, .12))
     mortarboard(b, (.08, .08, .09), (.10, .10, .11), .27)
     b.covered = lambda p: np.ones(len(p), bool)
@@ -460,7 +460,7 @@ def parkir(b):
                 [crew, low, sleeve_end(b, .86, .4)], weigh=skirted(b, .3), size=1024, calm=8)
     V = S - .10
     body_ = lambda p: np.interp(p[..., 1], [b.shoulder - 1.75, b.shoulder - 1.25, b.shoulder - .4, b.shoulder + .3], [2.45, 1.84, 1.72, 1.56]) - np.abs(p[..., 0])
-    vee = lambda p: np.where(p[..., 2] > nz + .05, np.where(p[..., 1] > b.shoulder - 1.30, np.abs(p[..., 0]) - np.interp(p[..., 1], [b.shoulder - 1.30, b.neck + .2], [0, .74]), 9), b.neck + .02 - p[..., 1])
+    vee = lambda p: np.where(p[..., 2] > nz + .05, np.maximum(np.abs(p[..., 0]) - np.interp(p[..., 1], [b.shoulder - 1.30, b.neck + .2], [.09, .74]), b.shoulder - 1.30 - p[..., 1]), b.neck + .02 - p[..., 1])
     vlow = lambda p: p[..., 1] - hem - .28
     letter, word = stamp("P", (.98, b.shoulder - 1.02), .27), stamp("PARKIR", (.98, b.shoulder - 1.42), .085)
 

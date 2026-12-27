@@ -69,6 +69,17 @@ class Body:
         return np.einsum("ij,ijk->ik", q / q.sum(1, keepdims=True), w[i])
 
 
+def standoff(verts, faces, cloth, tri):
+    """How far cloth lies off the skin at every skin point, along the skin's normal; nan where there is none."""
+    from trimesh.ray.ray_pyembree import RayMeshIntersector
+    t = np.array([(f[0], f[i], f[i + 1]) for f in faces for i in range(1, len(f) - 1)])
+    n = np.array(trimesh.Trimesh(verts, t, process=False).vertex_normals); used = np.unique(t); out = np.full(len(verts), np.nan, np.float32)
+    p = verts[used] - .15 * n[used]
+    hit, ray, _ = RayMeshIntersector(trimesh.Trimesh(cloth, tri, process=False)).intersects_location(p, n[used], multiple_hits=False)
+    d = np.einsum("ij,ij->i", hit - p[ray], n[used][ray]) - .15
+    ok = d < .5; out[used[ray[ok]]] = d[ok]; return out
+
+
 class Room:
     """A block of space sampled every `h`, with the body's distance field in it."""
 
@@ -78,6 +89,10 @@ class Room:
         self.x = np.stack(np.meshgrid(*[lo[i] + np.arange(n[i]) * h for i in range(3)], indexing="ij"), -1).astype(np.float32)
         self.skin = body.distance(self.x)
         self.d = gaussian_filter(self.skin, soft / h)        # muscles and creases ironed out
+
+    def shape(self, body, soft=.12):
+        """Distance to another body, such as the wearer in a plain shirt."""
+        return gaussian_filter(body.distance(self.x), soft / self.h)
 
     def at(self, field, p):
         return map_coordinates(field, ((p - self.lo) / self.h).T, order=1, mode="nearest")
