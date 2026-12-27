@@ -10,10 +10,22 @@ const WALK_SPEED = 1.45;
 const TURN_RATE = 9; // rad/s while moving
 const SPIN_RATE = 2.6; // rad/s when turning on the spot
 
+/** Weights of the face shapes in the model for each named expression. */
+export const EXPRESSIONS = {
+  neutral: { smile: 0.28, browInnerUp: 0.15, browUp: 0.1 },
+  happy: { smile: 0.85, squint: 0.3, browUp: 0.15 },
+  sad: { frown: 0.75, browInnerUp: 1 },
+  angry: { browDown: 1, squint: 0.4, sneer: 0.5, frown: 0.25 },
+  surprised: { browUp: 1, eyesWide: 1, mouthOpen: 0.7 },
+  thinking: { browDown: 0.35, browInnerUp: 0.3, pucker: 0.35, squint: 0.3 },
+};
+const ACTIVITY_FACE = { Wave: 'happy', Dance: 'happy' };
+
 /**
  * A controllable human. Add `character.object` to a scene, call `move()` with the wanted
  * direction and `update(dt)` once per frame. Everything else is one call per action:
- * `jump()`, `wave()`, `dance()`, `spin()`, `sit(seat)` and `stand()`.
+ * `jump()`, `wave()`, `dance()`, `spin()`, `sit(seat)` and `stand()`. The face is separate and
+ * works during any action: `express(name)` and `talk(seconds)`. He blinks by himself.
  */
 export class Character extends THREE.EventDispatcher {
   /** @param {string|ArrayBuffer} source URL of character.glb, or its bytes */
@@ -33,6 +45,15 @@ export class Character extends THREE.EventDispatcher {
       o.castShadow = o.receiveShadow = true;
       o.frustumCulled = false; // bounds are those of the rest pose
     });
+    this.faces = []; // meshes that carry face shapes
+    gltf.scene.traverse((o) => o.morphTargetDictionary && this.faces.push(o));
+    this.face = {}; // current weight of every face shape
+    for (const m of this.faces) for (const n in m.morphTargetDictionary) this.face[n] = 0;
+    this.expression = null; // null: follow the activity
+    this.expressionLeft = 0;
+    this.talkLeft = 0;
+    this.nextBlink = 2;
+    this.clock = 0;
     this.mixer = new THREE.AnimationMixer(gltf.scene);
     this.actions = {};
     this.info = {};
@@ -96,6 +117,20 @@ export class Character extends THREE.EventDispatcher {
 
   wave() { return this.#play('Wave'); }
   dance() { return this.#play('Dance'); }
+
+  /**
+   * Change the face. It stays until changed, or for `seconds` if given.
+   * @param {keyof EXPRESSIONS | null} name null goes back to matching what he is doing
+   */
+  express(name, seconds = Infinity) {
+    if (name !== null && !EXPRESSIONS[name]) return false;
+    this.expression = name;
+    this.expressionLeft = seconds;
+    return true;
+  }
+
+  /** Move the mouth as if speaking. Pass the length of the audio or an estimate; 0 stops. */
+  talk(seconds) { this.talkLeft = seconds; }
 
   /** Turn on the spot by an angle in radians (default: one full turn). */
   spin(angle = Math.PI * 2) {
@@ -211,10 +246,40 @@ export class Character extends THREE.EventDispatcher {
 
     this.#blend(dt, turning);
     this.mixer.update(dt);
+    this.#animateFace(dt);
     const activity = this.activity;
     if (activity !== this.reported) {
       this.reported = activity;
       this.dispatchEvent({ type: 'activity', activity });
+    }
+  }
+
+  #animateFace(dt) {
+    this.clock += dt;
+    this.expressionLeft -= dt;
+    if (this.expressionLeft <= 0) this.expression = null;
+    const goal = { ...EXPRESSIONS[this.expression ?? ACTIVITY_FACE[this.activity] ?? 'neutral'] };
+    if (this.talkLeft > 0) {
+      this.talkLeft -= dt;
+      const t = this.clock;
+      const syllable = Math.max(0, Math.sin(t * 17) * 0.6 + Math.sin(t * 10.3 + 1) * 0.5);
+      goal.mouthOpen = 0.08 + syllable * 0.5;
+      goal.pucker = Math.max(0, Math.sin(t * 6.1)) * 0.35;
+      goal.smile = (goal.smile ?? 0) * 0.6;
+    }
+    for (const n in this.face) this.face[n] = damp(this.face[n], goal[n] ?? 0, this.talkLeft > 0 ? 22 : 9, dt);
+
+    // blink every few seconds: 70 ms down, 110 ms up
+    if (this.clock > this.nextBlink + 0.18) this.nextBlink = this.clock + 1.8 + Math.random() * 3.5;
+    const b = this.clock - this.nextBlink;
+    const lid = b < 0 ? 0 : b < 0.07 ? b / 0.07 : Math.max(0, 1 - (b - 0.07) / 0.11);
+    for (const m of this.faces) {
+      for (const [n, i] of Object.entries(m.morphTargetDictionary)) {
+        let w = this.face[n];
+        if (n.startsWith('blink')) w = lid;
+        else if (n === 'squint' || n === 'eyesWide') w *= 1 - lid; // these push the lids too
+        m.morphTargetInfluences[i] = w;
+      }
     }
   }
 

@@ -84,14 +84,25 @@ class Skeleton:
         v = gaussian_filter1d(v, 1)
         return v <= np.sort(v)[max(len(v) // 8, 3)]
 
+    def straighten(self, b, bone, C, rest, frames):
+        """Correction (in the source bone's frame) that makes a standing leg vertical seen from the side."""
+        R = Rot.from_matrix(b.rot[frames, b[bone]]).mean().as_matrix()
+        f = b.rot[frames, 0, :, 2].mean(0) * [1, 0, 1]
+        f /= np.linalg.norm(f)
+        d = R @ C @ rest / np.linalg.norm(rest)
+        want = d - f * (d @ f - (.035 if bone.endswith("UpLeg") else -.05))      # knees just unlocked
+        return R.T @ shortest(d, want) @ R
+
     def retarget(self, b, a=0, z=None, upright=None):
         """World rotations and root positions for frames a..z of a BVH.
 
-        upright: frames in which the head is level (default: the whole take).
+        upright: frames in which the actor simply stands. They calibrate the take: there our
+        skeleton must stand straight too. Without them only the head is levelled, over the whole take.
         """
         J, z = self.J, z or len(b.rot)
-        upright = slice(None) if upright is None else upright
-        fix = {n: self.level(b, n, upright) for n in ("Neck", "Head")}
+        stand, upright = upright, slice(None) if upright is None else upright
+        level = ("Neck", "Head") if stand is None else ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head")
+        fix = {n: self.level(b, n, upright) for n in level}
         for s in ("Left", "Right"):
             for n in ("Foot", "ToeBase"):
                 fix[s + n] = self.level(b, s + n, self.stance(b, s))
@@ -105,6 +116,8 @@ class Skeleton:
                 side = n[:4] if n[0] == "L" else n[:5]
                 kid = {"Arm": "ForeArm", "ForeArm": "Hand", "UpLeg": "Leg", "Leg": "Foot"}[n[len(side):]]
                 C = shortest(self.h[J[side + kid]] - self.h[i], b.off[b[side + kid]])
+                if stand is not None and kid in ("Leg", "Foot"):
+                    C = self.straighten(b, MAP[n], C, self.h[J[side + kid]] - self.h[i], stand) @ C
                 if kid == "Hand":          # roll the forearm so the palm matches the mocap T-pose (down)
                     d = b.off[b[side + kid]] / np.linalg.norm(b.off[b[side + kid]])
                     p = C @ self.palm(side)[0]
@@ -120,7 +133,9 @@ class Skeleton:
                 rel = np.swapaxes(fore, 1, 2) @ W[:, self.parent[i]]
                 W[:, i] = fore @ Rot.from_rotvec(d * roll).as_matrix() @ rel
                 continue
-            W[:, i] = W[:, self.parent[i]] if C is None else b.rot[a:z, b[MAP[n]]] @ C
+            W[:, i] = b.rot[a:z, b[MAP[n]]] @ C
+            if n.endswith("Shoulder"):      # let the collarbones drop: natural, sloping shoulders
+                W[:, i] = W[:, i] @ Rot.from_euler("z", -.10 if n[0] == "L" else .10).as_matrix()
         ln = lambda p: np.linalg.norm(p)
         src = ln(b.off[b["LeftLeg"]]) + ln(b.off[b["LeftFoot"]])
         tgt = ln(self.h[J["LeftLeg"]] - self.h[J["LeftUpLeg"]]) + ln(self.h[J["LeftFoot"]] - self.h[J["LeftLeg"]])

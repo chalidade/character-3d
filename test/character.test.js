@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { Character } from '../src/character.js';
+import { Character, EXPRESSIONS } from '../src/character.js';
 
 const file = await readFile(new URL('../assets/character.glb', import.meta.url));
 const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString());
@@ -14,7 +14,11 @@ function make() {
     clip.userData = a.extras;
     return clip;
   });
-  return new Character({ scene: new THREE.Group(), animations });
+  const head = new THREE.Mesh();
+  const names = json.meshes.find((m) => m.name === 'Body').extras.targetNames;
+  head.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i]));
+  head.morphTargetInfluences = names.map(() => 0);
+  return new Character({ scene: new THREE.Group().add(head), animations });
 }
 const run = (c, seconds) => { for (let i = 0; i < seconds * 60; i++) c.update(1 / 60); };
 
@@ -59,4 +63,33 @@ test('one-shots return to idle and a full spin ends where it began', () => {
   assert.equal(c.activity, 'Spin');
   run(c, 3);
   assert.ok(Math.abs(c.heading - Math.PI * 2) < 1e-3);
+});
+
+test('expressions use shapes the model has, blend in and expire', () => {
+  const c = make();
+  for (const [name, shapes] of Object.entries(EXPRESSIONS)) {
+    for (const s in shapes) assert.ok(s in c.face, `${name} needs the face shape ${s}`);
+  }
+  assert.equal(c.express('nope'), false);
+  c.express('sad', 1); run(c, 0.9);
+  assert.ok(c.face.browInnerUp > 0.9);
+  run(c, 1);
+  assert.ok(c.face.browInnerUp < 0.05);
+});
+
+test('blinks by himself and moves his mouth only while talking', () => {
+  const c = make();
+  const peak = (shape, seconds) => {
+    let top = 0;
+    for (let i = 0; i < seconds * 60; i++) {
+      c.update(1 / 60);
+      top = Math.max(top, c.faces[0].morphTargetInfluences[c.faces[0].morphTargetDictionary[shape]]);
+    }
+    return top;
+  };
+  assert.ok(peak('blinkL', 8) > 0.7);
+  c.talk(1);
+  assert.ok(peak('mouthOpen', 1) > 0.2);
+  run(c, 1);
+  assert.ok(peak('mouthOpen', 2) < 0.02);
 });

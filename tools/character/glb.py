@@ -10,7 +10,7 @@ class GLB:
         self.bin = bytearray()
         self.g = dict(asset=dict(version="2.0", generator="simulator-game character builder"),
                       scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[],
-                      textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987)],
+                      textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)],
                       accessors=[], bufferViews=[], skins=[], animations=[])
 
     def view(self, data, target=None):
@@ -32,6 +32,17 @@ class GLB:
         if bounds:
             b = a.reshape(len(a), -1)
             d["min"], d["max"] = b.min(0).tolist(), b.max(0).tolist()
+        self.g["accessors"].append(d)
+        return len(self.g["accessors"]) - 1
+
+    def sparse(self, a):
+        """VEC3 accessor that stores only the rows that are not zero."""
+        a = a.astype(np.float32)
+        i = np.where(np.abs(a).max(1) > 1e-6)[0]
+        d = dict(componentType=5126, count=len(a), type="VEC3", min=a.min(0).tolist(), max=a.max(0).tolist())
+        if len(i):
+            d["sparse"] = dict(count=len(i), indices=dict(bufferView=self.view(i.astype(np.uint32).tobytes()), componentType=5125),
+                               values=dict(bufferView=self.view(a[i].tobytes())))
         self.g["accessors"].append(d)
         return len(self.g["accessors"]) - 1
 
@@ -75,7 +86,7 @@ class GLB:
                                     inverseBindMatrices=self.acc(ibm.astype(np.float32), "MAT4")))
         self.joint0 = base
 
-    def mesh(self, name, pos, uv, faces, weights, material, normals=None):
+    def mesh(self, name, pos, uv, faces, weights, material, normals=None, morphs=None):
         """faces: [(vi, ti)] polygons. Splits vertices on UV seams, keeps smooth normals."""
         if normals is None:
             normals = smooth_normals(pos, [f[0] for f in faces])
@@ -99,9 +110,14 @@ class GLB:
                   TEXCOORD_0=self.acc(u, "VEC2", 34962),
                   JOINTS_0=self.acc(j.astype(np.uint8), "VEC4", 34962),
                   WEIGHTS_0=self.acc(q.astype(np.uint16), "VEC4", 34962, normalized=True))
-        self.g["meshes"].append(dict(name=name, primitives=[dict(
-            attributes=at, material=material,
-            indices=self.acc(idx.astype(np.uint16) if len(vi) < 65535 else idx, "SCALAR", 34963))]))
+        prim = dict(attributes=at, material=material,
+                    indices=self.acc(idx.astype(np.uint16) if len(vi) < 65535 else idx, "SCALAR", 34963))
+        m = dict(name=name, primitives=[prim])
+        if morphs:                      # {name: (position deltas, normal deltas)}
+            prim["targets"] = [dict(POSITION=self.sparse(p[vi]), NORMAL=self.sparse(n[vi])) for p, n in morphs.values()]
+            m["weights"] = [0] * len(morphs)
+            m["extras"] = dict(targetNames=list(morphs))
+        self.g["meshes"].append(m)
         self.g["nodes"].append(dict(name=name, mesh=len(self.g["meshes"]) - 1, skin=0))
         self.g["scenes"][0]["nodes"].append(len(self.g["nodes"]) - 1)
 

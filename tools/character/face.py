@@ -2,7 +2,8 @@
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.interpolate import RBFInterpolator
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 # Portrait landmarks in sheet pixels are CROP + p / ZOOM, with p listed below.
 CROP, ZOOM = np.array([2380.0, 280.0]), 750 / 180
@@ -14,7 +15,6 @@ LANDMARKS = [
     ((-.159, -.408), (303, 603)), ((.159, -.408), (438, 603)), ((0, -.453), (371, 628)),
     ((-.208, -.710), (284, 708)), ((.208, -.710), (457, 708)), ((0, -.612), (371, 672)), ((0, -.710), (371, 705)),
     ((0, -.831), (371, 754)), ((0, -1.114), (371, 862)),
-    ((-.616, -.710), (165, 700)), ((.616, -.710), (580, 700)), ((-.49, -.937), (235, 788)), ((.49, -.937), (512, 788)),
     ((-.665, -.408), (147, 600)), ((.665, -.408), (598, 600)), ((-.65, 0), (142, 476)), ((.65, 0), (603, 476)),
 ]
 # Area of the portrait that is clean skin and features: no hair, ears or jaw outline.
@@ -37,9 +37,15 @@ class Face:
         m = Image.new("L", (750, 958))
         ImageDraw.Draw(m).polygon(FACE, fill=255)
         m = m.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(13))
+        self.img = close_eyes(remove_ink(self.img))
         hard = np.asarray(m) / 255
         blur = lambda a: gaussian_filter(a * hard, 42) / np.maximum(gaussian_filter(hard, 42), .02)
         low = np.stack([blur(self.img[..., i]) for i in range(3)], -1)
+        cx = int(EYES[:, 0].mean())                               # even out left and right light
+        flip = low[:, np.clip(2 * cx - np.arange(750), 0, 749)]
+        both = np.sqrt(np.maximum(low, .05) * np.maximum(flip, .05))
+        self.img *= (both / np.maximum(low, .05)) ** (smooth(hard, .3, .9)[..., None])
+        low = both
         mean = (low * hard[..., None]).sum((0, 1)) / hard.sum()
         self.img *= (mean / np.maximum(low, .05)) ** .8          # flatten baked shading, keep features
         self.mask = np.clip(np.asarray(m) / 255 * 1.6 - .5, 0, 1)
@@ -62,13 +68,14 @@ class Face:
         p = base[near]
         base[near, :2] += f(p[:, :2]) * smooth(p[:, 2], self.mid[2] - 1.0, self.mid[2] - .4)[:, None]
 
-    def paint(self, skin, pos, nrm, uv, faces):
+    def paint(self, skin, pos, nrm, uv, faces, lash_roots):
         """Bake the portrait into the skin texture. Returns image and the skin tint."""
         h, w = skin.shape[:2]
         P, N, C = raster(w, h, uv, faces, pos, nrm)
         q = self.to_img(P[..., :2])
         sm = lambda a: map_coordinates(a, [q[..., 1], q[..., 0]], order=1, mode="nearest")
         a = sm(self.mask) * C * smooth(N[..., 2], .22, .5) * (P[..., 2] > self.mid[2] - .8)
+        a *= visible(P, C, self.k)
         col = np.stack([sm(self.img[..., i]) for i in range(3)], -1)
         # pull the painted skin tone everywhere, so face, neck and arms agree
         m = a > .5
@@ -77,8 +84,62 @@ class Face:
         ref = np.median(skin[m], 0)
         head = smooth(P[..., 1], self.mid[1] - 2.2, self.mid[1] - 1.8)[..., None] * C[..., None]
         out = np.clip(skin * (ref / np.maximum(low, .05)) ** (.6 * head) * tone, 0, 1)
+        pores = np.clip((skin / np.maximum(gaussian_filter(skin, (5, 5, 0)), .05)).mean(-1), .9, 1.06)
+        rng = np.random.default_rng(1)
+        grain = gaussian_filter(rng.normal(size=a.shape).astype(np.float32), .9)
+        col = col * (pores ** .6 * (1 + grain * .035))[..., None]
         out = out * (1 - a[..., None]) + col * a[..., None]
+        # lash line, painted along the lid edge so that it travels with the lid
+        near = (np.abs(P[..., 1] - self.mid[1]) < .25) & (P[..., 2] > self.mid[2] - .6) & (C > 0)
+        d = np.full(a.shape, 9, np.float32)
+        d[near] = cKDTree(lash_roots).query(P[near])[0]
+        out *= 1 - (.88 * np.exp(-(d / .016) ** 2))[..., None]
+        # mouth cavity: everything behind the lips is dark red
+        lip = self.to_base(np.array([371., 706.]))
+        rx, ry = (P[..., 0] - lip[0]) / .36, (P[..., 1] - lip[1]) / .28
+        front = pos[(np.abs(pos[:, 0] - lip[0]) < .03) & (np.abs(pos[:, 1] - lip[1]) < .12), 2].max()
+        depth = smooth(front - P[..., 2] - .10 * np.abs(rx) ** 2, .10, .22) * (1 - visible(P, C, self.k)) * (np.hypot(rx, ry) < 1) * (P[..., 2] > front - 1.1) * C
+        depth = gaussian_filter(depth, .8)[..., None]
+        out = out * (1 - depth) + np.array([.30, .085, .08]) * depth
         return np.clip(out, 0, 1), tone
+
+
+def remove_ink(img):
+    """Fade the thin drawn outlines (nose, cheek hatching) but keep brows, eyes and lips."""
+    y, x = np.mgrid[0:img.shape[0], 0:img.shape[1]]
+    clean = gaussian_filter(np.stack([grey_closing(img[..., i], (17, 17)) for i in range(3)], -1), (2.5, 2.5, 0))
+    keep = np.zeros(img.shape[:2], np.float32)
+    for cx in EYES[:, 0]:
+        keep = np.maximum(keep, 1 - smooth(np.hypot((x - cx) / 84, (y - 452) / 66), .85, 1.1))
+    keep = np.maximum(keep, 1 - smooth(np.hypot((x - 371) / 108, (y - 710) / 56), .85, 1.1))
+    for cx in (342, 400):                                         # nostrils stay, softened
+        keep = np.maximum(keep, .75 * (1 - smooth(np.hypot((x - cx) / 24, (y - 616) / 13), .7, 1.2)))
+    w = .88 * (1 - keep)[..., None]
+    return img * (1 - w) + clean * w
+
+
+def close_eyes(img):
+    """Replace the drawn eyes with lid skin: the model has its own eyes, and lids that blink."""
+    y, x = np.mgrid[0:img.shape[0], 0:img.shape[1]]
+    out = img.copy()
+    for cx, sg in zip(EYES[:, 0], (-1, 1)):
+        m = 1 - smooth(np.hypot((x - cx + sg * -4) / 72, (y - 477 - sg * (cx - x) * .10) / 30), .86, 1.12)
+        lid = np.median(img[434:444, int(cx) - 25:int(cx) + 25], (0, 1))
+        bag = np.median(img[512:522, int(cx) - 25:int(cx) + 25], (0, 1))
+        t = smooth(y, 470, 505)[..., None]
+        out = out * (1 - m[..., None]) + (lid * (1 - t) + bag * t) * m[..., None]
+    return out
+
+
+def visible(P, cover, k):
+    """1 where a texel is the frontmost surface seen from the front (not lids' insides or the mouth)."""
+    cell = 2.5 * k
+    ij = np.floor((P[..., :2] - P[..., :2].min((0, 1))) / cell).astype(int)
+    m = cover > 0
+    top = np.full(ij[m].max(0) + 1, -1e9, np.float32)
+    np.maximum.at(top, (ij[m][:, 0], ij[m][:, 1]), P[..., 2][m])
+    d = np.where(m, top[np.minimum(ij[..., 0], top.shape[0] - 1), np.minimum(ij[..., 1], top.shape[1] - 1)] - P[..., 2], 9)
+    return 1 - smooth(gaussian_filter(d.clip(0, .5), .7), .06, .14)
 
 
 def raster(w, h, uv, faces, *attrs):

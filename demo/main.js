@@ -62,7 +62,29 @@ async function start() {
       $('[data-do=run]').setAttribute('aria-pressed', runLock);
     },
   };
-  const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance' };
+  const setFace = (name) => {
+    const next = hero.expression === name ? null : name; // pressing it again goes back to normal
+    hero.express(next);
+    for (const b of document.querySelectorAll('[data-face]')) b.setAttribute('aria-pressed', b.dataset.face === next);
+  };
+  let faceCam = false;
+  const lookAtFace = (on = !faceCam) => {
+    if (on === faceCam) return;
+    faceCam = on;
+    $('[data-look]').setAttribute('aria-pressed', on);
+    if (on) { cam.yaw = hero.heading + 0.25; cam.pitch = 0.02; cam.dist = 0.95; } else { cam.pitch = 0.1; cam.dist = 3.9; }
+  };
+  act.face = () => lookAtFace();
+  act.talk = () => hero.talk(4);
+  for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
+  $('#faces').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    act[b.dataset.face ?? ('look' in b.dataset ? 'face' : 'talk')]();
+    b.blur();
+  });
+  const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
+    KeyF: 'face', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
@@ -134,6 +156,7 @@ async function start() {
     const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
     hero.move(x * c + y * s, y * c - x * s, runLock || down('ShiftLeft', 'ShiftRight') === 1);
     hero.update(dt);
+    if (hero.speed > 0.3 && faceCam) lookAtFace(false); // step back when he walks off
 
     // keep him on the square and out of the furniture
     const p = hero.position;
@@ -146,8 +169,9 @@ async function start() {
     const r = Math.hypot(p.x, p.z);
     if (r > world.radius) { p.x *= world.radius / r; p.z *= world.radius / r; }
 
-    const h = THREE.MathUtils.lerp(1.05, 1.5, THREE.MathUtils.smoothstep(2.6 - cam.dist, 0, 1.4)) - (hero.state === 'sitting' ? 0.3 : 0);
-    cam.look.lerp(new THREE.Vector3(p.x, h, p.z), 1 - Math.exp(-8 * dt));
+    const h = THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist, 0, 1.4)) - (hero.state === 'sitting' ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
+    cam.look.lerp(new THREE.Vector3(p.x, h, p.z).addScaledVector(
+      new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : 0), 1 - Math.exp(-8 * dt));
     camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch))
       .multiplyScalar(cam.dist).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15);

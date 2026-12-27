@@ -2,7 +2,7 @@
 
 Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Dibentuk dari gambar model sheet: wajah, rambut belah samping, kemeja hitam lengan digulung, jeans, ikat pinggang, dan sepatu.
 
-- `assets/character.glb`: model, rangka 52 tulang, dan 9 animasi dalam satu file (sekitar 3 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
+- `assets/character.glb`: model, rangka 52 tulang, 9 animasi, dan 13 bentuk wajah dalam satu file (sekitar 4 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
 - `src/character.js`: kontrol siap pakai untuk three.js.
 - `demo/`: taman kecil untuk mencoba semua gerakan.
 - `tools/character/`: skrip Python yang membuat file GLB.
@@ -24,6 +24,9 @@ npm test
 | E | duduk di kursi terdekat, atau berdiri |
 | Q | berputar 360° |
 | 1 / 2 | melambai / joget |
+| F | dekatkan kamera ke wajah |
+| 3 / 4 / 5 / 6 | senyum / sedih / marah / kaget |
+| 7 | ngomong |
 
 ## Pakai di project three.js
 
@@ -44,6 +47,9 @@ orang.dance();
 orang.spin(Math.PI / 2);
 orang.sit({ position: new THREE.Vector3(2, 0, 1), heading: 0 });
 orang.stand();
+orang.express('happy');    // neutral, happy, sad, angry, surprised, thinking; null = ikut gerakan
+orang.express('sad', 3);  // kembali biasa setelah 3 detik
+orang.talk(4);            // mulut bergerak 4 detik
 orang.addEventListener('activity', (e) => console.log(e.activity));
 ```
 
@@ -52,6 +58,10 @@ Tinggi kursi yang pas ada di `orang.info.SitIdle.seat` (meter). Karakter tidak m
 ## Animasi
 
 `Idle`, `Walk`, `Run`, `SitDown`, `SitIdle`, `StandUp`, `Jump`, `Wave`, `Dance`. Jalan dan lari diam di tempat; kecepatan aslinya (m/detik) tersimpan di `extras.speed` tiap animasi. Nama tulang mengikuti Mixamo (`Hips`, `Spine`, `LeftArm`, ...), tetapi pose dasarnya berbeda, jadi animasi Mixamo perlu di-retarget dulu.
+
+## Ekspresi
+
+Model punya 13 bentuk wajah (morph target): `blinkL`, `blinkR`, `eyesWide`, `squint`, `browUp`, `browInnerUp`, `browDown`, `smile`, `frown`, `mouthOpen`, `mouthWide`, `pucker`, `sneer`. Campuran untuk tiap ekspresi ada di `EXPRESSIONS` di `src/character.js`. Kedipan jalan sendiri.
 
 ## Membuat ulang model
 

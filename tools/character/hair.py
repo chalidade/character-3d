@@ -10,7 +10,10 @@ def strand_texture(size=(512, 512), columns=4, seed=5):
     rng = np.random.default_rng(seed)
     x = np.arange(w)
     shade = gaussian_filter(rng.normal(size=(h // 16, w)), (6, 1.1))
-    shade = np.repeat(shade / shade.std(), 16, 0)
+    shade /= shade.std()
+    rows = np.linspace(0, len(shade) - 1, h)
+    lo = np.minimum(rows.astype(int), len(shade) - 2); t = (rows - lo)[:, None]
+    shade = shade[lo] * (1 - t) + shade[lo + 1] * t
     v = np.linspace(0, 1, h)[:, None]
     alpha = np.zeros((h, w))
     cw = w // columns
@@ -21,7 +24,7 @@ def strand_texture(size=(512, 512), columns=4, seed=5):
             half = (.05 * (1 - np.clip((v / end), 0, 1) ** 4)) * cw
             d = np.abs(x[None] - (c + pull) * cw)
             alpha = np.maximum(alpha, np.clip(half - d + .5, 0, 1) * (v < end))
-    lum = .135 + .036 * shade + .060 * np.exp(-((v - .35) / .16) ** 2)
+    lum = .120 + .026 * shade + .035 * np.exp(-((v - .35) / .16) ** 2)
     rgb = np.clip(lum[..., None] * np.array([1.0, .96, .91]), .03, 1)
     return Image.fromarray((np.dstack([rgb, alpha]) * 255).astype(np.uint8))
 
@@ -81,12 +84,12 @@ class Strands:
                     end = [-.95 + .55 * g * (1 - s) + R.normal(0, .05), .60 + .24 * g + R.normal(0, .03), .98 - .5 * s]
                 self.ribbon(a, end, R.uniform(.17, .26), R.uniform(.07, .17), R.uniform(0, .09), (0, .06, .10 * (1 - s)))
         for g in np.linspace(0, 1, 13):                 # quiff: across the forehead, front to top
-            for j in range(4):
+            for j in range(7):
                 a = [.52 - .10 * g + R.normal(0, .04), .60 + .36 * g, .95 - .33 * g]
                 end = [-.98 + R.normal(0, .05), .16 + .42 * g + R.normal(0, .08), .78 - .12 * g + R.normal(0, .08)]
-                if j == 0:                              # shorter pieces break up the fringe edge
+                if j < 2:                              # shorter pieces break up the fringe edge
                     end = [R.uniform(-.85, .15), .30 + .3 * g + R.normal(0, .04), 1.0]
-                self.ribbon(a, end, R.uniform(.15, .24), R.uniform(.06, .15), R.uniform(.0, .08), (0, .05 + .05 * j + .1 * g, .10))
+                self.ribbon(a, end, R.uniform(.09, .18), R.uniform(.04, .14), R.uniform(.0, .08), (0, .04 + .03 * j + .1 * g, .10))
         for s in np.linspace(0, 1, 11):                 # short side of the part, combed down
             for j in range(3):
                 a = part(s + R.normal(0, .03)) + [.05 + .12 * j, -.04 * j, 0]
@@ -98,7 +101,7 @@ class Strands:
                 a = [np.sin(q) * .5, .95 - .3 * j, -np.cos(q) * .5 - .25]
                 b = [np.sin(q) * 1.0, -.15 - .15 * j + .25 * (abs(q) > 1.7), -np.cos(q)]
                 self.ribbon(a, b, R.uniform(.2, .3), R.uniform(.02, .06), R.uniform(-.01, .03))
-        for _ in range(9):                              # loose flyaways at the crown
+        for _ in range(5):                              # loose flyaways at the crown
             q = R.uniform(-1, 1)
-            self.ribbon([q * .4, 1, -.2], [q * 1.1, .75, -.5 + R.uniform(-.4, .5)], .09, R.uniform(.12, .2), R.uniform(.05, .16))
+            self.ribbon([q * .4, 1, -.2], [q * 1.1, .75, -.5 + R.uniform(-.4, .5)], .10, R.uniform(.05, .09), R.uniform(.01, .06))
         return np.array(self.v), np.array(self.uv), self.f
