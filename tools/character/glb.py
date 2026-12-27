@@ -92,7 +92,7 @@ class GLB:
             hit, ray, _ = caster.intersects_location(o, d, multiple_hits=False)
             dark = np.zeros(len(o))
             dark[ray] = np.clip(1 - np.linalg.norm(hit - o[ray], axis=1) / reach, 0, 1) ** .5
-            open_ = 1 - strength * {"Teeth": .4, "Tongue": .75}.get(name, 1) * dark.reshape(-1, rays).mean(1)
+            open_ = 1 - strength * {"Teeth": .4, "Tongue": .75, "Ceiling": .3, "Gable": .45}.get(name, 1) * dark.reshape(-1, rays).mean(1)
             c = np.full((len(p), 4), 255, np.uint8)
             c[:, :3] = (open_[:, None] * 255).astype(np.uint8)
             at["COLOR_0"] = self.acc(c, "VEC4", 34962, normalized=True)
