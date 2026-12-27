@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-assets="../assets/">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>Simulator Manusia</title>
-<meta name="claude:search" content="Game simulator kecil di browser: dua karakter manusia 3D di taman, pemuda berkemeja hitam dan penjaga safari berseragam, digerakkan dengan keyboard atau joystick sentuh. Bisa jalan, lari, lompat, duduk di bangku, berputar, melambai, joget, dan berganti ekspresi wajah.">
+<meta name="claude:search" content="Game simulator kecil di browser: pilih karakter manusia 3D dan kendaraan (motor, becak, mobil), digerakkan dengan keyboard atau joystick sentuh. Bisa jalan, lari, lompat, duduk di bangku, berputar, melambai, joget, memukul, menendang, berganti ekspresi wajah, dan naik kendaraan.">
 <style>
   :root { --ink: #23272b; --panel: rgba(250, 249, 245, .92); --line: rgba(35, 39, 43, .16); --on: #b4552d; }
   * { box-sizing: border-box; }
@@ -12,65 +13,104 @@
     font: 500 15px/1.35 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab; }
   canvas:active { cursor: grabbing; }
-  #left { position: fixed; left: 14px; top: calc(14px + env(safe-area-inset-top)); max-width: 300px; display: grid; gap: 8px; pointer-events: none; }
-  #info { padding: 10px 14px;
-    background: var(--panel); border-radius: 10px; }
+  #left { position: fixed; left: 14px; top: calc(14px + env(safe-area-inset-top)); display: flex; gap: 8px; align-items: stretch; pointer-events: none; }
+  #info { padding: 8px 14px; background: var(--panel); border-radius: 10px; display: grid; align-content: center; }
   #info p { margin: 0; }
-  #status { font-size: 21px; font-weight: 700; }
+  #status { font-size: 19px; font-weight: 700; }
   #help { font-size: 14px; }
-  #cast { display: flex; gap: 6px; pointer-events: auto; justify-self: start; }
-  #cast button { min-height: 44px; white-space: nowrap; }
-  #actions { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
-  #faces { position: fixed; right: 14px; top: calc(14px + env(safe-area-inset-top)); display: grid; gap: 6px; width: 128px; }
-  #faces button { min-height: 44px; }
+  #open { pointer-events: auto; }
   button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-    min-height: 48px; padding: 8px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    min-height: 46px; padding: 8px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; justify-content: space-between;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   button:hover { background: #fff; }
   button:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
   button[aria-pressed="true"] { background: var(--on); color: #fff; border-color: transparent; }
   kbd { font: inherit; font-size: 13px; opacity: .65; }
+  [hidden] { display: none !important; }
+  #dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-items: center; }
+  #tabs { display: flex; background: var(--panel); border-radius: 10px; padding: 3px; }
+  #tabs button { border: 0; background: none; border-radius: 8px; min-height: 40px; padding: 6px 14px; }
+  #tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .panel { display: flex; gap: 8px; }
+  .panel button { white-space: nowrap; }
   #stick { position: fixed; left: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%;
     background: rgba(250, 249, 245, .5); border: 1px solid var(--line); touch-action: none; display: none; }
   #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); }
-  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #c9d6dc; font-size: 17px; padding: 24px; text-align: center; }
-  #load[hidden] { display: none; }
+  #gallery { position: fixed; inset: 0; overflow-y: auto; background: #e9ece8; padding: calc(28px + env(safe-area-inset-top)) max(20px, calc(50vw - 560px)) 40px; }
+  #gallery header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0; outline: none; }
+  h2 { font-size: 18px; margin: 26px 0 10px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+  .cards button { display: block; padding: 0; overflow: hidden; background: #fff; text-align: left; }
+  .cards img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #cfd6d3; }
+  .cards span { display: block; padding: 9px 12px 11px; }
+  .cards button[aria-pressed="true"] { background: var(--on); outline: 3px solid var(--on); }
+  #busy { position: sticky; bottom: 0; width: fit-content; margin: 18px auto 0; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #e9ece8; font-size: 17px; padding: 24px; text-align: center; }
   .touch #stick { display: block; }
   .touch kbd { display: none; }
   .touch button { justify-content: center; }
-  @media (max-width: 760px) {
-    #actions { display: grid; grid-template-columns: repeat(2, 1fr); left: auto; right: 12px; transform: none; gap: 6px; }
-    button { padding: 6px 12px; min-height: 46px; }
-    #left { max-width: calc(100vw - 142px); }
-    #faces { right: 12px; width: 104px; }
+  .touch #help { display: none; }
+  @media (max-width: 900px) {
+    #dock { left: 12px; right: 12px; transform: none; justify-items: stretch; }
+    #tabs button { flex: 1; padding: 6px 4px; justify-content: center; }
+    .panel { justify-content: center; flex-wrap: wrap; gap: 6px; }
+    .panel button { padding: 6px 9px; min-height: 44px; font-size: 14px; }
+    .touch .panel { display: grid; grid-template-columns: repeat(2, auto); justify-self: end; }
+    #stick { bottom: calc(78px + env(safe-area-inset-bottom)); }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 24px; }
   }
+  @media (max-width: 900px) and (max-height: 500px) { .cards { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="Dunia 3D dengan karakter yang bisa digerakkan"></canvas>
 <div id="left">
-<div id="info"><p id="status" aria-live="polite">Diam</p><p id="help"></p></div>
-<div id="cast" role="group" aria-label="Pilih karakter">
-  <button data-who="pemuda" aria-pressed="true">Pemuda</button>
-  <button data-who="ranger" aria-pressed="false">Penjaga safari</button>
-</div>
+  <button id="open">Pilih aset lain</button>
+  <div id="info"><p id="status" aria-live="polite">Diam</p><p id="help"></p></div>
 </div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
-<div id="actions">
-  <button data-do="sit">Duduk <kbd>E</kbd></button>
-  <button data-do="jump">Lompat <kbd>Spasi</kbd></button>
-  <button data-do="run" aria-pressed="false">Lari <kbd>Shift</kbd></button>
-  <button data-do="spin">Putar <kbd>Q</kbd></button>
-  <button data-do="wave">Lambai <kbd>1</kbd></button>
-  <button data-do="dance">Joget <kbd>2</kbd></button>
+<div id="dock">
+  <div class="panel" data-panel="gerakan">
+    <button data-do="sit">Duduk <kbd>E</kbd></button>
+    <button data-do="jump">Lompat <kbd>Spasi</kbd></button>
+    <button data-do="run" aria-pressed="false">Lari <kbd>Shift</kbd></button>
+    <button data-do="spin">Putar <kbd>Q</kbd></button>
+    <button data-do="wave">Lambai <kbd>1</kbd></button>
+    <button data-do="dance">Joget <kbd>2</kbd></button>
+  </div>
+  <div class="panel" data-panel="laga" hidden>
+    <button data-do="punch">Pukul <kbd>J</kbd></button>
+    <button data-do="kick">Tendang <kbd>K</kbd></button>
+    <button data-do="hit">Kena pukul <kbd>H</kbd></button>
+    <button data-do="fall">Jatuh <kbd>L</kbd></button>
+    <button data-do="hands">Angkat tangan <kbd>U</kbd></button>
+  </div>
+  <div class="panel" data-panel="ekspresi" hidden>
+    <button data-do="look" aria-pressed="false">Wajah <kbd>F</kbd></button>
+    <button data-face="happy" aria-pressed="false">Senyum <kbd>3</kbd></button>
+    <button data-face="sad" aria-pressed="false">Sedih <kbd>4</kbd></button>
+    <button data-face="angry" aria-pressed="false">Marah <kbd>5</kbd></button>
+    <button data-face="surprised" aria-pressed="false">Kaget <kbd>6</kbd></button>
+    <button data-do="talk">Ngomong <kbd>7</kbd></button>
+  </div>
+  <div class="panel" data-panel="kendaraan" hidden>
+    <button data-do="ride">Naik <kbd>R</kbd></button>
+    <button data-do="doors">Pintu <kbd>O</kbd></button>
+    <button data-do="boot">Bagasi <kbd>B</kbd></button>
+  </div>
+  <div id="tabs" role="group" aria-label="Jenis gerakan">
+    <button data-tab="gerakan" aria-pressed="true">Gerakan</button>
+    <button data-tab="laga" aria-pressed="false">Laga</button>
+    <button data-tab="ekspresi" aria-pressed="false">Ekspresi</button>
+    <button data-tab="kendaraan" aria-pressed="false" hidden>Kendaraan</button>
+  </div>
 </div>
-<div id="faces" role="group" aria-label="Ekspresi">
-  <button data-look aria-pressed="false">Wajah <kbd>F</kbd></button>
-  <button data-face="happy" aria-pressed="false">Senyum <kbd>3</kbd></button>
-  <button data-face="sad" aria-pressed="false">Sedih <kbd>4</kbd></button>
-  <button data-face="angry" aria-pressed="false">Marah <kbd>5</kbd></button>
-  <button data-face="surprised" aria-pressed="false">Kaget <kbd>6</kbd></button>
-  <button data-talk>Ngomong <kbd>7</kbd></button>
+<div id="gallery" hidden>
+  <header><h1 tabindex="-1">Pilih karakter atau kendaraan</h1><button id="close">Main</button></header>
+  <div id="cards"></div>
+  <p id="busy" role="status" hidden></p>
 </div>
 <div id="load">Memuat karakter…</div>
 <script type="module" src="./main.js"></script>

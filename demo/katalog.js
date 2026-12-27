@@ -1,0 +1,11 @@
+/** Everything on the front page. `file` is in assets/, the picture is demo/gambar/<id>.jpg. */
+export const KATALOG = [
+  { id: 'pemuda', nama: 'Pemuda', jenis: 'karakter', file: 'character.glb' },
+  { id: 'ranger', nama: 'Penjaga safari', jenis: 'karakter', file: 'penjaga-safari.glb' },
+  { id: 'motor-matic', nama: 'Motor matic', jenis: 'kendaraan', file: 'motor-matic.glb', clip: 'RideScooter', top: 9 },
+  { id: 'motor-trail', nama: 'Motor trail', jenis: 'kendaraan', file: 'motor-trail.glb', clip: 'RideTrail', top: 9 },
+  { id: 'becak', nama: 'Becak', jenis: 'kendaraan', file: 'becak.glb', clip: 'Pedal', top: 3.5 },
+  { id: 'mobil-hatchback', nama: 'Mobil hatchback', jenis: 'kendaraan', file: 'mobil-hatchback.glb', clip: 'Drive', top: 8 },
+  { id: 'mobil-keluarga', nama: 'Mobil keluarga', jenis: 'kendaraan', file: 'mobil-keluarga.glb', clip: 'Drive', top: 8 },
+];
+export const JENIS = { karakter: 'Karakter', kendaraan: 'Kendaraan' };

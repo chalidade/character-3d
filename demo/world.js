@@ -21,7 +21,9 @@ export function softSpot(width, depth, strength) {
   return m;
 }
 
-/** A small park square. Returns seats to sit on and round obstacles to walk around. */
+const ROAD = 24; // outer edge of the ring road, in metres from the middle
+
+/** A small park square with a ring road around it. Returns seats to sit on and round obstacles to walk around. */
 export function buildWorld(scene, seatHeight, sky) {
   const seats = [];
   const obstacles = [];
@@ -46,6 +48,11 @@ export function buildWorld(scene, seatHeight, sky) {
   scene.add(photo);
   const plaza = add(new THREE.CylinderGeometry(11, 11.06, 0.1, 96), [mat('#8f8779'), paving(), mat('#8f8779')], 0, -0.05, 0);
   plaza.castShadow = false;
+
+  const road = add(new THREE.RingGeometry(11, ROAD, 128, 1).rotateX(-Math.PI / 2), asphalt(), 0, -0.012, 0);
+  road.castShadow = false;
+  const kerb = add(new THREE.TorusGeometry(ROAD + 0.07, 0.09, 6, 160).rotateX(Math.PI / 2), mat('#a7a298'), 0, -0.02, 0);
+  kerb.castShadow = false;
 
   const wood = mat('#8a5f3c', 0.75);
   const metal = mat('#33373a', 0.5);
@@ -89,7 +96,7 @@ export function buildWorld(scene, seatHeight, sky) {
     }
   }
 
-  return { seats, obstacles, radius: 10.6 };
+  return { seats, obstacles, radius: ROAD - 0.4 };
 }
 
 /** Weathered concrete slabs: a 4 m tile, repeated. */
@@ -133,4 +140,35 @@ function paving() {
   map.repeat.setScalar(22 / 4);
   map.anisotropy = 16;
   return new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: 0.88 });
+}
+
+/** Asphalt for the ring: the texture runs over x and z, the lane marks are drawn in the shader. */
+function asphalt() {
+  const n = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d');
+  const im = g.createImageData(n, n);
+  let s = 11;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < n * n; i++) {
+    const v = 92 + (rnd() + rnd() - 1) * 34 + (rnd() < 0.03 ? 28 : 0);
+    im.data.set([v, v * 0.985, v * 0.96, 255], i * 4);
+  }
+  g.putImageData(im, 0, 0);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.setScalar(26);
+  map.anisotropy = 16;
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoad;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoad;').replace('#include <map_fragment>', `#include <map_fragment>
+      float r = length(vRoad), w = fwidth(r) + 0.005, a = atan(vRoad.y, vRoad.x) / 6.2832 * 36.0;
+      float middle = (1.0 - smoothstep(0.06, 0.06 + w, abs(r - 17.5))) * step(0.5, fract(a));
+      float edge = 1.0 - smoothstep(0.05, 0.05 + w, min(abs(r - 11.45), abs(r - 23.55)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.74, 0.7), max(middle, edge) * 0.8);`);
+  };
+  return m;
 }

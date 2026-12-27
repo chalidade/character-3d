@@ -2,11 +2,13 @@
 
 Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Dibentuk dari gambar model sheet: wajah, rambut belah samping, kemeja hitam lengan digulung, jeans, ikat pinggang, dan sepatu.
 
-- `assets/character.glb`: model, rangka 52 tulang, 9 animasi, dan 13 bentuk wajah dalam satu file (sekitar 5 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
+- `assets/character.glb` (pemuda) dan `assets/penjaga-safari.glb`: model, rangka 52 tulang, 21 animasi, dan 13 bentuk wajah dalam satu file (sekitar 5 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
+- `assets/motor-matic.glb`, `motor-trail.glb`, `becak.glb`, `mobil-hatchback.glb`, `mobil-keluarga.glb`: kendaraan dengan roda, setang, pintu, dan standar yang bergerak.
 - `src/character.js`: kontrol siap pakai untuk three.js.
+- `src/vehicle.js`: kontrol kendaraan untuk three.js.
 - `src/materials.js`: pori kulit, cahaya yang menembus kulit, kilau rambut dan mata, serta anyaman kain. Dipasang otomatis oleh `Character.load()`.
-- `demo/`: taman kecil untuk mencoba semua gerakan.
-- `tools/character/`: skrip Python yang membuat file GLB.
+- `demo/`: halaman untuk memilih karakter dan kendaraan, lalu mencoba semua gerakannya. Aset baru didaftarkan di `demo/katalog.js`, dengan gambar di `demo/gambar/`.
+- `tools/character/` dan `tools/vehicle/`: skrip Python yang membuat file GLB.
 
 ## Coba demo
 
@@ -17,7 +19,7 @@ Atau di komputer sendiri:
 ```sh
 npm install
 npm run dev      # buka alamat yang muncul
-npm run build    # satu file HTML mandiri di dist/index.html
+npm run build    # halaman jadi di dist/, buka lewat server web
 npm test
 ```
 
@@ -32,6 +34,10 @@ npm test
 | F | dekatkan kamera ke wajah |
 | 3 / 4 / 5 / 6 | senyum / sedih / marah / kaget |
 | 7 | ngomong |
+| J / K | pukul / tendang |
+| H / L / U | kena pukul / jatuh dan bangun / angkat tangan |
+| R | naik atau turun kendaraan |
+| O / B | buka tutup pintu / bagasi |
 
 ## Pakai di project three.js
 
@@ -64,6 +70,21 @@ orang.talk(4);            // mulut bergerak 4 detik
 orang.addEventListener('activity', (e) => console.log(e.activity));
 ```
 
+Naik kendaraan:
+
+```js
+import { Vehicle } from 'character-3d/vehicle';
+
+const motor = await Vehicle.load('/motor-matic.glb');
+scene.add(motor.object);
+orang.ride(motor.body, 'RideScooter', motor.info.seat); // RideTrail, Pedal (becak), Drive (mobil)
+motor.parked = false;
+motor.speed = 6;     // m/detik
+motor.steer = 0.3;   // -1 kanan, 1 kiri
+motor.update(dt, orang); // setiap frame, sebelum orang.update(dt)
+orang.leave();       // turun
+```
+
 Tinggi kursi yang pas ada di `orang.info.SitIdle.seat` (meter). Karakter tidak mengurus tabrakan; contohnya ada di `demo/main.js`.
 
 Kalau warna baju diganti dengan `material.clone()`, panggil `refineMaterials(orang.object)` dari `character-3d/materials` sesudahnya.
@@ -74,7 +95,7 @@ Impor `assets/character.glb` seperti model biasa (Godot dan Blender langsung bis
 
 ## Animasi
 
-`Idle`, `Walk`, `Run`, `SitDown`, `SitIdle`, `StandUp`, `Jump`, `Wave`, `Dance`. Jalan dan lari diam di tempat; kecepatan aslinya (m/detik) tersimpan di `extras.speed` tiap animasi. Nama tulang mengikuti Mixamo (`Hips`, `Spine`, `LeftArm`, ...), tetapi pose dasarnya berbeda, jadi animasi Mixamo perlu di-retarget dulu.
+`Idle`, `Walk`, `Run`, `SitDown`, `SitIdle`, `StandUp`, `Jump`, `Wave`, `Dance`, `Punch`, `Kick`, `HitReact`, `Fall`, `Lying`, `GetUp`, `HandsUp`, `RideScooter`, `RideTrail`, `Pedal`, `Drive`. Jalan dan lari diam di tempat; kecepatan aslinya (m/detik) tersimpan di `extras.speed` tiap animasi. Nama tulang mengikuti Mixamo (`Hips`, `Spine`, `LeftArm`, ...), tetapi pose dasarnya berbeda, jadi animasi Mixamo perlu di-retarget dulu.
 
 ## Ekspresi
 

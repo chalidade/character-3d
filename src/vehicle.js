@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /**
  * A vehicle from tools/vehicle. Set `speed` (m/s) and `steer` (-1 right .. 1 left) and call `update(dt)`;
- * it rolls, turns its wheels and leans if it is a motorbike. `info` holds its sizes, seat and grips in metres.
+ * it rolls, turns its wheels and leans if it is a motorbike. Pass the rider to keep pedalling feet on the pedals. `info` holds its sizes, seat and grips in metres.
  */
 export class Vehicle {
   /** @param {string|ArrayBuffer} source URL of a vehicle GLB, or its bytes */
@@ -24,6 +24,7 @@ export class Vehicle {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;
     });
     this.info = this.parts.Vehicle.userData;
+    this.size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3()); // width, height, length
     this.speed = this.steer = this.angle = 0;
     this.maxSteer = { motorbike: 0.5, becak: 0.6, car: 0.55 }[this.info.kind];
     this.open = {}; // how far each door is open, 0 to 1
@@ -44,7 +45,7 @@ export class Vehicle {
     return true;
   }
 
-  update(dt) {
+  update(dt, rider = null) {
     const { parts, info } = this;
     const ease = 1 - Math.exp(-8 * dt);
     this.angle += (THREE.MathUtils.clamp(this.steer, -1, 1) * this.maxSteer / (1 + Math.abs(this.speed) * 0.12) - this.angle) * ease;
@@ -62,6 +63,11 @@ export class Vehicle {
     if (parts.Crank) {
       this.crank += this.speed * dt / rear / 2.35; // the gear between pedals and wheel
       parts.Crank.rotation.x = this.crank;
+      if (rider?.activity === 'Pedal') {
+        const turn = (this.crank - rider.info.Pedal.crank) / (Math.PI * 2);
+        rider.actions.Pedal.timeScale = 0;
+        rider.actions.Pedal.time = (turn - Math.floor(turn)) * rider.info.Pedal.duration;
+      }
     }
     this.standing += ((this.parked ? 1 : 0) - this.standing) * ease;
     if (parts.Stand) parts.Stand.rotation.x = info.standAngle * this.standing;
