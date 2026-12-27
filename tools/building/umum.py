@@ -361,3 +361,9 @@ class Public(Store):
             for s in (1, -1):
                 self.bent("Rail", [o + a * k + UP * np.array(y + v) - n * (.07 - s * e) for v, e in ((.75, .025), (.80, .07), (1.30, .07), (1.35, .025))], .014, 8, node, step=.08)
         self.shut(o, a, x0, x1, y + h)
+
+    def ramp(self, x0, x1, z0, z1, along, h0, h1, mat="Concrete"):
+        """A slope to walk on; along x or z it goes from the height h0 to h1."""
+        c = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]; h = [(h0 if x == x0 else h1) if along == "x" else (h0 if z == z0 else h1) for x, z in c]; t = [np.array([x, v, z]) for (x, z), v in zip(c, h)]; self.quad(mat, *t, 3); self.floor(x0, x1, z0, z1, h0, h1, along)
+        for i in range(4):
+            j = (i + 1) % 4; self.quad(mat, np.array([c[i][0], 0, c[i][1]]), np.array([c[j][0], 0, c[j][1]]), t[j], t[i], 3)

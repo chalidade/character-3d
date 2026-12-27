@@ -22,15 +22,11 @@ for i, h in enumerate((.36, .24, .12)):
 VZ = 1.75; box("Step", PX, XR, 0, FL, 0, VZ, 1.2, .9, skip="db"); H.floor(PX, XR, 0, VZ, FL)
 for i, h in enumerate((.32, .16)):
     z = VZ + .30 * i; box("Step", PX, XR - .2, 0, h, z, z + .30, 1.2, .9, skip="db"); H.floor(PX, XR - .2, z, z + .30, h)
-def ramp(x0, x1, z0, z1, along, h0, h1):
-    """A concrete slope; along x or z it rises from h0 to h1."""
-    c = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]; h = [(h0 if x == x0 else h1) if along == "x" else (h0 if z == z0 else h1) for x, z in c]; t = [np.array([x, v, z]) for (x, z), v in zip(c, h)]; n = 4
-    H.quad("Concrete", *t, 3); [H.quad("Concrete", np.array([c[i][0], 0, c[i][1]]), np.array([c[(i + 1) % 4][0], 0, c[(i + 1) % 4][1]]), t[(i + 1) % 4], t[i], 3) for i in range(4)]; H.floor(x0, x1, z0, z1, h0, h1, along)
-ramp(-6.0, -PX, .25, 1.55, "x", .012, FL); y = lambda x: .012 + (FL - .012) * (x + 6.0) / (6.0 - PX)
+H.ramp(-6.0, -PX, .25, 1.55, "x", .012, FL); y = lambda x: .012 + (FL - .012) * (x + 6.0) / (6.0 - PX)
 for z in (.31, 1.49):
     H.rail([(-6.35, .012, z), (-6.0, .012, z), (-PX - .05, FL, z)], .9, 1.2)
 H.rail([(-PX + .06, FL, 1.55), (-PX + .06, FL, 2.25)], .9); [H.rail([(s * (PX - .08), FL, PZ), (s * (PX - .08), .012, PZ + 1.0)], .9) for s in (-1, 1)]
-BX, BZ0, BZ1 = -9.6, -4.9, -.7; box("Concrete", BX, XL, 0, FL, BZ0, BZ1, 3, .9, skip="dr"); H.floor(BX, XL, BZ0, BZ1, FL); ramp(BX + .15, XL - .25, BZ1, 1.7, "z", FL, .012)
+BX, BZ0, BZ1 = -9.6, -4.9, -.7; box("Concrete", BX, XL, 0, FL, BZ0, BZ1, 3, .9, skip="dr"); H.floor(BX, XL, BZ0, BZ1, FL); H.ramp(BX + .15, XL - .25, BZ1, 1.7, "z", FL, .012)
 H.rail([(BX + .10, FL, BZ1 - .35), (BX + .10, FL, BZ0 + .08), (XL - .05, FL, BZ0 + .08)], .95, 1.1)
 
 # --- walls -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -95,6 +91,6 @@ for x in (-4.65,):                                                              
 for x in (-5.0, -3.25):
     H.rod("Rail", (x, FL, -6.9), (x, FL + 1.75, -6.9), .012, 8); H.rod("Rail", (x - .09, FL + 1.72, -6.9), (x + .09, FL + 1.72, -6.9), .008, 6); H.soft("Drip", np.array([x - .08, FL + 1.58, -6.9]), np.array([.09, .20, .035]), .015); H.lathe("Black", (x, FL, -6.9), [(0, 0), (0, .16), (.03, .15), (.04, .02)], 12)
 for z0, n_, t in ((-1.0, "a", "MATA & TELINGA"), (-5.0, "b", "TUMBUH KEMBANG")):
-    H.bed(XR - 1.05, XR - .25, z0 - 2.35, z0 - .45, FL, -1); H.bureau(6.35, z0 - 1.35 if n_ == "a" else z0 - .7, FL, (-1, 0, 0) if 0 else F, 1.2, .6); zz = z0 - 1.35 if n_ == "a" else z0 - .7; H.chair(6.35, zz - .55, FL, F); H.chair(6.35, zz + .66, FL, B); H.computer(6.65, zz - .02, FL + .75, (0, 0, -1)); H.tube(6.8, z0 - .9, CH); H.poster("Pol" + n_, (C + .05, 0, 0), B, (.35 if n_ == "a" else 4.25), 1.75, .60, .82, t, (30, 120, 90), 4, seed=7 + ord(n_))
+    H.bed(XR - 1.05, XR - .25, z0 - 2.35, z0 - .45, FL, -1); H.bureau(6.35, z0 - 1.35 if n_ == "a" else z0 - .7, FL, F, 1.2, .6); zz = z0 - 1.35 if n_ == "a" else z0 - .7; H.chair(6.35, zz - .55, FL, F); H.chair(6.35, zz + .66, FL, B); H.computer(6.65, zz - .02, FL + .75, (0, 0, -1)); H.tube(6.8, z0 - .9, CH); H.poster("Pol" + n_, (C + .05, 0, 0), B, (.35 if n_ == "a" else 4.25), 1.75, .60, .82, t, (30, 120, 90), 4, seed=7 + ord(n_))
 H.stock()
 H.finish(sys.argv[1], "puskesmas", (X1 - X0, YR + .15, Z1 - Z0), (0, 0, 8.5), use=dict(on="Buka pintu", off="Tutup pintu"), open=True, plain=("Papan", "Tiles", "Ridge", "Ceiling", "Gable", "Ugd", "UgdS", "Pos1", "Pos2"))

@@ -77,6 +77,7 @@ export const KATALOG = [
   { id: 'minimarket', nama: 'Minimarket', jenis: 'bangunan', file: 'minimarket.glb' },
   { id: 'sekolah-sd', nama: 'Sekolah SD', jenis: 'bangunan', file: 'sekolah-sd.glb' },
   { id: 'puskesmas', nama: 'Puskesmas', jenis: 'bangunan', file: 'puskesmas.glb' },
+  { id: 'kantor-lurah', nama: 'Kantor Lurah', jenis: 'bangunan', file: 'kantor-lurah.glb' },
   { id: 'toko-lama', nama: 'Toko lama', jenis: 'bangunan', file: 'toko-lama.glb' },
   { id: 'ruko-4-lantai', nama: 'Ruko 4 lantai', jenis: 'bangunan', file: 'ruko-4-lantai.glb' },
   { id: 'kos-kosan', nama: 'Kos-kosan', jenis: 'bangunan', file: 'kos-kosan.glb' },
