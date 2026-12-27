@@ -55,5 +55,9 @@ export const KATALOG = [
   { id: 'reklame-jam', nama: 'Papan reklame dan jam', jenis: 'lapak', file: 'reklame-jam.glb' },
   { id: 'lapak-sayur', nama: 'Lapak sayur pasar', jenis: 'lapak', file: 'lapak-sayur.glb' },
   { id: 'kios-sayur', nama: 'Kios sayur berubin', jenis: 'lapak', file: 'kios-sayur.glb' },
+  { id: 'booth-risol', nama: 'Booth risol', jenis: 'lapak', file: 'booth-risol.glb' },
+  { id: 'stand-teh', nama: 'Stand es teh', jenis: 'lapak', file: 'stand-teh.glb' },
+  { id: 'kios-kopi', nama: 'Kios kopi kontainer', jenis: 'lapak', file: 'kios-kopi.glb' },
+  { id: 'gerobak-es', nama: 'Rombong es', jenis: 'lapak', file: 'gerobak-es.glb' },
 ];
 export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot' };
