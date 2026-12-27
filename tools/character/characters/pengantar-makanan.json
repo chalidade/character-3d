@@ -1,0 +1,138 @@
+{
+ "name": "pengantar-makanan",
+ "about": "Pengantar makanan dari model sheet: jaket dan helm oranye, tas kotak di punggung. Tulisan buatan sendiri.",
+ "scale": 1.05,
+ "head": 1.13,
+ "face_width": [0.03, 0.02],
+ "targets": {
+  "macrodetails/asian-male-young": 1,
+  "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "expression/units/asian/eye-left-opened-up": 0.35,
+  "expression/units/asian/eye-right-opened-up": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
+  "expression/units/asian/mouth-corner-puller": 0.2
+ },
+ "slim": {
+  "trunk_depth": 0.12,
+  "belly_depth": 0.09,
+  "chest_width": 0.02,
+  "belly_width": 0.12
+ },
+ "arms": {
+  "girth": [1.1, 1.1, 1.32],
+  "length": [0.07, -0.055],
+  "hand": -0.06
+ },
+ "legs": {
+  "girth": [1.08, 1.13, 1.0]
+ },
+ "eyes": {
+  "iris": [1.75, 1.3, 0.98]
+ },
+ "portrait": {
+  "corner": [2358.3, 317.6],
+  "zoom": 4.7312,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [191, 484]],
+   [63, [316, 492]],
+   [6804, [551, 484]],
+   [6847, [426, 492]],
+   [3, [261, 456]],
+   [6787, [481, 456]],
+   [1069, [261, 496]],
+   [7761, [481, 496]],
+   [5055, [299, 612]],
+   [11672, [443, 612]],
+   [302, [371, 628]],
+   [407, [267, 684]],
+   [7167, [475, 684]],
+   [362, [371, 668]],
+   [468, [371, 690]],
+   [591, [371, 740]],
+   [5225, [371, 872]],
+   [5177, [146, 600]],
+   [11789, [596, 600]],
+   [5264, [141, 475]],
+   [11872, [601, 475]]
+  ],
+  "jaw": [
+   [600, 225],
+   [620, 222],
+   [640, 220],
+   [660, 216],
+   [680, 211],
+   [700, 207],
+   [720, 196],
+   [740, 186],
+   [760, 173],
+   [780, 157],
+   [800, 141],
+   [820, 112],
+   [840, 83],
+   [855, 59],
+   [860, 50]
+  ],
+  "skin_area": [
+   [165, 440],
+   [200, 384],
+   [300, 366],
+   [371, 370],
+   [440, 366],
+   [540, 380],
+   [585, 440],
+   [583, 520],
+   [580, 600],
+   [571, 660],
+   [551, 720],
+   [516, 770],
+   [443, 834],
+   [371, 850],
+   [298, 834],
+   [226, 770],
+   [190, 720],
+   [170, 660],
+   [162, 600],
+   [158, 520]
+  ],
+  "ink": 0.6,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.45,
+  "lower_lash": 0.4,
+  "teeth_back": 0.09,
+  "lid": [438, 448],
+  "mouth": 702,
+  "smile": {
+   "area": [[251, 679], [326, 650], [371, 656], [416, 650], [500, 679], [458, 729], [416, 756], [371, 765], [326, 756], [282, 729]],
+   "seam": 699,
+   "corners": [260, 491],
+   "half_width": 103,
+   "lips": [20, 30],
+   "upper": [[260, 679], [326, 662], [371, 667], [416, 662], [491, 679]],
+   "teeth": [[[260, 681], [293, 684], [371, 681], [452, 684], [491, 681]], [[260, 684], [293, 704], [337, 713], [371, 717], [408, 713], [452, 704], [491, 684]]],
+   "lower": [[260, 686], [293, 722], [331, 746], [371, 754], [414, 746], [452, 722], [491, 686]],
+   "curl": 9,
+   "tint": [1, 0.93, 0.9],
+   "bow": 0.26,
+   "shade": 0.93
+  }
+ },
+ "hair": {
+  "style": null,
+  "line": 232,
+  "crop": 0.05
+ },
+ "wear": "kurir"
+}

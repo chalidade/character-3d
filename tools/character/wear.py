@@ -709,29 +709,49 @@ def rompi(b):
     shoes(b, (.19, .19, .19), (.33, .33, .33), top=.95, low=.55, mouth=.42)
 
 
-@outfit
-def ojol(b):
-    """Green rider's jacket and helmet with our own OJOL mark, black mask, dark trousers."""
-    green, dark, grey = np.array([.08, .56, .26]), np.array([.05, .36, .18]), np.array([.72, .75, .74])
+def rider_jacket(b, colour, marks, top=None, neck_open=None):
+    """A zipped nylon jacket with ribbed hem and cuffs. marks(P, N, a, h, on, along, trunk, front) paints it."""
+    colour = np.array(colour)
     hem = b.hip - .15
     r = b.room([-6.2, hem - .5, -2.4], [6.2, b.neck + 1.1, 3.2], .09)
     J = shirt_field(b, r, .20, [(0, .13), (.5, .15), (1, .20), (1.6, .23), (1.85, .16), (2.2, .12)],
                     [(hem - 1, .16), (hem, .18), (hem + .35, .36), (b.waist + .3, .36), (b.shoulder - .4, .20)], neck=.12, folds=.05, slouch=.08, loose=.9)
     trousers(b, [.16, .165, .18], SLACKS, .30, b.waist - .3, folds=.03, under=(r, J, hem + .05))
-    top = lambda p: b.neck + .58 - .50 * ease(p[..., 2], -.4, 1.0) - p[..., 1]
+    top = top or (lambda p: b.neck + .58 - .50 * ease(p[..., 2], -.4, 1.0) - p[..., 1])
     low = lambda p: p[..., 1] - hem
-    neck_open = lambda p: np.maximum(np.abs(p[..., 0]) - .20 * ease(p[..., 1], b.neck - .25, b.neck + .1), np.where(p[..., 2] > .2, b.neck - .25 - p[..., 1], 9))
-    chest, back = stamp("OJOL", (.88, b.shoulder - .62), .22), stamp("OJOL", (0, b.shoulder - .72), .40)
+    neck_open = neck_open or (lambda p: np.maximum(np.abs(p[..., 0]) - .20 * ease(p[..., 1], b.neck - .25, b.neck + .1), np.where(p[..., 2] > .2, b.neck - .25 - p[..., 1], 9)))
 
     def nylon(P, N):
         x, y = P[..., 0], P[..., 1]
         front = P[..., 2] > b.at["Spine2"][2]
         h = 1.2 * cloth_height(P, N, b, 81)
-        a = green * np.ones(P.shape)
+        a = colour * np.ones(P.shape)
         t = {s: b.arm(P, s) for s in ("Left", "Right")}
         on = np.maximum(*[(t[s][1] < 1.35) * ease(t[s][0], .12, .2) * (np.sign(x) == (1 if s == "Left" else -1)) for s in t]) > .5
         along = np.where(x > 0, t["Left"][0], t["Right"][0])
         trunk = ~on
+        a, h = marks(P, N, a, h, on, along, trunk, front)
+        zipper = front & (np.abs(x) < .045) & (N[..., 2] > 0)
+        a = np.where(zipper[..., None], np.array([.10, .12, .11]) + .25 * (np.sin(y * 90) > 0)[..., None], a)
+        h -= .012 * bump(np.abs(x) - .12, .012) * front
+        rib = (low(P) < .42) | (on & (along > 1.84))
+        h += rib * .010 * np.sin((np.arctan2(x, P[..., 2]) * 60) * trunk + on * (N @ Y * 26)) - .016 * bump(low(P) - .42, .016) * trunk - .016 * arm_line(b, P, 1.84, .03)
+        h -= .010 * armhole(b, P, 1.74) + .010 * bump(y - (b.neck + .10 - .32 * ease(P[..., 2], -.3, .9)), .016) * (np.abs(x) < 1.1)
+        pk = np.abs((np.abs(x) - 1.12) * .94 + (y - hem - .95) * .34); al = np.abs((y - hem - .95) * .94 - (np.abs(x) - 1.12) * .34)
+        h -= .020 * bump(pk, .014) * (al < .45) * front; h += .010 * bump(pk - .05, .02) * (al < .47) * front
+        return a, h
+    p = b.add("Jacket", r, J, 14000, nylon, [top, low, neck_open, sleeve_end(b, 2.02)], weigh=skirted(b, .3), size=2048, calm=8, rough=.62)
+    return p, r, J
+
+
+@outfit
+def ojol(b):
+    """Green rider's jacket and helmet with our own OJOL mark, black mask, dark trousers."""
+    green, dark, grey = np.array([.08, .56, .26]), np.array([.05, .36, .18]), np.array([.72, .75, .74])
+    chest, back = stamp("OJOL", (.88, b.shoulder - .62), .22), stamp("OJOL", (0, b.shoulder - .72), .40)
+
+    def marks(P, N, a, h, on, along, trunk, front):
+        x, y = P[..., 0], P[..., 1]
         v = y - (b.shoulder - 1.35 + .34 * np.minimum(np.abs(x), 2.0))        # chevron
         a = np.where((trunk & front & (v < .30) & (v > -.10))[..., None], dark, a)
         line = trunk & (np.where(front, np.abs(v - .36), np.abs(v + .05)) < .055)
@@ -745,17 +765,8 @@ def ojol(b):
             word = stamp("OJOL", (0, 0), .24)
             face_ = N @ unit(np.cross(ax, Z) * -sg)
             ink = np.maximum(ink, word(q @ ax, -(q @ Z) * sg) * (face_ > .25) * on * (np.sign(x) == sg))
-        a = a * (1 - ink[..., None]) + .95 * ink[..., None]
-        zipper = front & (np.abs(x) < .045) & (N[..., 2] > 0)
-        a = np.where(zipper[..., None], np.array([.10, .12, .11]) + .25 * (np.sin(y * 90) > 0)[..., None], a)
-        h -= .012 * bump(np.abs(x) - .12, .012) * front
-        rib = (low(P) < .42) | (on & (along > 1.84))
-        h += rib * .010 * np.sin((np.arctan2(x, P[..., 2]) * 60) * trunk + on * (N @ Y * 26)) - .016 * bump(low(P) - .42, .016) * trunk - .016 * arm_line(b, P, 1.84, .03)
-        h -= .010 * armhole(b, P, 1.74) + .010 * bump(y - (b.neck + .10 - .32 * ease(P[..., 2], -.3, .9)), .016) * (np.abs(x) < 1.1)
-        pk = np.abs((np.abs(x) - 1.12) * .94 + (y - hem - .95) * .34); al = np.abs((y - hem - .95) * .94 - (np.abs(x) - 1.12) * .34)
-        h -= .020 * bump(pk, .014) * (al < .45) * front; h += .010 * bump(pk - .05, .02) * (al < .47) * front
-        return a, h
-    b.add("Jacket", r, J, 14000, nylon, [top, low, neck_open, sleeve_end(b, 2.02)], weigh=skirted(b, .3), size=2048, calm=8, rough=.62)
+        return a * (1 - ink[..., None]) + .95 * ink[..., None], h
+    rider_jacket(b, green, marks)
     helmet(b, green, stamp)
     mask(b, (.055, .055, .06))
     shoes(b, (.22, .23, .25), (.42, .42, .42), top=.95, low=.50, mouth=.45)
@@ -782,7 +793,7 @@ def helmet(b, colour, stamp=stamp, word="OJOL", visor=True, chin=None):
     def shell(P, N):
         a_ = np.array(colour) * np.ones(P.shape)
         h = -.012 * bump(np.minimum(rim(P), low(P)) - .10, .02)
-        edge = np.minimum(rim(P), low(P)) < .085
+        edge = np.minimum(rim(P), low(P)) < .13
         a_ = np.where(edge[..., None], .04, a_)
         if mark:
             ink = np.where(P[..., 2] > cz, mark(P[..., 0], P[..., 1]), 0) + np.where(P[..., 2] < cz - .4, stamp(word, (0, brow + .30), .34)(-P[..., 0], P[..., 1]), 0)
@@ -1273,7 +1284,7 @@ def flap_pocket(P, N, h, at, half=(.46, .50), pleat=True, flap=True):
 
 
 def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, extra=None, pockets=((.86, -1.12), (-.86, -1.12)), pocket=None, buttons=(.8, .78, .72), epaulettes=None,
-           neck_v=.30, loose=.8, folds=.05, tris=11000, size=2048, collar_=True, collar_colour=None, chest=.11, name="Shirt"):
+           neck_v=.30, loose=.8, folds=.05, tris=11000, size=2048, collar_=True, collar_colour=None, chest=.11, name="Shirt", close=.12):
     """A buttoned shirt with a folded collar. bottom: height of the hem (tucked in when `tuck` is the belt's height)."""
     c = np.array(colour)
     long = sleeve > 1
@@ -1303,7 +1314,7 @@ def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, e
         return extra(P, N, a, h) if extra else (a, h)
     p = b.add(name, r, S, tris, cloth, [foot, vee, low, sleeve_end(b, sleeve, 1.2 if long else .4)], weigh=None if tuck else skirted(b, .3), size=size, calm=8)
     if collar_:
-        shirt_collar(b, r, S, collar_colour or colour, neck_v)
+        shirt_collar(b, r, S, collar_colour or colour, neck_v, close=close)
     if epaulettes is not None:
         for s in (1, -1):
             t = np.linspace(0, 1, 9)
@@ -1315,7 +1326,7 @@ def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, e
     return p, S
 
 
-def shirt_collar(b, r, S, colour, neck_v=.3, stand=.30, fall=.46, tip=.26, paint=None):
+def shirt_collar(b, r, S, colour, neck_v=.3, stand=.30, fall=.46, tip=.26, paint=None, close=.12):
     """Stand and leaf of a shirt collar, laid along the edge of the neck opening."""
     ax = np.array([0, 0, b.at["Neck"][2] + .10])
     n = 53
@@ -1334,7 +1345,7 @@ def shirt_collar(b, r, S, colour, neck_v=.3, stand=.30, fall=.46, tip=.26, paint
     r0, r1 = out(y0, True), out(y0 + stand, False)
     rise = stand * (1 - .25 * f)
     base = ax + d * (r0 - .02)[:, None]; base[:, 1] = y0 - .06
-    crest = ax + d * np.maximum(r1 + .05, r0 - .12)[:, None]; crest[:, 1] = y0 + rise
+    crest = ax + d * np.maximum(r1 + .05, r0 - close)[:, None]; crest[:, 1] = y0 + rise
     drop_ = fall + tip * point
     leaf_y = y0 + rise - drop_
     r2 = out(leaf_y, True)
@@ -1390,4 +1401,380 @@ def seragam(b):
     belt(b, y)
     wristwatch(b, "Left", (.05, .05, .05))
     glasses(b)
+    shoes(b, (.035, .033, .033), (.03, .03, .03), top=.80, low=.42, mouth=.46, rough=.32)
+
+
+# --- uniforms, office and delivery ------------------------------------------------
+def block(at, half, square=4, n=20, m=10, taper=0.0):
+    """A box with rounded edges; taper narrows its foot."""
+    u, t = np.linspace(0, 2 * np.pi, n, endpoint=False), np.linspace(-np.pi / 2, np.pi / 2, m)
+    p = lambda k: np.sign(k) * np.abs(k) ** (2 / square)
+    v = np.array([[p(np.cos(j)) * p(np.cos(i)), p(np.sin(j)), p(np.cos(j)) * p(np.sin(i))] for j in t for i in u])
+    v[:, [0, 2]] *= (1 - taper * (1 - v[:, 1:2]) / 2)
+    f = np.array([q for j in range(m - 1) for i in range(n) for q in ((j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n), (j * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n))])
+    return v * np.array(half) + at, f
+
+
+def undershirt(b, r, colour, low=1.2):
+    """What shows of a T-shirt in the opening of a shirt."""
+    b.add("Under", r, r.d - .035, 900, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * bump(b.neck + .02 - P[..., 1], .015)),
+          [lambda p: b.neck + .10 - .22 * ease(p[..., 2], 0, .9) - p[..., 1], lambda p: p[..., 1] - b.shoulder + low, lambda p: .75 - np.abs(p[..., 0]), lambda p: p[..., 2] - .1], size=256, hide=None, thick=.02, turn=.02)
+
+
+def necktie(b, over, colour, low, paint=None):
+    """A tie lying on the shirt front, from the collar down to `low`."""
+    y0 = b.neck - .44
+    k = np.linspace(0, 1, 26)
+    y = y0 + (low - y0) * k
+    w = np.interp(y - low, [0, .30, .5, (y0 - low) * .6, y0 - low], [.02, .30, .29, .20, .12])
+    a = np.linspace(-1, 1, 7)
+    g = np.stack([(w[:, None] * a).ravel(), np.repeat(y, 7), np.full(26 * 7, 3.0)], 1)
+    pos, nn, ww = b.drop(g, np.tile(Z, (len(g), 1)), over, reach=3)
+    z = pos[:, 2].reshape(26, 7)
+    z = np.maximum(gaussian_filter(np.maximum(z, z.max(1, keepdims=True) - .02), (1.6, 1.2)), z) + .035
+    v = g.copy(); v[:, 2] = z.ravel()
+    f = np.array([q for i in range(25) for j in range(6) for q in ((i * 7 + j, (i + 1) * 7 + j, (i + 1) * 7 + j + 1), (i * 7 + j, (i + 1) * 7 + j + 1, i * 7 + j + 1))])
+    c = np.array(colour)
+    ww = gaussian_filter(ww.reshape(26, 7, -1).mean(1), (1, 0)); ww /= ww.sum(1, keepdims=True)
+
+    def silk(P, N):
+        t = c * np.ones(P.shape)
+        if paint is not None:
+            t = np.where((np.abs(((P[..., 0] + P[..., 1]) / .30) % 1 - .5) < .045)[..., None], paint, t)
+        return t, .006 * waves(P, (.8, .4, .8), 131) + .002 * np.sin((P[..., 0] - P[..., 1]) * 120)
+    b.pieces.append(Piece("Tie", v, f, np.repeat(ww, 7, 0), silk, size=512, thick=.025, turn=.03, rough=.55))
+    v, f = block([0, y0 + .09, z[0].max() + .035], (.23, .19, .11), 3, taper=.45)
+    b.solid("Knot", v, f, ww[0], colour, .55)
+
+
+def sash(b, r, F, colour, high, low, width=.17, name="Sash", centre=.15):
+    """A belt worn across the body: over the shoulder at `high` = (x, y) and round the other hip at `low`."""
+    hi, lo = np.array([*high, centre]), np.array([*low, centre])
+    c, e = (hi + lo) / 2, unit(hi - lo)
+    a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    d = np.cos(a)[:, None] * e + np.sin(a)[:, None] * Z
+    t = np.linspace(.3, 4.2, 260)
+    q = r.at(F, (c + d[:, None] * t[None, :, None]).reshape(-1, 3)).reshape(72, -1)
+    path = c + d * gaussian_filter(t[(q > .05).argmax(1)], 1.3, mode="wrap")[:, None]
+    path = clear(r, F, path, .055)
+    n = unit(np.stack([r.at(F, path + k * r.h) - r.at(F, path - k * r.h) for k in np.eye(3)], 1))
+    v, f = tube(path, width, 4, .18, n, closed=True)
+    w = b.body.weights(path, lambda p, w: sum(w[:, b.J[i + j]] for i in ("Left", "Right") for j in ("Arm", "ForeArm", "Hand")) + w[:, b.J["Head"]] < .35)
+    b.solid(name, v, f, even(np.repeat(w, 4, 0), f, 10, .7), colour, .5)
+    return path, n
+
+
+def peaked_cap(b, white, checks, strap, brim=(.05, .05, .055)):
+    """An officer's cap: checked band, wide crown rising in front, black peak and a badge of our own."""
+    h = b.base[b.used]; h = h[(h[:, 1] > 7.35) & (h[:, 1] < 7.85)]
+    a, z0, z1 = np.abs(h[:, 0]).max() + .10, h[:, 2].min() - .10, h[:, 2].max() + .10
+    cz, c = (z0 + z1) / 2, (z1 - z0) / 2
+    n = 72
+    q = np.linspace(0, 2 * np.pi, n, endpoint=False)        # from the front, round the wearer's left
+    s_, c_ = np.sin(q), np.cos(q)
+    f = (1 + c_) / 2                                        # 1 in front, 0 behind
+    foot = 7.36 + .26 * ease(c_, -.8, .7)
+    ring = lambda out, y: np.stack([(a + out) * s_, y * np.ones(n), cz + (c + out) * c_], 1)
+    edge = foot + .46 + .16 + .42 * f ** 1.3                # rim of the crown, high in front
+    rows = [ring(-.03, foot + .02), ring(0, foot), ring(.01, foot + .44), ring(.03, foot + .47), ring(.26 + .04 * f, edge - .22), ring(.42 + .06 * f, edge - .07), ring(.45 + .06 * f, edge + .02), ring(.40 + .05 * f, edge + .09)]
+    top = [ring((-a) * k + .38 * (1 - k), 0) for k in (.25, .5, .75, .97)]
+    for k, t in zip((.25, .5, .75, .97), top):
+        t[:, 1] = edge * (1 - k) + (edge.mean() + .10) * k + .11 + .05 * np.sin(k * np.pi / 2); rows.append(t)
+    v = np.vstack(rows); m = len(rows)
+    tri = np.array([p for i in range(m - 1) for j in range(n) for p in ((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n), (i * n + j, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))])
+    head = b.bone(Head=1)
+    white, checks = np.array(white), np.array(checks)
+
+    def cloth(P, N):
+        ang = np.arctan2(P[..., 0] / a, (P[..., 2] - cz) / c)
+        ft = 7.36 + .26 * ease(np.cos(ang), -.8, .7)
+        y = P[..., 1] - ft
+        out = white * np.ones(P.shape)
+        k = (np.floor(ang * 36 / (2 * np.pi) * 1.0) + np.floor((y - .10) / .115)) % 2 == 0
+        band = (y > .10) & (y < .445)
+        out = np.where((band & k)[..., None], checks, out)
+        out = np.where((y < .10)[..., None], .06, out)
+        return out, -.012 * bump(y - .455, .012) + .006 * waves(P, (.8, .8, .8), 141) * (y > .5)
+    b.pieces.append(Piece("Cap", v, tri, np.tile(head, (len(v), 1)), cloth, size=1024, thick=0, rough=.75))
+    b.covered = lambda p: p[..., 1] - (7.36 + .26 * ease((p[..., 2] - cz) / c, -.8, .7)) > .12
+    # the peak
+    g = np.linspace(-1.22, 1.22, 31); e = np.cos(g / 1.22 * np.pi / 2) ** .55
+    foot_ = 7.36 + .26 * ease(np.cos(g), -.8, .7)
+    P_ = [np.stack([(a + .02 + .20 * e * k) * np.sin(g), foot_ + .05 - .27 * e * k ** 1.3, cz + (c + .02) * np.cos(g) + .66 * e * k], 1) for k in (0, .3, .6, .85, 1)]
+    v = np.vstack(P_); tri = np.array([p for i in range(4) for j in range(30) for p in ((i * 31 + j, (i + 1) * 31 + j, (i + 1) * 31 + j + 1), (i * 31 + j, (i + 1) * 31 + j + 1, i * 31 + j + 1))])
+    b.pieces.append(Piece("Peak", v, tri, np.tile(head, (len(v), 1)), lambda P, N: (np.array(brim) * np.ones(P.shape), 0 * P[..., 0]), size=128, thick=.03, turn=.03, rough=.16, fine=0))
+    # gold strap with its two buttons
+    path = np.stack([(a + .045) * np.sin(g), foot_ + .115 + 0 * g, cz + (c + .045) * np.cos(g)], 1)
+    v, f_ = tube(path, .055, 6, .4, np.stack([np.sin(g), 0 * g, np.cos(g)], 1)); b.solid("Strap", v, f_, head, strap, .35)
+    for i in (0, -1):
+        v, f_ = block(path[i], (.07, .07, .07), 2, 12, 8); b.solid("Button" + "LR"[i], v, f_, head, strap, .3)
+    # the badge: a silver star in a ring
+    k = n // 1; o = np.array([0, foot[0] + .62, 0]); lean = unit(np.array([0, .40, 1.0])); lean = unit(Z * .9 - Y * .42)
+    up = np.cross(lean, X); up = up if up[1] > 0 else -up
+    o[2] = cz + c + .30
+    th = np.linspace(0, 2 * np.pi, 32, endpoint=False)
+    rim = lambda R, d: o + d * lean + np.cos(th)[:, None] * X * R + np.sin(th)[:, None] * up * R * 1.12
+    v = np.vstack([rim(.30, -.12), rim(.32, .0), rim(.28, .04), rim(.15, .06), [o + lean * .08]])
+    tri = [p for i in range(3) for j in range(32) for p in ((i * 32 + j, i * 32 + (j + 1) % 32, (i + 1) * 32 + (j + 1) % 32), (i * 32 + j, (i + 1) * 32 + (j + 1) % 32, (i + 1) * 32 + j))] + [(96 + j, 96 + (j + 1) % 32, 128) for j in range(32)]
+
+    def emblem(P, N):
+        x, y = (P - o) @ X / .30, (P - o) @ up / .335
+        rr, t = np.hypot(x, y), np.arctan2(x, y)
+        star = rr < .17 / np.cos((t + np.pi / 5) % (2 * np.pi / 5) - np.pi / 5) * 1.0
+        star = rr * (1 + .62 * np.abs(((t / (2 * np.pi / 5)) % 1) - .5) * 0 + .9 * (1 - 2 * np.abs(((t / (2 * np.pi / 5)) % 1) - .5))) < .52
+        leaf = (np.abs(rr - .70 - .07 * np.sin(t * 22)) < .07) & (np.abs(t) > .35)
+        ring_ = rr > .90
+        out = np.where((star | leaf | ring_)[..., None], [.82, .83, .85], [.06, .07, .10])
+        return out, .012 * (star | leaf | ring_)
+    b.pieces.append(Piece("Badge", v, np.array(tri), np.tile(head, (len(v), 1)), emblem, size=256, thick=0, rough=.35, fine=0))
+
+
+@outfit
+def polantas(b):
+    """Traffic police: grey-brown shirt, white cap, belt and shoulder strap, striped cuffs, black cargo trousers."""
+    drab, white = np.array([.565, .515, .465]), np.array([.93, .93, .92])
+    y = b.waist + .02
+    r = b.room([-6.2, y - .9, -2.4], [6.2, b.neck + 1.2, 2.9], .085)
+
+    def cargo(P, N, c, h):
+        cy = b.crotch - 1.35
+        side = np.abs(N[..., 0]) > .35
+        e = np.maximum(np.abs(P[..., 2] - .1) - .55, np.abs(P[..., 1] - cy) - .62)
+        fl = np.maximum(np.abs(P[..., 2] - .1) - .58, np.abs(P[..., 1] - cy - .58) - .16)
+        h = h + side * (.022 * (e < 0) + .020 * (fl < 0) - .016 * bump(e, .016) - .016 * bump(fl, .014) - .010 * bump(P[..., 2] - .1, .02) * (e < 0) * (fl > 0))
+        return c, h
+    trousers(b, [.085, .087, .095], [(0, .06), (.5, .10), (1, .12), (1.4, .12), (1.8, .20), (2, .20)], .34, y + .16, rise=.09, folds=.035, paint=cargo, break_=.04)
+    tag, chest = stamp("RAKA", (-.86, b.shoulder - .50), .10), b.shoulder
+
+    def marks(P, N, a, h):
+        x, yy = P[..., 0], P[..., 1]
+        front = N[..., 2] > .15
+        k = (box(P, (-.86, chest - .50), (.40, .10)) < 0) & front
+        rim = k & (box(P, (-.86, chest - .50), (.40, .10)) > -.018)
+        a = np.where(k[..., None], drab * 1.12, a); a = np.where(rim[..., None], .12, a); h = h + .012 * k
+        a = a * (1 - (tag(x, yy) * k)[..., None]) + .06 * (tag(x, yy) * k)[..., None]
+        q = shield(P, (.84, chest - .42), .17)               # gold badge
+        a = np.where(((q < 0) & front)[..., None], np.where((np.hypot(x - .84, yy - chest + .42) < .075)[..., None], [.55, .40, .10], [.83, .64, .20]), a); h = h + .022 * np.clip(-q / .04, 0, 1) * front
+        for sx in (.86, -.86):                              # winged pin on the pocket flap
+            u, w = np.abs(x - sx), yy - chest + .80
+            wing = (np.abs(w - .22 * u) < .045 * (1 - u / .24)) & (u < .22) & front
+            a = np.where(wing[..., None], [.92, .90, .88], a); a = np.where(((np.hypot(u, w) < .042) & front)[..., None], [.70, .12, .12], a)
+        out_ = (np.abs(N[..., 0]) > .45) & (np.abs(x) > 1.6)
+        for s, col in (("Left", [.10, .16, .34]), ("Right", [.72, .10, .12])):
+            c_ = b.at[s + "Arm"] * .60 + b.at[s + "ForeArm"] * .40
+            on = out_ & (np.sign(x) == np.sign(c_[0]))
+            q = shield(P, (c_[2] + .02, c_[1] + .10), .27, 2)
+            a = np.where(((q < 0) & on)[..., None], np.where((q > -.045)[..., None], [.88, .72, .25] if s == "Left" else [.93, .93, .92], col), a); h = h + .012 * (q < 0) * on
+            d = np.hypot(P[..., 2] - c_[2] - .02, yy - c_[1] - .13)
+            a = np.where(((d < .11) & on)[..., None], [.85, .72, .30] if s == "Left" else [.35, .60, .85], a)
+            a = np.where(((d < .055) & on)[..., None], [.95, .95, .95], a)
+        return a, h
+    shirt, S = kemeja(b, r, drab, y - .1, tuck=y, sleeve=1.99, extra=marks, buttons=drab * .62, epaulettes=drab * .96, neck_v=.20, close=.26, loose=.45,
+                       rooms=[(y - .5, .03), (y, .04), (y + .25, .05), (y + .7, .11), (b.waist + .9, .13), (b.shoulder - .5, .11)])
+    undershirt(b, r, [.42, .39, .37])
+    for s, sg in (("Left", 1), ("Right", -1)):              # collar tabs
+        pos, nn, ww = b.drop(np.array([[sg * .47, b.neck - .22, 3.0]]), Z[None], [b.pieces[-2]], reach=3)
+        if not np.isnan(pos[0, 0]):
+            v, f = block([0, 0, 0], (.075, .12, .02), 5, 12, 6); e = unit(np.cross(Y, nn[0])); g = np.cross(nn[0], e)
+            b.solid("Tab" + s[0], pos[0] + nn[0] * .015 + v[:, :1] * e + v[:, 1:2] * g + v[:, 2:] * nn[0], f, ww[0], (.07, .07, .08), .6)
+    # striped cuffs over the forearms
+    navy = np.array([.07, .12, .27])
+    G = S.copy(); x = r.x
+    for s in ("Left", "Right"):
+        t, q = b.arm(x, s)
+        G = np.where((t > 1.2) & (q < 1.6), np.minimum(S - .055, q - np.interp(t, [1.3, 1.45, 1.98], [.60, .60, .44])), G)
+
+    def stripes(P, N):
+        a = navy * np.ones(P.shape); h = 0 * P[..., 0]
+        for s, sg in (("Left", 1), ("Right", -1)):
+            A, B = b.at[s + "ForeArm"], b.at[s + "Hand"]; ax = unit(B - A)
+            u = unit(np.cross(ax, Z)); w = np.cross(ax, u); q = P - A
+            ang = np.arctan2(q @ u, q @ w); t, _ = b.arm(P, s)
+            on = np.sign(P[..., 0]) == sg
+            line = (np.abs((ang * 7 / (2 * np.pi)) % 1 - .5) < .17) & (t > 1.50) & (t < 1.90)
+            a = np.where((line & on)[..., None], white, a); h = h - on * (.012 * bump(t - 1.50, .012) + .012 * bump(t - 1.90, .012))
+        return a, h
+    arms = lambda p: np.maximum(*[np.where(b.arm(p, s)[1] < 1.2, np.minimum(b.arm(p, s)[0] - 1.42, 1.96 - b.arm(p, s)[0]) * 2.4, -9) for s in ("Left", "Right")])
+    b.add("Cuffs", r, G, 1600, stripes, [arms], size=512, hide=None, thick=.04, turn=.05, rough=.6, whole=True)
+    belt(b, y, white, (.80, .80, .80), half=.20, out=.30, plate=(.24, .19))
+    sash(b, r, np.minimum(S, r.d - .16), white, (1.05, b.shoulder + .55), (-1.60, y + .02))
+    hips = b.bone(Hips=.7, Spine=.3); edge = b.pieces[[p.name for p in b.pieces].index("Belt")].outer[0]
+    for i, (sx, z, half) in enumerate([(-1, .15, (.17, .46, .30)), (1, .25, (.17, .30, .25)), (1, -.55, (.15, .26, .20)), (-1, -.60, (.15, .24, .18))]):
+        near = edge[(np.sign(edge[:, 0]) == sx) & (np.abs(edge[:, 2] - z) < .25)]
+        v, f = block([sx * (np.abs(near[:, 0]).max() + half[0] * .75), y - half[1] * .55, z], half, 5, taper=.12)
+        b.solid(f"Pouch{i}", v, f, hips, white * .97, .5)
+        v, f = block([sx * (np.abs(near[:, 0]).max() + half[0] * .80), y - half[1] * .55 + half[1] * .62, z], (half[0] * 1.06, half[1] * .42, half[2] * 1.05), 5)
+        b.solid(f"Flap{i}", v, f, hips, white, .5)
+    peaked_cap(b, (1, 1, .99), [.12, .36, .72], (.82, .62, .22))
+    shoes(b, (.035, .034, .036), (.03, .03, .03), top=1.0, low=.62, mouth=.42, rough=.34)
+
+
+def food_mark(scale):
+    """Our delivery mark: a paper bag with a fork and spoon cut out of it. Returns f(x, y), centre at 0."""
+    im = Image.new("L", (256, 300)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([18, 74, 238, 290], 26, fill=255)
+    d.arc([78, 12, 178, 140], 180, 360, fill=255, width=20)
+    for x in (72, 90, 108):
+        d.line([(x, 112), (x, 158)], fill=0, width=9)
+    d.arc([68, 130, 112, 180], 0, 180, fill=0, width=10); d.line([(90, 170), (90, 256)], fill=0, width=14)
+    d.ellipse([146, 108, 194, 178], fill=0); d.line([(170, 170), (170, 256)], fill=0, width=14)
+    m = np.asarray(im, float) / 255; k = 300 / scale
+    return lambda x, y: map_coordinates(m, [150 - y * k, 128 + x * k], order=1, cval=0)
+
+
+@outfit
+def kurir(b):
+    """Food delivery: orange jacket and helmet, dark collar, grey bands, and a delivery box on the back."""
+    orange, dark, grey = np.array([.93, .33, .10]), np.array([.13, .135, .155]), np.array([.70, .72, .72])
+    sh = b.shoulder
+    icon, word = food_mark(.52), stamp("ANTAR MAKAN", (.58, sh - 1.13), .095)
+    neck_v = .22
+
+    def marks(P, N, a, h, on, along, trunk, front):
+        x, y = P[..., 0], P[..., 1]
+        ax_ = np.abs(x)
+        rag = np.abs((ax_ - .82) * .55 - (sh + .20 - y) * .32 - .02) < .045            # raglan piping, neck to armpit
+        rag &= (y > sh - 1.15) & (np.abs(N[..., 2]) > .15) & (ax_ < 1.75)
+        band = on & (np.abs(along - .66) < .055)
+        a = np.where((rag | band)[..., None], grey, a); h = h + .008 * (rag | band)
+        ink = np.maximum.reduce([icon(x - .58, y - sh + .74), word(x, y)]) * front * trunk
+        a = a * (1 - ink[..., None]) + .96 * ink[..., None]
+        rib = y - (b.hip - .15) < .42
+        return np.where((rib & trunk)[..., None], a * .93, a), h
+    foot = lambda p: b.neck + .30 - .52 * ease(p[..., 2], -.4, .9) - p[..., 1]
+    vee = lambda p: np.where(p[..., 2] > .2, np.maximum(np.abs(p[..., 0]) - .62 * ease(p[..., 1], b.neck - .30 - neck_v, b.neck + .15), b.neck - .30 - neck_v - p[..., 1]), 9)
+    J, r, F = rider_jacket(b, orange, marks, foot, vee)
+    shirt_collar(b, r, F, dark, neck_v, stand=.32, fall=.52, tip=.30)
+    undershirt(b, r, dark * .8)
+    helmet(b, orange, stamp, None, visor=False)
+    shell = b.covered
+    b.covered = lambda p: shell(p) | (p[..., 1] < b.chin[1] + .75)          # no loose hair under the rim
+    q = np.linspace(0, np.pi, 26)                           # chin strap
+    H = head_room(b, .05, .12, low=.4)
+    cz = b.at["Head"][2] + .30
+    path = np.stack([.78 * np.cos(q), b.chin[1] + .42 - .50 * np.sin(q) ** .7, cz + (b.chin[2] - .28 - cz) * np.sin(q)], 1)
+    path = gaussian_filter(clear(H, H.skin, path, .035), (1, 0))
+    v, f = tube(path, .065, 4, .2, unit(np.stack([np.cos(q), -np.sin(q), .3 * np.sin(q)], 1))); b.solid("ChinStrap", v, f, b.bone(Head=1), (.05, .05, .055), .6)
+    # the box: a hard, square bag against the back
+    back = J.outer[0]; back = back[np.abs(back[:, 0]) < 1.2]
+    half = np.array([1.62, 1.55, 1.18]); y = sh - 1.05
+    z = back[np.abs(back[:, 1] - y) < 1.3][:, 2].min() - half[2] + .10
+    v, f = block([0, y, z], half, 14, 32, 14)
+    big, w3 = food_mark(1.15), stamp("ANTAR MAKAN", (0, y - .92), .26)
+
+    def canvas(P, N):
+        a = orange * np.ones(P.shape); yy = P[..., 1] - y
+        lid = np.abs(yy - 1.02)
+        a = np.where((np.abs(yy - .86) < .055)[..., None], grey, a)
+        edge = np.sort(np.abs(P - [0, y, z]) / half, axis=-1)[..., 1] > .955
+        a = np.where(edge[..., None], dark, a)
+        rear = N[..., 2] < -.6; ink = np.maximum(big(-P[..., 0], yy - .10), w3(-P[..., 0], P[..., 1])) * rear
+        for s in (1, -1):
+            ink = np.maximum(ink, big((P[..., 2] - z) * -s, yy - .02) * (N[..., 0] * s > .6))
+        a = a * (1 - ink[..., None]) + .96 * ink[..., None]
+        return a, -.02 * bump(lid, .015) + .008 * waves(P, (.6, .6, .6), 161)
+    hold = b.bone(Spine2=.6, Spine1=.4)
+    b.pieces.append(Piece("Box", v, f, np.tile(hold, (len(v), 1)), canvas, size=1024, thick=0, rough=.7))
+    for s in (1, -1):
+        t = np.linspace(0, 1, 30)
+        g = np.stack([s * (1.12 + .42 * ease(t, .35, 1)), sh + .55 - 2.55 * t, 0 * t + 3], 1)
+        pos, nn, ww = b.drop(g, np.tile(Z, (30, 1)), [J], reach=3); ok = ~np.isnan(pos[:, 0]); pos, nn = pos[ok], nn[ok]
+        up = np.stack([np.full(8, s * 1.12), 0 * np.arange(8) + 9, np.linspace(z + half[2], pos[0, 2], 8, endpoint=False)], 1)
+        top_, n2, _ = b.drop(up, np.tile(Y, (8, 1)), [J], reach=1); ok = ~np.isnan(top_[:, 0])
+        tail = np.array([[s * 1.62, sh - 2.10, z + half[2] + .60], [s * 1.40, sh - 2.15, z + half[2] - .05]])
+        path = np.vstack([top_[ok] + n2[ok] * .05, pos + nn * .05, tail]); n = np.vstack([n2[ok], nn, [[s, 0, 0], [s, 0, 0]]])
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; k = np.linspace(0, d[-1], 44)
+        path = gaussian_filter(np.stack([np.interp(k, d, path[:, i]) for i in range(3)], 1), (1.2, 0)); n = unit(np.stack([np.interp(k, d, n[:, i]) for i in range(3)], 1))
+        path = clear(r, F, path, .05)
+        v, f = tube(path, .16, 4, .2, n)
+        w = b.body.weights(path, lambda p, w: sum(w[:, b.J[i + j]] for i in ("Left", "Right") for j in ("Arm", "ForeArm", "Hand")) + w[:, b.J["Head"]] < .3)
+        b.solid("BoxStrap" + "LR"[s < 0], v, f, even(np.repeat(w, 4, 0), f, 8, .7), dark, .7)
+    shoes(b, (.09, .09, .10), (.16, .16, .17), top=.90, low=.50, mouth=.45)
+
+
+def batik_cloth(width=2.3, size=1100, seed=4):
+    """A repeating batik of our own: winged leaves and curling vines on black. Returns colour(u, v) in decimetres."""
+    g = np.random.default_rng(seed)
+    im = Image.new("RGB", (size, size), (30, 24, 23)); d = ImageDraw.Draw(im)
+    rust, cream, ochre, brown = (132, 58, 34), (206, 172, 122), (164, 114, 64), (92, 56, 38)
+    each = [(i * size, j * size) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+    line = lambda p, c, w: [d.line([(x + a, y + b_) for x, y in p], fill=c, width=w, joint="curve") for a, b_ in each]
+    poly = lambda p, c: [d.polygon([(x + a, y + b_) for x, y in p], fill=c) for a, b_ in each]
+
+    def curl(x, y, turn, size_, c, w, hand=1):
+        """A fern that rolls up, with small leaves along its back."""
+        t = np.linspace(0, 1, 40); ang = turn + hand * 5.2 * t ** 1.6; st = size_ * (1 - .82 * t) / 14
+        p = np.cumsum(np.stack([np.cos(ang) * st, np.sin(ang) * st], 1), 0) + [x, y]
+        line([tuple(q) for q in p], c, w)
+        for i in range(4, 30, 4):
+            n = np.array([np.sin(ang[i]), -np.cos(ang[i])]) * hand; q = p[i]; e = np.array([np.cos(ang[i]), np.sin(ang[i])])
+            L = size_ * .11 * (1 - t[i] * .6)
+            poly([tuple(q), tuple(q + n * L * .6 + e * L * .5), tuple(q + n * L * 1.3 + e * L * .9), tuple(q + n * L * .4 + e * L * 1.1)], c)
+
+    def wing(x, y, turn, L, c, vein, n=7, hand=1):
+        """A bird-like leaf: long lobes fanning out from a curved spine."""
+        for i in range(n):
+            k = i / (n - 1); a = turn + hand * (k * 1.7 - .3); r = L * (1 - .52 * k)
+            o = np.array([x, y]) + L * .16 * i * np.array([np.cos(turn + hand * 2.2), np.sin(turn + hand * 2.2)]) * .5
+            t = np.linspace(0, 1, 14); mid = o + np.stack([np.cos(a + hand * .7 * t), np.sin(a + hand * .7 * t)], 1) * (r * t)[:, None]
+            nn = np.stack([-np.sin(a + hand * .9 * t), np.cos(a + hand * .9 * t)], 1); wd = (r * .13 * np.sin(np.pi * np.minimum(t * .95 + .05, 1)) ** .7)[:, None]
+            edge = np.vstack([mid + nn * wd, (mid - nn * wd)[::-1]])
+            out = np.vstack([mid + nn * (wd + 5), (mid - nn * (wd + 5))[::-1]])
+            poly([tuple(q) for q in out], (34, 25, 22)); poly([tuple(q) for q in edge], c)
+            line([tuple(q) for q in mid[1:-1]], vein, 3)
+            for j in range(2, 12, 2):
+                line([tuple(mid[j]), tuple(mid[j] + nn[j] * wd[j] * .8 + (mid[j] - mid[j - 1]) * .8)], vein, 2)
+    for _ in range(110):
+        curl(*g.uniform(0, size, 2), g.uniform(0, 6.3), g.uniform(60, 130), [brown, ochre, rust][g.integers(3)], int(g.integers(3, 6)), g.choice([-1, 1]))
+    spots = [(.22, .20, 2.2, 1), (.74, .34, .4, -1), (.30, .66, .9, -1), (.78, .82, 2.9, 1), (.50, .06, 3.6, -1), (.04, .46, 5.2, 1), (.55, .56, 4.4, 1)]
+    for i, (x, y, t, h) in enumerate(spots):
+        wing(x * size, y * size, t, size * .30, [cream, rust][i % 2], [ochre, (60, 26, 18)][i % 2], hand=h)
+        wing(x * size + 40, y * size + 60, t + 2.6, size * .19, [rust, cream][i % 2], [(60, 26, 18), ochre][i % 2], 5, -h)
+        curl(x * size, y * size, t + 1.2, 230, cream, 7, h); curl(x * size, y * size, t - 1.4, 200, ochre, 6, -h)
+    for x, y in g.uniform(0, size, (520, 2)):
+        if sum(im.getpixel((int(x), int(y)))) < 90:
+            d.ellipse([x - 3.5, y - 3.5, x + 3.5, y + 3.5], fill=ochre)
+    m = np.asarray(im, float) / 255; k = size / width
+    return lambda u, v: np.stack([map_coordinates(m[..., c], [(-v * k) % size, (u * k) % size], order=1, mode="grid-wrap") for c in range(3)], -1)
+
+
+@outfit
+def batik(b):
+    """Long-sleeved batik shirt worn loose, charcoal trousers, watch, black shoes."""
+    bottom = b.crotch - .02
+    r = b.room([-6.2, bottom - .5, -2.4], [6.2, b.neck + 1.2, 3.0], .09)
+    tile = batik_cloth()
+
+    def pattern(P, N):
+        x, y = P[..., 0], P[..., 1]
+        tone = tile(1.75 * np.abs(np.arctan2(x, P[..., 2] - .1)) + .95, y)
+        for s, sg in (("Left", 1), ("Right", -1)):
+            A, B = b.at[s + "Arm"], b.at[s + "Hand"]; ax = unit(B - A)
+            t, q = b.arm(P, s); on = (t > .16) & (q < 1.3) & (np.sign(x) == sg)
+            u = unit(np.cross(ax, Z)) * sg; w = Z
+            tone = np.where(on[..., None], tile(.62 * np.arctan2((P - A) @ w, (P - A) @ u) + 1.1, -(P - A) @ ax), tone)
+        return tone
+
+    def dye(P, N, a, h):
+        buttons_ = np.abs(a - np.array([.12, .09, .08])).sum(-1) < 1e-6
+        return np.where(buttons_[..., None], a, pattern(P, N)), h
+    shirt, S = kemeja(b, r, [.5, .4, .3], bottom, sleeve=1.99, extra=dye, buttons=(.12, .09, .08), pockets=(), neck_v=.12, collar_=False)
+    shirt_collar(b, r, S, [.5, .4, .3], .12, paint=lambda P, N: tile(P[..., 0] * 1.0 + .4, P[..., 1] * 1.0 - P[..., 2] * .5))
+    trousers(b, [.17, .17, .18], SLACKS, .30, b.waist - .3, crease=.012, under=(r, S, bottom + .05))
+    wristwatch(b, "Left", (.05, .05, .05))
+    shoes(b, (.04, .038, .038), (.03, .03, .03), top=.80, low=.42, mouth=.46, rough=.32)
+
+
+@outfit
+def kantoran(b):
+    """Office worker: white shirt, dark tie, navy trousers, black belt and shoes."""
+    y = b.waist + .02
+    r = b.room([-6.2, y - .9, -2.4], [6.2, b.neck + 1.2, 2.9], .085)
+    trousers(b, [.115, .14, .20], SLACKS, .30, y + .16, rise=.09, crease=.012)
+    shirt, S = kemeja(b, r, [.90, .915, .94], y - .1, tuck=y, sleeve=1.99, buttons=(.80, .81, .84), pockets=((.86, -1.12),),
+                      pocket=lambda P, N, h, at: flap_pocket(P, N, h, at, (.40, .44), flap=False), neck_v=.0, close=.30, loose=.45,
+                      rooms=[(y - .5, .03), (y, .04), (y + .25, .05), (y + .7, .11), (b.waist + .9, .13), (b.shoulder - .5, .11)])
+    necktie(b, [shirt], [.10, .115, .155], y + .02)
+    belt(b, y, out=.29)
+    wristwatch(b, "Left", (.05, .05, .05))
     shoes(b, (.035, .033, .033), (.03, .03, .03), top=.80, low=.42, mouth=.46, rough=.32)
