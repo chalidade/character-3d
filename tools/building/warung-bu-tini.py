@@ -8,7 +8,6 @@ M("Plaster", image=stained((222, 211, 188), 3, amount=.75), rough=.95); M("Inner
 M("Wood", image=wood((168, 118, 72)), rough=.75); M("Dark", image=wood((132, 90, 54), seed=6), rough=.8); M("Top", image=wood((182, 130, 80), seed=9), rough=.5, coat=.1); M("Zinc", image=image((150, 154, 158), noise(512, (40, .05), (9, .04), (1.2, .03), seed=4)), rough=.5, metal=.45)
 H.fl = FL = .10; HW, D = 2.52, 3.0; IN = .12; CT = .86; ZF, X1 = 1.45, 3.30                 # floor, half width and depth of the walls, their thickness, counter height, edges of the slab
 roof = lambda z: 3.40 + (z + 0.0) * .245                                              # underside of the main roof
-WAVE = [(k, .012 * np.sin(2 * np.pi * k)) for k in np.linspace(0, 1, 7)]
 
 # --- slab, posts and walls ---------------------------------------------------------------------------------------------------------
 box("Concrete", -X1, X1, 0, FL, -D - .25, ZF, 2.6, .8, skip="d"); H.floor(-X1, X1, -D - .25, ZF, FL)
@@ -16,11 +15,7 @@ H.sheet("Floor", rect(0, 0, 2 * HW - .2, D - .2), (-HW + .1, FL + .003, -.1), R,
 post = [(-HW + .065, -.065), (1.16, -.065), (HW - .065, -.065)]
 for x, z in post:
     box("Concrete", x - .11, x + .11, FL, FL + .17, z - .11, z + .11, 1.3); P(x - .08, x + .08, FL + .17, 3.38, z - .08, z + .08, along="y"); H.block(x - .11, x + .11, z - .11, z + .11, 3.3)
-def tall(o, a, x0, x1, y0, top0, top1, inside=True):
-    """A piece of wall from y0 up to a sloping top, plaster on both sides."""
-    o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); H.sheet("Plaster", Polygon([(x0, y0), (x1, y0), (x1, top1), (x0, top0)]), o, a, UP, 3.2, .6)
-    if inside:
-        l = x1 - x0; H.sheet("Inner", Polygon([(0, y0), (l, y0), (l, top0), (0, top1)]), o + a * x1 - n * IN, -a, UP, 3.2, .6)
+tall = H.tall
 tall((HW, 0, -D), L, 0, 2 * HW, FL, roof(-D), roof(-D))                               # back
 SB, SO = 1.22, 2.10                                                                  # the sides: solid at the back, then open above the counter up to the beam
 left = ((-HW, 0, -D), F, lambda s: roof(-D + s)); right = ((HW, 0, 0), B, lambda s: roof(-s))
@@ -45,25 +40,13 @@ for i in range(6):
     y = 1.65 + i * .072; a = np.array([-HW - .034, y, -D + vx[0]]); H.quad("Dark", a, a + np.array([0, 0, vx[1] - vx[0]]), a + np.array([.032, .055, vx[1] - vx[0]]), a + np.array([.032, .055, 0]), .5, both=True)
 
 # --- roofs ------------------------------------------------------------------------------------------------------------------------------
-def zinc(o, a, b, w, l, t=.004):
-    H.ribbed("Zinc", o, a, b, w, l, WAVE, .085, 1.6, step=.6, both=True, smooth_=True)
+zinc = H.zinc
 zb, zt = -D - .42, .42; sl = unit(np.array([[0, .245, 1.]]))[0]; o = np.array([HW + .42, roof(zb) + .10, zb]); l = (zt - zb) / sl[2]
 zinc(o, L, sl, 2 * HW + .84, l)
-for x in np.linspace(-HW - .34, HW + .34, 7):                                         # rafters and purlins
-    a = np.array([x, roof(zb) + .035, zb + .06]); q = l - .1; n = np.cross(R, sl) * -1; n = n if n[1] > 0 else -n
-    for u0, u1, v0, v1 in ((-.03, .03, -.05, .04),):
-        c = lambda u, s, v: a + np.array([u, 0, 0]) + sl * s + n * v
-        for face in (((u0, 0, v0), (u1, 0, v0), (u1, q, v0), (u0, q, v0)), ((u1, 0, v0), (u1, 0, v1), (u1, q, v1), (u1, q, v0)), ((u0, q, v0), (u0, q, v1), (u0, 0, v1), (u0, 0, v0)), ((u0, q, v0), (u1, q, v0), (u1, q, v1), (u0, q, v1)), ((u1, 0, v0), (u0, 0, v0), (u0, 0, v1), (u1, 0, v1))):
-            H.quad("Wood", *(c(*k) for k in face), .42)
+H.rafters(np.linspace(-HW - .34, HW + .34, 7), roof, zb, sl, l)
 for z in (zt - .03, zb + .05):
     P(-HW - .40, HW + .40, roof(z) - .015, roof(z) + .085, z - .02, z + .02)
-def canopy(o, a, w, l, y0, y1, arms, cut=0):
-    """A lower roof along a wall: from height y1 at the wall down to y0, on slanting brackets."""
-    o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); d = n * l + np.array(UP) * (y0 - y1); L_ = np.linalg.norm(d); d = d / L_; zinc(o + UP * np.array(y1) + a * w, -a, d, w, L_) if np.cross(-a, d)[1] > 0 else zinc(o + UP * np.array(y1), a, d, w, L_)
-    e = o + n * (l - .05) + UP * np.array(y0 - .055); H.bar("Wood", o + n * (l - .07), a, .01, w - .01, y0 - .075, y0 - .01, -.02, .02); H.bar("Wood", o, a, .01, w - .01, y1 - .10, y1 - .02, .0, .05)
-    for s in arms:
-        p = lambda u, y: o + a * s + n * u + UP * np.array(y)
-        H.bent("Wood", [p(.02, y1 - .10), p(l * .5, (y0 + y1) / 2 - .06), p(l - .06, y0 - .045)], .034, 4, step=.3); H.bent("Wood", [p(.01, y0 - .42), p(l * .33, y0 - .20), p(l * .66, y0 + .02)], .032, 4, step=.3)
+canopy = H.canopy
 canopy((-HW - .10, 0, 0), R, 2 * HW + .20, 1.02, 2.20, 2.56, (.17, 3.78, 2 * HW + .03)); canopy((-HW, 0, -D + SB - .08), F, D - SB + .06, .80, 2.20, 2.50, (.10, D - SB)); canopy((HW, 0, 0), B, d1 + .10, .80, 2.20, 2.50, (.04, 1.64, d1 + .06))
 
 # --- counter ------------------------------------------------------------------------------------------------------------------------------

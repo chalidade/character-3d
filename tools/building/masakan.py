@@ -3,6 +3,7 @@ from sayur import *
 
 S = .45                                                                              # height of a seat: what `character.sit()` expects
 
+WAVE = [(k, .012 * np.sin(2 * np.pi * k)) for k in np.linspace(0, 1, 7)]          # one ripple of a zinc sheet
 f_ = lambda s, b=BLACK: ImageFont.truetype(b, s)
 
 
@@ -168,6 +169,34 @@ class Eatery(Shop):
         a = np.linspace(0, 2 * np.pi, 15); k = self.r.uniform(0, 6); g = np.array([np.stack([x + s * v * np.cos(a) * (1 + .08 * np.sin(a * 5 + k)), y + s * u + 0 * a, z - s * .8 * v * np.sin(a) * (1 + .08 * np.cos(a * 4 + k))], 1) for u, v in [(-.26, 0), (-.255, .045), (-.21, .075), (-.13, .078), (-.07, .050), (-.045, .014), (-.02, .012), (0, .034)]]); self.put("Bag", turn_in(*skin(g)))
         for i in range(6):
             self.lump("Paper", (x + self.r.normal(0, .02) * s, y - s * self.r.uniform(.12, .21), z + self.r.normal(0, .016) * s), .075 * s, .034 * s, self.r.uniform(0, 3), self.r.uniform(-1, 1), .35, int(self.r.integers(1e6)), .12)
+
+    # --- walls and roofs of small eating places ---------------------------------------------------------------------------------
+    def tall(self, o, a, x0, x1, y0, top0, top1, inside=True, mat="Plaster", inner="Inner", thick=.12):
+        """A piece of wall from y0 up to a sloping top, plaster on both sides."""
+        o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); self.sheet(mat, Polygon([(x0, y0), (x1, y0), (x1, top1), (x0, top0)]), o, a, UP, 3.2, .6)
+        if inside:
+            l = x1 - x0; self.sheet(inner, Polygon([(0, y0), (l, y0), (l, top0), (0, top1)]), o + a * x1 - n * thick, -a, UP, 3.2, .6)
+
+    def zinc(self, o, a, b, w, l, mat="Zinc"):
+        """A corrugated roof sheet from o along a (w) and down or up b (l)."""
+        self.ribbed(mat, o, a, b, w, l, WAVE, .085, 1.6, step=.6, both=True, smooth_=True)
+
+    def rafters(self, xs, roof, zb, sl, l, mat="Wood"):
+        """Beams under a roof that slopes along sl from its back edge zb; roof(z): height of the underside."""
+        for x in xs:
+            a = np.array([x, roof(zb) + .035, zb + .06]); q = l - .1; n = np.cross(R, sl) * -1; n = n if n[1] > 0 else -n
+            for u0, u1, v0, v1 in ((-.03, .03, -.05, .04),):
+                c = lambda u, s, v: a + np.array([u, 0, 0]) + sl * s + n * v
+                for face in (((u0, 0, v0), (u1, 0, v0), (u1, q, v0), (u0, q, v0)), ((u1, 0, v0), (u1, 0, v1), (u1, q, v1), (u1, q, v0)), ((u0, q, v0), (u0, q, v1), (u0, 0, v1), (u0, 0, v0)), ((u0, q, v0), (u1, q, v0), (u1, q, v1), (u0, q, v1)), ((u1, 0, v0), (u0, 0, v0), (u0, 0, v1), (u1, 0, v1))):
+                    self.quad(mat, *(c(*k) for k in face), .42)
+
+    def canopy(self, o, a, w, l, y0, y1, arms, cut=0, mat="Wood"):
+        """A lower roof along a wall: from height y1 at the wall down to y0, on slanting brackets."""
+        o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); d = n * l + np.array(UP) * (y0 - y1); L_ = np.linalg.norm(d); d = d / L_; self.zinc(o + UP * np.array(y1) + a * w, -a, d, w, L_) if np.cross(-a, d)[1] > 0 else self.zinc(o + UP * np.array(y1), a, d, w, L_)
+        self.bar(mat, o + n * (l - .07), a, .01, w - .01, y0 - .075, y0 - .01, -.02, .02); self.bar(mat, o, a, .01, w - .01, y1 - .10, y1 - .02, .0, .05)
+        for s in arms:
+            p = lambda u, y: o + a * s + n * u + UP * np.array(y)
+            self.bent(mat, [p(.02, y1 - .10), p(l * .5, (y0 + y1) / 2 - .06), p(l - .06, y0 - .045)], .034, 4, step=.3); self.bent(mat, [p(.01, y0 - .42), p(l * .33, y0 - .20), p(l * .66, y0 + .02)], .032, 4, step=.3)
 
     # --- for the carts ---------------------------------------------------------------------------------------------------------
     def wheel(self, node, x, z, r, out, spokes=32):
