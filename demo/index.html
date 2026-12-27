@@ -27,7 +27,8 @@
   button[aria-pressed="true"] { background: var(--on); color: #fff; border-color: transparent; }
   kbd { font: inherit; font-size: 13px; opacity: .65; }
   [hidden] { display: none !important; }
-  #dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-items: center; }
+  #dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+  #dock button { pointer-events: auto; }
   #tabs { display: flex; background: var(--panel); border-radius: 10px; padding: 3px; }
   #tabs button { border: 0; background: none; border-radius: 8px; min-height: 40px; padding: 6px 14px; }
   #tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
