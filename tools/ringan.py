@@ -13,8 +13,9 @@ import meshoptimizer as mo
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent / "character"))
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent / "character")]
 from glb import GLB
+from adik import adik
 
 _f, _u, _z = ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_uint), ctypes.c_size_t
 mo.simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [_u, _u, _z, _f, _z, _z, _f, _z, _f, _z, ctypes.POINTER(ctypes.c_ubyte), _z, ctypes.c_float, ctypes.c_uint, _f]    # the package forgets to say so
@@ -26,9 +27,10 @@ DROP = {"Teeth", "Tongue", "Lashes", "Whiskers", "Buckle"}
 SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
-CARE = {"ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2))}
+CARE = {"ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
+        "adik": dict(budget=26000, shape=adik), "pemain-ojol": dict(budget=22000)}
 # further light copies with some parts left out: the copy's name -> (whose, without)
-ALSO = {"anak-kuncir-tanpa-tas": ("anak-sd-kuncir", {"Backpack", "BagStrap"})}
+ALSO = {"adik": ("anak-sd-bob", {"Backpack", "BagStrap"}), "pemain-ojol": ("pengemudi-ojol", set())}
 
 
 class File:
@@ -84,13 +86,16 @@ def collar(parts, name, low, around=72):
 
 def light(src, out, lent):
     """lent: names of the clips it can borrow, which are left out."""
-    f = File(src); g = f.g; parts = []; care = CARE.get(Path(src).stem, {}); without = DROP | ALSO.get(Path(out).stem, ("", set()))[1]
+    f = File(src); g = f.g; parts = []; care = CARE.get(Path(out).stem, {}); without = DROP | ALSO.get(Path(out).stem, ("", set()))[1]
     for m in g["meshes"]:
         for p in m["primitives"]:
             mat = g["materials"][p["material"]]; name = mat["name"]
             if m["name"].startswith("Prop_") or name in without or m["name"] in without or (name == "Hair" and m["name"] == "Hair"):
                 continue
-            pbr = mat["pbrMetallicRoughness"]; at = p["attributes"]
+            pbr = mat["pbrMetallicRoughness"]
+            if mat.get("alphaMode") == "BLEND" and pbr.get("baseColorFactor", [1] * 4)[3] < .5:
+                continue                                      # clear glass: one plain picture can't be seen through
+            at = p["attributes"]
             part = dict(name=name, idx=f.acc(p["indices"]).ravel().astype(np.uint32), **{k: f.acc(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0", "COLOR_0")})
             part["morph"] = {n: f.acc(t["POSITION"]) for n, t in zip(m.get("extras", {}).get("targetNames", []), p.get("targets", [])) if n in SHAPES}
             if name == "Skin":                                # a coarser shirt must not let the arm through
@@ -116,6 +121,7 @@ def light(src, out, lent):
                 pic = Image.new("RGB", (8, 8), tuple(int(x * 255 + .5) for x in linear(factor[:3])))
             part.update(size=size, pic=pic, area=area, factor=factor); parts.append(part)
 
+    if "shape" in care: care["shape"](parts)
     if "collar" in care: parts.append(collar(parts, *care["collar"]))
 
     # one picture: squares of 2^n fill a big square in reading order, largest first
@@ -125,9 +131,10 @@ def light(src, out, lent):
         at += n * n; pad = 2 if n > 8 else 0
         q = np.asarray(p["pic"].resize((n - 2 * pad,) * 2, Image.LANCZOS)); sheet.paste(Image.fromarray(np.pad(q, ((pad, pad), (pad, pad), (0, 0)), mode="edge")), (x, y))
         p["to"] = (x + pad, y + pad, n - 2 * pad); used = [max(used[0], x + n), max(used[1], y + n)]
+    assert max(used) <= big, f"{Path(out).stem}: the pictures don't fit"
     sheet = sheet.crop((0, 0, *used))
 
-    fine = lambda p: {"Skin": .22, "Eyes": .12, "Fur": .45, "Skull": .45, "Jaw": .45, "TeethUpper": .3, "TeethLower": .3, **care.get("fine", {})}.get(p["name"], 1.0)
+    fine = lambda p: {"Skin": .22, "Face": .12, "Eyes": .12, "Fur": .45, "Skull": .45, "Jaw": .45, "TeethUpper": .3, "TeethLower": .3, **care.get("fine", {})}.get(p["name"], 1.0)
     total = sum(len(p["idx"]) for p in parts) / 3
 
     def thin(p, err):
