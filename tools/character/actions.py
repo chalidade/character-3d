@@ -133,6 +133,12 @@ def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False
         f = lambda t: K(handR=(-.155, b + .015, .085), poleR=(-.7, -1, .1), pointR=(.10, 1, -.12), palmR=(1, .1, -.15), head=(.05 + .03 * np.sin(t * 2.3), .10 * np.sin(t * 1.1), .10), chest=(0, .03 * np.sin(t), 0), curl=(.25, .42),
                         handL=(.20 + .03 * np.sin(t * 2.2), hip + .16 + .03 * np.sin(t * 2.9), .27), poleL=(.7, -.8, -.7), pointL=(-.1, .15, 1), palmL=(-.35, .9, 0))
         once("Phone", T(20, f, (.7, 4.6)) + [(5.3, K())], 5.3, prop="Phone")
+    if "Offer" in extra:                                     # an open hand towards what is for sale: "please, come in"
+        def f(t):
+            j = np.sin((t - .55) * 3.2)
+            return K(handR=(-.40 - .035 * j, chest - .10 + .015 * j, .36), poleR=(-.55, -1, -.35), pointR=(-.55, .12, 1), palmR=(.25, 1, -.05), handL=(.07, hip + .19, .235), poleL=(1, -.6, -.4), pointL=(-1, .12, .30), palmL=(.05, .2, -1),
+                     chest=(.07, -.07, 0), turn=(.03, -.04, 0), head=(.05 + .05 * np.sin(t * 3.2), -.14, -.05), curl=(.18, .06))
+        once("Offer", T(16, f, (.55, 2.9)) + [(3.5, K())], 3.5)
     if "Count" in extra:                                     # the thumb slides note after note off the stack
         def f(t):
             j = .5 + .5 * np.sin(t * 9)

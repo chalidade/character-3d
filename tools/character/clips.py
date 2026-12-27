@@ -52,7 +52,8 @@ def ease_ends(q, r, pose_a=None, pose_b=None, n=8):
     return q, r
 
 
-def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extra=(), peaceful=False):
+def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extra=(), peaceful=False, stout=(0, 0)):
+    """stout: how far the arms hang away from a wide body (radians), and how much higher the hands rest on the lap (metres)."""
     sole = {}
     for side, sg in (("Left", 1), ("Right", -1)):
         p = shoe[shoe[:, 0] * sg > 0]
@@ -67,6 +68,12 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
         g.animation(name, np.arange(len(q)) / FPS, q, r, dict(duration=round((len(q) - 1) / FPS, 3), **extra))
         print(f"  {name:10s} {(len(q) - 1) / FPS:5.2f}s", extra)
 
+    def clear(W):                                              # keep the arms off a wide body
+        for side, sg in (("Left", 1), ("Right", -1)) if stout[0] else ():
+            for i, nm in enumerate(names):
+                if nm.startswith(side) and any(k in nm for k in ("Arm", "Hand")):
+                    W[..., i, :, :] = Rot.from_euler("z", sg * stout[0] * (1 if nm == side + "Arm" else .55)).as_matrix() @ W[..., i, :, :]
+
     def cycle(name, take, lo, hi, curl, contact):
         W, r = face_forward(*sk.retarget(bvh(take)))
         d, a, n = best_loop(W, r, lo, hi)
@@ -76,7 +83,7 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
         r = ground(sk, W, r, contact)
         speed = (r[-1, 2] - r[0, 2]) / (n / FPS)
         r[:, 2] -= np.linspace(r[0, 2], r[-1, 2], n + 1); r[:, 0] -= r[:, 0].mean(); r[:, 2] -= r[:, 2].mean()
-        sk.fingers(W, curl)
+        sk.fingers(W, curl); clear(W)
         # start on the left heel strike so walk and run stay in phase when blended
         f = sk.feet(W, r)[:-1]
         k = int((f[:, 0, 2] - f[:, 2, 2]).argmax())
@@ -95,7 +102,7 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     for side, sg in (("Left", 1), ("Right", -1)):              # feet a little apart, as drawn
         for bone in ("UpLeg", "Leg"):
             stand[J[side + bone]] = Rot.from_euler("z", sg * .045).as_matrix() @ stand[J[side + bone]]
-    sk.square_up(stand)
+    sk.square_up(stand); clear(stand)
     Wi = breathe(sk, stand, 150); sk.fingers(Wi, .22)
     ri = ground(sk, Wi, np.repeat(r[3:4], 151, 0)); ri[:, [0, 2]] = 0
     qi = sk.local(Wi)
@@ -128,7 +135,7 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     for side, sg in (("Left", 1), ("Right", -1)):
         hip, knee = P[J[side + "UpLeg"]], P[J[side + "Leg"]]
         leg = (knee - hip) / np.linalg.norm(knee - hip)
-        sk.reach(hold, r[s1], side, hip + (knee - hip) * .62 + [sg * .015, .128, 0], np.array([sg * .9, -.25, -.5]))
+        sk.reach(hold, r[s1], side, hip + (knee - hip) * .62 + [sg * .015, .128 + stout[1], 0], np.array([sg * .9, -.25, -.5]))
         sk.aim_hand(hold, side, leg * .95 + np.array([-sg * .30, -.12, 0]), np.array([-sg * .15, -1.0, 0]))
     W[s1] = hold; sk.fingers(W[s1:s1 + 1], .22)
     Wh = breathe(sk, W[s1], 150, .8); rh = np.repeat(r[s1:s1 + 1], 151, 0)

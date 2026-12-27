@@ -1,0 +1,130 @@
+{
+ "name": "bu-tini",
+ "about": "Bu Tini, pemilik warung, dari model sheet: hijab hijau laut, blus bunga, celemek hijau, kain batik, sandal biru.",
+ "scale": 1.02,
+ "head": 1.12,
+ "face_width": [0.04, 0.10],
+ "stout": [0.16, 0.05],
+ "targets": {
+  "macrodetails/asian-female-young": 0.45,
+  "macrodetails/asian-female-old": 0.55,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 0.203,
+  "macrodetails/universal-female-old-averagemuscle-averageweight": 0.248,
+  "macrodetails/universal-female-young-averagemuscle-maxweight": 0.248,
+  "macrodetails/universal-female-old-averagemuscle-maxweight": 0.303,
+  "expression/units/asian/mouth-corner-puller": 0.1,
+  "armslegs/l-upperarm-fat-incr": 0.5,
+  "armslegs/r-upperarm-fat-incr": 0.5,
+  "armslegs/l-lowerarm-fat-incr": 0.25,
+  "armslegs/r-lowerarm-fat-incr": 0.25,
+  "stomach/stomach-pregnant-incr": 0.35,
+  "buttocks/buttocks-volume-incr": 0.3,
+  "head/head-fat-incr": 0.7,
+  "neck/neck-double-incr": 0.4,
+  "chin/chin-width-incr": 0.5,
+  "cheek/l-cheek-volume-incr": 0.5,
+  "cheek/r-cheek-volume-incr": 0.5
+ },
+ "skin": "middleage_asian_female/middleage_lightskinned_female_diffuse2",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2330.6, 260.6],
+  "zoom": 4.2628,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [206, 484]],
+   [63, [308, 490]],
+   [6804, [536, 484]],
+   [6847, [434, 490]],
+   [3, [261, 455]],
+   [6787, [481, 455]],
+   [1069, [261, 496]],
+   [7761, [481, 496]],
+   [5055, [303, 604]],
+   [11672, [439, 604]],
+   [302, [371, 620]],
+   [407, [266, 661]],
+   [7167, [476, 661]],
+   [362, [371, 668]],
+   [468, [371, 681]],
+   [591, [371, 709]],
+   [5225, [371, 824]],
+   [5177, [159, 600]],
+   [11789, [583, 600]],
+   [5264, [141, 475]],
+   [11872, [601, 475]]
+  ],
+  "jaw": [
+   [600, 212],
+   [620, 204],
+   [640, 197],
+   [660, 188],
+   [680, 178],
+   [700, 168],
+   [720, 155],
+   [740, 142],
+   [760, 126],
+   [780, 106],
+   [800, 86],
+   [818, 58]
+  ],
+  "skin_area": [
+   [165, 440],
+   [200, 370],
+   [250, 300],
+   [300, 264],
+   [371, 252],
+   [440, 264],
+   [500, 310],
+   [545, 370],
+   [580, 440],
+   [578, 520],
+   [567, 600],
+   [543, 660],
+   [510, 720],
+   [467, 770],
+   [445, 792],
+   [371, 808],
+   [297, 792],
+   [275, 770],
+   [231, 720],
+   [198, 660],
+   [175, 600],
+   [163, 520]
+  ],
+  "ink": 0.45,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.25,
+  "lower_lash": 0.6,
+  "teeth_back": 0.09,
+  "lid": [434, 444],
+  "mouth": 681,
+  "jaw_base": [4.72, 4.92]
+ },
+ "wear": "bu_tini",
+ "clips": ["Offer", "Count"]
+}

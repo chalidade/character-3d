@@ -16,6 +16,7 @@ import beard
 import trim
 import wear
 import wear_more  # noqa: F401  registers more outfits
+import wear_tokoh  # noqa: F401  and the story's own people
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -609,7 +610,7 @@ if "uniform" in who:
     g.mesh("Print", world(v), uv, f, w, g.material("Print", g.texture(trim.print_cell(**who["uniform"]), "PNG"), rough=.9, alpha="BLEND"), n)
 if not args.no_anim:
     from clips import add_clips
-    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])), extra=who.get("clips", ()), peaceful=who.get("peaceful", False))
+    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])), extra=who.get("clips", ()), peaceful=who.get("peaceful", False), stout=who.get("stout", (0, 0)))
 if who.get("silver"):                                   # metallic paint over everything but the eyes
     for m in g.g["materials"]:
         if m["name"] in ("Skin", "Trousers", "Hair", "HairCap", "Belt", "Buckle", "Tin"):

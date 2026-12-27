@@ -150,7 +150,8 @@ test('a cat sits down where it stands and keeps its own pace', () => {
   assert.ok(Math.abs(c.speed - 0.7) < 0.02);
 });
 
-const OWN = { kuntilanak: ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'], wisudawati: ['Cheer'], 'manusia-silver': ['Salute'], 'tukang-parkir': ['Direct', 'Phone', 'Count'] };
+const OWN = { kuntilanak: ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'], wisudawati: ['Cheer'], 'manusia-silver': ['Salute'], 'tukang-parkir': ['Direct', 'Phone', 'Count'],
+  'bu-tini': ['Offer', 'Count'] };
 
 test('light copies share the bones, are small, and bring only the movements that cannot be lent', async () => {
   const read = async (path) => { const b = await readFile(new URL(path, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
