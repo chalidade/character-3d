@@ -68,6 +68,8 @@ face = Face(args.sheet, base, eye_mid["l"], eye_mid["r"])
 if not args.no_face:
     face.warp(base)
     face.jaw(base)
+    if who["portrait"].get("soft"):
+        face.soften(base, [f[1] for f in base_faces if f[0] == "body"])
 
 HEAD = who["head"]              # the drawn head is this much larger than the base mesh's
 head_base = base.copy()     # everything on the head is fitted and painted at the original size, then grown
@@ -372,7 +374,7 @@ def skin_surface(plain, P, C, mid):
     """Relief (creases, knuckles, veins) as a normal map, and where the skin is oily or dry."""
     l = plain.mean(-1)
     h = gaussian_filter(l, .8) - gaussian_filter(l, 7)
-    h = np.clip(h, -.06, .06) * 7 * C
+    h = np.clip(h, -.06, .06) * 7 * C * (1 - .85 * who["portrait"].get("soft", 0))
     gy, gx = np.gradient(h)
     n = np.dstack([-gx, gy, np.ones_like(h)])
     n /= np.linalg.norm(n, axis=-1, keepdims=True)

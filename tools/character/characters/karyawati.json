@@ -3,7 +3,13 @@
  "about": "Karyawati berhijab dari model sheet: setelan blazer cokelat, kacamata, tas jinjing.",
  "scale": 1.06,
  "head": 1.12,
+ "face_width": [0.03, 0.08],
  "targets": {
+  "expression/units/asian/mouth-open": -0.08,
+  "eyes/l-eye-scale-incr": 0.3,
+  "eyes/r-eye-scale-incr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.45,
+  "cheek/r-cheek-volume-incr": 0.45,
   "macrodetails/asian-female-young": 1,
   "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
   "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
@@ -29,6 +35,8 @@
  },
  "hair": null,
  "portrait": {
+  "soft": 0.9,
+  "small_mouth": 0.84,
   "corner": [2361.1, 277.1],
   "zoom": 4.1509,
   "eyes": [
@@ -101,7 +109,7 @@
   "broad_jaw": [-1.35, -0.9],
   "even": 0.45,
   "lower_lash": 0.4,
-  "teeth_back": 0.09,
+  "teeth_back": 0.3,
   "lid": [438, 448],
   "mouth": 671,
   "smile": {

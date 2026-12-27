@@ -4,6 +4,11 @@
  "scale": 1.06,
  "head": 1.12,
  "targets": {
+  "expression/units/asian/mouth-open": -0.08,
+  "eyes/l-eye-scale-incr": 0.2,
+  "eyes/r-eye-scale-incr": 0.2,
+  "cheek/l-cheek-volume-incr": 0.45,
+  "cheek/r-cheek-volume-incr": 0.45,
   "macrodetails/asian-female-young": 1,
   "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
   "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
@@ -44,6 +49,8 @@
  },
  "hair": null,
  "portrait": {
+  "soft": 0.9,
+  "small_mouth": 0.86,
   "corner": [
    2370.3,
    278.0
@@ -345,7 +352,7 @@
   ],
   "even": 0.35,
   "lower_lash": 0.6,
-  "teeth_back": 0.09,
+  "teeth_back": 0.3,
   "lid": [
    434,
    444
@@ -438,8 +445,5 @@
   }
  },
  "wear": "gamis_bergo",
- "face_width": [
-  0.04,
-  0.07
- ]
+ "face_width": [0.04, 0.09]
 }

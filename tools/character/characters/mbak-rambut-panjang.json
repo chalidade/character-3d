@@ -3,7 +3,13 @@
  "about": "Mbak berambut panjang dari model sheet: kardigan hitam, celana kulot merah muda, sepatu datar.",
  "scale": 1.06,
  "head": 1.12,
+ "face_width": [0.03, 0.07],
  "targets": {
+  "expression/units/asian/mouth-open": -0.08,
+  "eyes/l-eye-scale-incr": 0.25,
+  "eyes/r-eye-scale-incr": 0.25,
+  "cheek/l-cheek-volume-incr": 0.35,
+  "cheek/r-cheek-volume-incr": 0.35,
   "macrodetails/asian-female-young": 1,
   "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
   "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
@@ -29,6 +35,9 @@
  },
  "hair": null,
  "portrait": {
+  "soft": 0.9,
+  "teeth_back": 0.3,
+  "small_mouth": 0.84,
   "corner": [1900.7, 330.1],
   "zoom": 2.8928,
   "eyes": [

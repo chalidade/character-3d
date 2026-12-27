@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.interpolate import PchipInterpolator
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates, minimum_filter1d
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 import trimesh
@@ -243,6 +243,8 @@ def trousers(b, colour, room, hem, top, tris=9000, rise=.10, crease=.0, folds=.0
         fold = folds * waves(x, freq, 5, sharp=.7) * ease(t, .15, .6) + break_ * waves(x, (.4, 2.2, .4), 6) * (bump(t - 1.0, .12) + ease(t, 1.6, 1.95))
         tube_ = np.where(t > near[0], q - bare(t) - extra(t) - fold + .8 * (1 - ease(t, *near[1:])), 9)
         F = smin(F, tube_, .25)
+    if b.cut_legs is None:                                  # full calves stay inside the cloth
+        F = np.minimum(F, r.d - .06 + 2 * ease(b.ankle + .7 - x[..., 1], 0, .5) + 2 * ease(x[..., 1], b.knee, b.knee + .5))
     F = np.maximum(F, (x[..., 1] - top - .3))
     if under:                                               # stay inside the top that hangs over them
         q, G, low = under
@@ -916,28 +918,42 @@ def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", 
     # folds: swags round the neck, long ones down the chest and back
     swag = np.sin((y - ch - .30 * np.cos(ang + .5)) * 11 + 1.2 * np.sin(ang * 2 + .4)) * bump(y - ch + .55, .62)
     hang = waves(r.x, (.55, .10, .55), 101) * ease(b.neck - .1 - y, 0, 1.2)
-    F = F - folds * ((.075 if wrap else .022) * swag + .045 * hang + .03 * waves(r.x, (.5, .25, .5), 102) * ease(y, ch - .4, ch + .8))
+    calm_ = .25 + .75 * ease(drape(r.x), .1, .6)             # the hem itself lies flat
+    F = F - folds * calm_ * ((.075 if wrap else .035) * swag + .045 * hang + .03 * waves(r.x, (.5, .25, .5), 102) * ease(y, ch - .4, ch + .8))
     # the opening follows the face: under the chin, along the jaw, in front of the ears and over the hairline
-    line = np.array([(.14, 0), (.15, .15), (.21, .29), (.36, .41), (.55, .50), (.80, .585), (1.1, .645), (1.4, .665), (1.65, .635), (1.85, .53), (1.98, .33), (2.03, .12), (2.04, 0)])
+    line = np.array([(.14, 0), (.15, .17), (.21, .32), (.36, .435), (.55, .52), (.80, .59), (1.1, .635), (1.4, .645), (1.65, .59), (1.85, .46), (1.98, .28), (2.03, .11), (2.04, 0)])
+    m = b.base[b.used]; m = m[(np.abs(m[:, 0]) < .1) & (m[:, 2] > b.chin[2]) & (m[:, 1] > ch)]; low = m[:, 1].min() - ch + .07      # just above the edge of the chin
+    line[:, 0] = np.where(line[:, 0] < 1.4, low + (line[:, 0] - .14) * (1.4 - low) / 1.26, line[:, 0])
     k_ = np.linspace(0, 1, 13); g_ = np.linspace(0, 1, 90); line = np.stack([PchipInterpolator(k_, line[:, 0])(g_), PchipInterpolator(k_, line[:, 1])(g_) * wide], 1)
     ring_ = np.vstack([line, line[::-1] * [1, -1]]); near_ = cKDTree(np.vstack([ring_[:-1] + (ring_[1:] - ring_[:-1]) * t for t in np.linspace(0, 1, 6)]))
 
     def hole(p):
-        u = np.stack([p[..., 1] - ch, p[..., 0]], -1); inside = (np.abs(u[..., 1]) < np.interp(u[..., 0], line[:, 0], line[:, 1])) & (u[..., 0] > .14) & (u[..., 0] < 2.04)
+        u = np.stack([p[..., 1] - ch, p[..., 0]], -1); inside = (np.abs(u[..., 1]) < np.interp(u[..., 0], line[:, 0], line[:, 1])) & (u[..., 0] > low) & (u[..., 0] < 2.04)
         return np.where(p[..., 2] > zc - .1, near_.query(u.reshape(-1, 2))[0].reshape(u.shape[:-1]) * np.where(inside, -1, 1), 3)
-    e = hole(r.x); hug = (1 - ease(e, .06, .70)) * ease(z, zc - .1, zc + .3)
-    F = F * (1 - hug) + (gaussian_filter(r.skin, .09 / r.h) - .045) * hug          # and there the cloth lies on the skin
+    e = hole(r.x); hug = (1 - ease(e, .05, .48)) * ease(z, zc - .1, zc + .3)
+    # and there the cloth lies on the skin; below the jaw it hangs straight down from it, so that no neck shows under the chin
+    under = gaussian_filter(np.where(e < -.10, 1.5, gaussian_filter(r.skin, .06 / r.h)), .04 / r.h); reach = max(2, int(1.1 / r.h))
+    under = gaussian_filter(minimum_filter1d(under, reach, axis=1, origin=-((reach - 1) // 2)), .05 / r.h)
+    # folds that run round the face, deeper towards the neck, and one end thrown across to the other shoulder
+    ridge = np.sin(e * 15 + 1.6 * np.sin(ang * 1.5 + .6)) * ease(e, .08, .25) * (1 - ease(e, .8, 1.3)) * ease(z, zc - .1, zc + .3) * (1.2 - 1.05 * ease(y, ch + .3, ch + 1.5))
+    F = F - folds * .042 * ridge
+    if wrap:
+        t = (y - ch) + .42 * x + .42; F = F - folds * calm_ * .05 * (ease(t, -.05, .05) - ease(t, .05, .7)) * ease(z, zc + .1, zc + .6) * ease(-e, -1.6, -.9) * ease(e, .1, .3)
+    F = F * (1 - hug) + (under - .045) * hug
+    pit = ease(e, .04, .20) * ease(ch + 1.0 - y, 0, .4) * ease(z, zc - .1, zc + .2)
+    F = np.minimum(F, F * (1 - pit) + (gaussian_filter(F, .26 / r.h) - .05) * pit)      # no deep pits beside the chin
+    F = np.minimum(F, S - over * .5)                        # no fold dips into the clothes below
 
     def cloth(P, N):
         an = np.arctan2(P[..., 0], P[..., 2] - zc)
         up = ease(P[..., 1], ch - .2, ch + .9)
         e = hole(P)
         lines = np.sin(e * 16 + 1.5 * np.sin(an * 3)) * bump(e, .45) * up
-        h = folds * (.020 * lines + .016 * waves(P, (1.1, .22, 1.1), 103) * (1 - up) + .012 * waves(P, (.5, 1.8, .5), 104) * bump(P[..., 1] - ch + .45, .7))
+        h = folds * (.028 * lines + .016 * waves(P, (1.1, .22, 1.1), 103) * (1 - up) + .012 * waves(P, (.5, 1.8, .5), 104) * bump(P[..., 1] - ch + .45, .7))
         h = h - .010 * bump(e - .10, .014) - .009 * bump(drape(P) - .07, .012)
         return (np.array(colour) if paint is None else paint(P, N)) * (1 + .02 * waves(P, (.6, .6, .6), 105))[..., None], h
     b.covered = lambda p: np.ones(len(p), bool)
-    p = b.add(name, r, F, tris, cloth, [hole, drape], size=size, hide=.22, calm=14, thick=.05, turn=.20, rough=.88,
+    p = b.add(name, r, F, tris, cloth, [hole, drape], size=size, hide=.22, calm=14, thick=.045, turn=.07, rough=.88,
               allow=lambda q, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("ForeArm", "Hand")) < .1)
     return p, F
 
@@ -1171,7 +1187,7 @@ def combed_back(b, r, d, S, c, end, rng):
     return out
 
 
-def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None, below=None, face_=(.74, 1.24)):
+def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None, below=None, face_=(.74, 1.24), sleek=False):
     """Long wavy hair with a centre parting: thick locks laid over the skull and shoulders, cut out as one piece.
     back: combed back and behind the shoulders; end: height of the tips; below(p): positive under the edge of a hat."""
     x, y, z = np.moveaxis(r.x, -1, 0)
@@ -1201,18 +1217,18 @@ def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None
             line = np.stack([cx + 0 * ys, ys, zz], 1)[:, None] + dr[:, None] * w[None, :, None]
             q = line.reshape(-1, 3)
             out = np.minimum(r.at(d, q), r.at(S, q) - .02).reshape(60, -1)
-            hit = w[(out > .07).argmax(1)]
+            hit = w[(out > (0 if sleek else .07)).argmax(1)]
             hit[:24] = np.minimum(hit[:24], np.maximum.accumulate(hit[:24]))
             jaw = hit[26:30].mean()
             free = np.arange(60) > 27
-            hit = np.where(free, np.maximum(hit, np.minimum(jaw * .94, 1.05 + .05 * front)), hit)
+            hit = np.where(free, np.maximum(hit, np.minimum(jaw * .94, (.90 if sleek else 1.05) + .05 * front)), hit)
             hit = gaussian_filter(hit, 2.0)
             P_ = np.stack([cx, ys, zz], 1) + dr * hit[:, None]
             along = np.clip((ch + 1.0 - ys) / 2.5, 0, 1.5)
             ph = rng.uniform(0, 6.28) * .35 + i * .8
             tang = np.stack([dr[:, 2], 0 * t, -dr[:, 0]], 1)
             P_ += tang * (np.sin(ys * 3.6 + ph) * .13 * along)[:, None] + dr * (np.cos(ys * 3.6 + ph) * .07 * along)[:, None]
-            rad = np.interp(np.arange(60), [0, 10, 24, 44, 56, 59], [.13, .20, .25, .25, .13, .05])
+            rad = np.interp(np.arange(60), [0, 10, 24, 44, 56, 59], [.10, .13, .17, .22, .12, .05] if sleek else [.13, .20, .25, .25, .13, .05])
             paths.append((P_, rad, a * side))
     if back:
         paths = combed_back(b, r, d, S, np.array([0, ch + 1.35, zc]), b.shoulder - 1.75 if end is None else end, rng)
@@ -1306,7 +1322,7 @@ def kardigan(b):
         return a, h
     blouse(b, r, S, hem, rib, top=lambda p: b.neck + .3 - p[..., 1], clips=[vee, gap], cuff=2.12, name="Cardigan", curve_=0, size=2048, tris=9000)
     flats(b, (.13, .125, .13))
-    locks(b, r, S, (.27, .185, .135))
+    locks(b, r, S, (.27, .185, .135), face_=(.68, 1.18), sleek=True)
 
 
 # --- shirts with a collar, uniforms ---------------------------------------------------
@@ -1347,7 +1363,7 @@ def glasses(b, lens=(.02, .02, .025), alpha=None, frame=(.12, .12, .13), wide=.3
 
 def belt(b, y, colour=(.03, .03, .03), buckle=(.55, .55, .56), half=.18, out=.20, plate=(.26, .15)):
     r = b.room([-2.6, y - .6, -2.2], [2.6, y + .6, 2.4], .07, .16)
-    if b.cut_legs is None:
+    if b.cut_legs is None and "school" not in b.who:
         b.add("Belt", r, r.d - out, 1000, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * (bump(np.abs(P[..., 1] - y) - half + .05, .012))),
               [lambda p: half - np.abs(p[..., 1] - y)], size=512, hide=None, thick=.04, turn=.05, rough=.45, calm=20, fine=.5,
               allow=lambda q, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand", "UpLeg", "Leg")) < .3)
@@ -1393,7 +1409,8 @@ def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, e
     rooms = rooms or ([(tuck - .5, .05), (tuck, .06), (tuck + .45, .17), (b.waist + .9, .18), (b.shoulder - .5, .11)] if tuck else [(bottom - 1, .26), (b.hip, .24), (b.waist, .19), (b.shoulder - .5, .11)])
     arms = arms or ([(0, .08), (.5, .10), (1, .14), (1.6, .16), (1.9, .12), (2.2, .12)] if long else [(0, .08), (.4, .12), (.8, .18), (1.2, .2)])
     S = shirt_field(b, r, chest, arms, rooms, folds=folds, loose=(lambda y: loose * ease(y, tuck + .1, tuck + 1.1)) if tuck else loose, neck=.03, tucked=bool(tuck))
-    foot = lambda p: b.neck + .30 - .52 * ease(p[..., 2], -.4, .9) - p[..., 1]
+    high = .14 if "school" in b.who else 0                 # children's necks are thin: the collar closes higher up
+    foot = lambda p: b.neck + .30 + high - .52 * ease(p[..., 2], -.4, .9) - p[..., 1]
     vee = lambda p: np.where(p[..., 2] > .2, np.maximum(np.abs(p[..., 0]) - .62 * ease(p[..., 1], b.neck - .30 - neck_v, b.neck + .15), b.neck - .30 - neck_v - p[..., 1]), 9)
     low = lambda p: p[..., 1] - bottom - (0 if tuck else .16 * ease(np.abs(p[..., 0]), 1.0, 1.7))
 
@@ -1431,13 +1448,13 @@ def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, e
 def shirt_collar(b, r, S, colour, neck_v=.3, stand=.30, fall=.46, tip=.26, paint=None, close=.12):
     """Stand and leaf of a shirt collar, laid along the edge of the neck opening."""
     ax = np.array([0, 0, b.at["Neck"][2] + .10])
-    if b.cut_shirt is not None:                             # men's collars lie close to the neck and low, so that the neck shows
+    if b.cut_shirt is not None or "school" in b.who:        # men's and children's collars lie close to the neck and low, so that the neck shows
         close, stand, fall, tip = max(close, .36), stand * .85, fall * .88, tip * .8
     n = 53
     a = np.linspace(.36, 2 * np.pi - .36, n)
     d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
     f = ease(np.cos(a), -.6, .95)
-    y0 = b.neck + (.27 if b.cut_shirt is None else .17) - .60 * f
+    y0 = b.neck + (.17 if b.cut_shirt is not None else .31 if "school" in b.who else .27) - .60 * f
     t = np.linspace(.2, 2.4, 110)
 
     def out(y, m):

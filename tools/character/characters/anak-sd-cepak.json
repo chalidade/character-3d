@@ -4,9 +4,11 @@
  "scale": 0.97,
  "head": 1.26,
  "targets": {
+  "eyes/l-eye-scale-incr": 0.5,
+  "eyes/r-eye-scale-incr": 0.5,
   "macrodetails/asian-male-child": 1,
   "macrodetails/universal-male-child-averagemuscle-averageweight": 1,
-  "expression/units/asian/mouth-corner-puller": 0.15,
+  "expression/units/asian/mouth-corner-puller": 0.3,
   "expression/units/asian/mouth-open": -0.12
  },
  "skin": "young_asian_male/young_lightskinned_male_diffuse3",
@@ -43,6 +45,8 @@
   ]
  },
  "portrait": {
+  "soft": 0.8,
+  "small_mouth": 0.9,
   "corner": [
    2309.5,
    276.8

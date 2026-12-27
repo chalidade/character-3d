@@ -397,9 +397,9 @@ def wisudawati(b):
     F = G - .07
     medal(b, [p for p in b.pieces if p.name in ("Gown", "Stole")], r, F, tuple(sky), b.shoulder - 2.35)
     ring = lambda p: p[..., 1] - (b.shoulder + .22)
-    scarf, _ = hijab(b, r, G + .05, navy, ring, tris=9000, over=.06)
+    scarf, _ = hijab(b, r, G - .05, navy, ring, tris=9000, over=.08)
     diploma(b, (.72, .12, .12))
-    mortarboard(b, (.08, .08, .09), (.10, .10, .11), .27)
+    mortarboard(b, (.08, .08, .09), (.10, .10, .11), .36)
     b.covered = lambda p: np.ones(len(p), bool)
     bands(b, (.90, .89, .87), [lambda u, x, y: .055 - np.abs(u - .72), lambda u, x, y: .05 - np.abs(u - .50 - .12 * x),
                               lambda u, x, y: np.minimum(.06 - np.abs(y - .80 - .25 * u), .62 - u)], (.86, .85, .83), .10, .06, .5)
@@ -520,7 +520,7 @@ def tidy_hair(b, r, S, style, colour=(.125, .10, .09)):
         F = d - .085 - .05 * ease(y, top - .7, top) + .05 * bump(x, .05) * ease(y, top - .8, top - .2) * (z > zc - .6)
 
         def edge(p):
-            u = np.abs(p[..., 0]); front = np.maximum(ch + 2.30 - .55 * u - 2.6 * np.maximum(u - .50, 0) ** 1.5 * 1.6, ch + 1.62)
+            u = np.abs(p[..., 0]); front = np.maximum(ch + 2.30 - .50 * u - 2.9 * np.maximum(u - .46, 0) ** 1.6, ch + 1.42)
             back = ch + 1.55 - .95 * ease(zc - .10 - p[..., 2], .0, .55)
             t = ease(p[..., 2], zc - .22, zc + .12)
             return np.minimum(p[..., 1] - back * (1 - t) - front * t, near(p))
@@ -572,7 +572,7 @@ def tidy_hair(b, r, S, style, colour=(.125, .10, .09)):
         return c, (.006 if style == "poni" else .0035) * g_ - .03 * part
     head_only = lambda v, w: b.bone(Head=1) * (k := ease(v[:, 1], ch - .4, ch + .3)[:, None]) + (w * .4 + b.bone(Spine2=.6, Neck=.4) * .6) * (1 - k)
     b.covered = lambda p: np.ones(len(p), bool)
-    b.add("Locks", r, F, 7000, combed, clips, size=1024, hide=None, calm=10, thick=.02, turn=.03, rough=.8 if style == "cepak" else .55, fine=0, weigh=head_only, smooth=1,
+    b.add("Locks", r, F, 11000, combed, clips, size=1024, hide=None, calm=10, thick=.02, turn=.03, rough=.8 if style == "cepak" else .55, fine=0, weigh=head_only, smooth=1,
           allow=lambda q, w: sum(w[:, b.J[n]] for n in ARMS) < .1)
     w = b.bone(Head=1); pink = (.88, .34, .52)
     if style == "bob":                                      # a snap clip above her left temple
@@ -609,9 +609,9 @@ def school_bag(b, top, r, F, colour):
     parts, ws = [], []
     for s in (1, -1):
         n = 26; t = np.linspace(0, 1, n)
-        g = np.stack([s * (.80 + .34 * ease(t, .35, 1)), sh + .42 - 1.95 * t, 0 * t + 3], 1)
+        g = np.stack([s * (.98 + .20 * ease(t, .35, 1)), sh + .42 - 1.95 * t, 0 * t + 3], 1)
         pos, nn, _ = b.drop(g, np.tile(Z, (n, 1)), [top], 3); ok = ~np.isnan(pos[:, 0]); pos, nn = pos[ok], nn[ok]
-        up = np.stack([np.full(8, s * .80), 0 * np.arange(8) + 7, np.linspace(z + half[2], pos[0, 2], 8, endpoint=False)], 1)
+        up = np.stack([np.full(8, s * .98), 0 * np.arange(8) + 7, np.linspace(z + half[2], pos[0, 2], 8, endpoint=False)], 1)
         over, n2, _ = b.drop(up, np.tile(Y, (8, 1)), [top], 7); ok = ~np.isnan(over[:, 0])
         tail = np.array([[s * 1.30, sh - 1.75, z + half[2] + .55], [s * .95, sh - 1.80, z + half[2] - .05]])
         path = np.vstack([over[ok] + n2[ok] * .05, pos + nn * .05, tail]); m = np.vstack([n2[ok], nn, [[s, 0, 0], [s, 0, 0]]])
@@ -658,19 +658,22 @@ def sekolah(b):
                       rooms=[(y - .5, .03), (y, .04), (y + .22, .04), (y + .55, .12), (b.waist + .8, .13), (b.shoulder - .4, .09)])
     necktie(b, [shirt], red, y + .16)
     if skirt:
-        low = b.knee - 1.25
+        low = b.knee - .95
         rs = b.room([-3, low - .4, -2.6], [3, y + .5, 2.8], .07)
         x = rs.x; u = np.arctan2(x[..., 0], x[..., 2] - .1)
         fall = ease(y - x[..., 1], .15, 1.2)
         pleat = np.abs((u * 24 / (2 * np.pi)) % 1 - .5) * 2
-        F = b.trunk(x, curve([(low - 1, .66), (low, .52), (b.hip, .26), (y - .3, .10), (y, .06)]), square=2.1, loose=lambda y_: ease(y - y_, .3, 1.5)) + .10 * fall * pleat - .24 * fall * ease(x[..., 2], .2, 1.2)
+        F = b.trunk(x, curve([(low - 1, .90), (low, .72), (b.hip, .30), (y - .3, .12), (y, .07)]), square=2.1, loose=lambda y_: ease(y - y_, .3, 1.5)) + .12 * fall * pleat - .24 * fall * ease(x[..., 2], .2, 1.2)
+
+        near = r.at(S, x.reshape(-1, 3)).reshape(F.shape)
+        F = np.minimum(F, near - .06 + 2 * ease(np.abs(x[..., 1] - y), .30, .7))      # the waistband goes round the tucked shirt
 
         def wool(P, N):
             u = np.arctan2(P[..., 0], P[..., 2] - .1); k = (u * 24 / (2 * np.pi)) % 1; e = y - P[..., 1]
             edge = bump(np.minimum(k, 1 - k), .05) * ease(e, .26, .5)
-            return red * (1 - .16 * edge - .04 * (k > .5))[..., None], -.02 * edge - .014 * bump(e - .26, .014) - .009 * bump(P[..., 1] - low - .12, .012)
+            return red * (1 - .16 * edge - .04 * (k > .5))[..., None], -.02 * edge - .014 * bump(e - .14, .014) - .009 * bump(P[..., 1] - low - .12, .012)
         trousers(b, red, [(0, .04), (.4, .05), (1, .07)], b.knee - b.ground + .75, y - .1, folds=.01, tris=3000, size=256)      # shorts underneath
-        b.add("Skirt", rs, F, 9000, wool, [lambda p: p[..., 1] - low, lambda p: y + .10 - p[..., 1]], weigh=lap(b), size=1024, hide=None, calm=6)
+        b.add("Skirt", rs, F, 9000, wool, [lambda p: p[..., 1] - low, lambda p: y + .16 - p[..., 1]], weigh=lap(b), size=1024, hide=None, calm=6)
     else:
         trousers(b, red, [(0, .09), (.4, .10), (.8, .07), (1.1, .05)], b.knee - b.ground + .22, y + .14, rise=.08, crease=.012, folds=.03, tris=7000)
         belt(b, y, out=.37, half=.15, plate=(.20, .14))
