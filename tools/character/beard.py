@@ -28,7 +28,7 @@ def paint(skin, P, C, face, areas, colour, grey=None):
 
     def look(p):
         q = face.to_img(p[..., :2])
-        white = 0 * q[..., 0] if grey is None else np.clip((q[..., 1] - 770) / 45, 0, 1) * np.clip((120 - np.abs(q[..., 0] - 371)) / 50, 0, 1)
+        white = 0 * q[..., 0] if grey is None else np.clip((q[..., 1] - 750) / 60, 0, 1) * np.clip((165 - np.abs(q[..., 0] - 371)) / 80, 0, 1)
         return density(q, p[..., 2] - face.mid[2], areas), white
     d, white = look(P)
     d = d * C
@@ -36,7 +36,7 @@ def paint(skin, P, C, face, areas, colour, grey=None):
     hairs = gaussian_filter(rng.normal(size=C.shape).astype(np.float32), (.8, 3.5)) + gaussian_filter(rng.normal(size=C.shape).astype(np.float32), (3.5, .8))
     hairs /= hairs.std()
     k = np.clip(d * 1.25 + (d > .02) * .22 * hairs * (1 - d * .5) - .06, 0, .96)[..., None]
-    pale = np.clip(.10 + .75 * white + .16 * hairs, 0, 1)[..., None] if grey else 0
+    pale = np.clip(.24 + .60 * white + .20 * hairs, 0, 1)[..., None] if grey else 0
     c = colour * (1 - pale) + tips * pale
     return skin * (1 - k) + c * (1 + .12 * hairs)[..., None] * k, look
 
@@ -60,7 +60,7 @@ def strands(look, pos, nrm, faces, face, count=1500, length=.17, seed=4):
     long = length * (.45 + .75 * np.clip((face.to_img(p)[:, 1] - 700) / 130, 0, 1)) * rng.uniform(.7, 1.15, count) * thick
     v, uv, f, root = [], [], [], []
     for i in range(count):
-        k = len(v); w = .035 + .02 * rng.random(); u0 = rng.random() * .4 + (.5 if rng.random() < .04 + .75 * white[i] else 0)
+        k = len(v); w = .035 + .02 * rng.random(); u0 = rng.random() * .4 + (.5 if rng.random() < .22 + .6 * white[i] else 0)
         for s, wide, lift in ((0, 1, .0), (.55, .9, .012), (1, .35, .0)):
             for e in (-1, 1):
                 v.append(p[i] + n[i] * lift + down[i] * long[i] * s + side[i] * e * w * wide)

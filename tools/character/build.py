@@ -87,7 +87,7 @@ names = [n.split(":")[1] for n in names]
 weights = load_weights(f"{RIG}/weights.mixamo.json", ["mixamorig:" + n for n in names], len(base))
 
 shirt = Proxy(f"{AS}/clothes/male_casualsuit03", "male_casualsuit03")
-SHOES = who.get("shoes", "shoes02")
+SHOES = who.get("shoes", "shoes02")                     # wear.py may make its own: then this only sets the floor
 shoes = Proxy(f"{AS}/clothes/{SHOES}", SHOES)
 hair = Proxy(f"{AS}/hair/short02", "short02")
 eyes = Proxy(f"{AS}/eyes/high-poly", "high-poly")
@@ -116,7 +116,7 @@ if WEAR:
             pickle.dump((who, base, base_faces, names, heads, weights, ground, face, chin_low, parent, base_uv, SCALE), f)
         raise SystemExit
     outfit = wear.dress(who, base, base_faces, names, heads, weights, ground, face, chin_low, args.src)
-    hidden, SHORT = outfit.hidden, False
+    hidden, SHORT = outfit.hidden | (shoes.deleted if outfit.sole is None else set()), False
 else:
     live = True
     sv, sw = shirt.fit(base), shirt.skin(weights)
@@ -499,6 +499,9 @@ add("Lashes", lashes, g.material("Lashes", g.texture(lash_tex, "PNG"), rough=.9,
 # --- hair -------------------------------------------------------------------
 if style is not None:
     hv = cap_at
+    if WEAR and outfit.covered:                          # no hair poking through a hat
+        under = outfit.covered(grow(hv))
+        hair.faces = [f for f in hair.faces if not under[list(f[1])].all()]
     centre = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
     radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=True)
     add("HairCap", hair, g.material("HairCap", g.texture(cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
@@ -549,16 +552,19 @@ else:
     bv, bf = buckle(np.array([0, BELT, bz]))
     g.mesh("Buckle", world(bv), np.zeros((len(bv), 2)), [(p, [0] * 4) for p in bf], np.tile(hips, (len(bv), 1)),
            g.material("Metal", color=(*who["belt"]["buckle"], 1), rough=.35))
-pv = shoes.fit(base)
-shoe = lum(img(f"{AS}/clothes/{SHOES}/{SHOES}_diffuse.png"))
-if "boots" in who:
-    pv = trim.boots(pv, ground, shoes.faces)
-    P, N, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv, smooth_normals(pv, [f[1] for f in shoes.faces]))
-    shoe = trim.boot_paint(shoe, P, N, ground, who["boots"]["colour"])
+if WEAR and outfit.sole is not None:
+    pv = outfit.sole
 else:
-    P, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv)
-    shoe = paint_shoes(shoe, P[..., 1] - ground)
-add("Shoes", shoes, g.material("Shoes", g.texture(shoe), rough=who.get("boots", {}).get("rough", .85)), pos=pv)
+    pv = shoes.fit(base)
+    shoe = lum(img(f"{AS}/clothes/{SHOES}/{SHOES}_diffuse.png"))
+    if "boots" in who:
+        pv = trim.boots(pv, ground, shoes.faces)
+        P, N, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv, smooth_normals(pv, [f[1] for f in shoes.faces]))
+        shoe = trim.boot_paint(shoe, P, N, ground, who["boots"]["colour"])
+    else:
+        P, _ = raster(1024, 1024, shoes.uv, [f[1:] for f in shoes.faces], pv)
+        shoe = paint_shoes(shoe, P[..., 1] - ground)
+    add("Shoes", shoes, g.material("Shoes", g.texture(shoe), rough=who.get("boots", {}).get("rough", .85)), pos=pv)
 if "uniform" in who:
     t = trim.Trim(sv, sf, sn, sw)
     at = dict(zip(names, heads))
