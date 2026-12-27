@@ -93,6 +93,9 @@ export const KATALOG = [
   { id: 'lampu-merah', nama: 'Lampu merah', jenis: 'properti', file: 'lampu-merah.glb' },
   { id: 'pohon-pisang', nama: 'Pohon pisang', jenis: 'properti', file: 'pohon-pisang.glb' },
   { id: 'koper', nama: 'Koper', jenis: 'properti', file: 'koper.glb' },
+  { id: 'koper-lawas', nama: 'Koper lawas', jenis: 'properti', file: 'koper-lawas.glb' },
+  { id: 'galon-air', nama: 'Galon air', jenis: 'properti', file: 'galon-air.glb' },
+  { id: 'tas-antar', nama: 'Tas antar makanan', jenis: 'properti', file: 'tas-antar.glb' },
   { id: 'celengan', nama: 'Celengan', jenis: 'properti', file: 'celengan.glb' },
 ];
 export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot', properti: 'Properti' };
