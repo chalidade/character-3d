@@ -39,7 +39,7 @@ def tyre(c, r, width, rim, tread="street", seg=100, crown=.5):
         mesh = Mesh(p, t[:, ::-1])
     s0 = rad[0]
     side = [(h, s0), (h * 1.05, rim + (s0 - rim) * .75), (h * 1.04, rim + (s0 - rim) * .45), (h * .92, rim + (s0 - rim) * .12), (h * .82, rim), (h * .6, rim - .01 * r)]
-    return mesh + lathe(side, c, seg=72, sharp=60) + lathe([(-a, b) for a, b in side], c, seg=72, sharp=60)
+    return mesh + lathe(side, c, seg=72, sharp=60) + lathe([(-a, b) for a, b in side][::-1], c, seg=72, sharp=60)
 
 
 def rim_ring(c, r, width, deep):

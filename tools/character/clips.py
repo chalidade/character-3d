@@ -2,6 +2,7 @@
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot, Slerp
+from actions import add_actions
 from anim import BVH, FPS, Skeleton, best_loop, close_loop, face_forward
 
 
@@ -195,3 +196,4 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
         for side, sg in (("Left", 1), ("Right", -1)):
             sk.reach(W[k], r[k], side, ankles[side], np.array([sg * .10, 0, 1.0]), ("UpLeg", "Leg", "Foot"))
     emit("Dance", *ease_ends(sk.local(W), r, idle, idle, 9))
+    add_actions(emit, sk, Wi[0], ri[0], idle, ease_ends)

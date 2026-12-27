@@ -1,0 +1,193 @@
+"""Clips that are posed by hand instead of cut from mocap: fighting, falling, and sitting on vehicles.
+
+Every pose is a small set of numbers (where the hips, hands and feet are, how the trunk turns). The numbers are
+eased from key to key and the limbs solved each frame, so feet stay planted and hands travel in clean arcs.
+"""
+import json
+import os
+import struct
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+from scipy.spatial.transform import Rotation as Rot
+from anim import FPS
+
+SIDES = (("Left", 1), ("Right", -1))
+
+
+class Poser:
+    def __init__(self, sk, stand, root):
+        self.sk, self.stand, self.root = sk, stand.copy(), root.copy()
+        J = self.J = sk.J
+        P = sk.fk(stand[None], root[None])[0]
+        self.P = P
+        self.kids = {}
+        for n, i in J.items():
+            k = {i}
+            for j in range(i + 1, len(sk.names)):
+                if sk.parent[j] in k:
+                    k.add(j)
+            self.kids[n] = sorted(k)
+        # a standing pose written in our own numbers; every key starts from it
+        self.base = dict(hips=(0, 0, 0), turn=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), curl=(.25, .25))
+        for s, sg in SIDES:
+            c = s[0]
+            hand = J[s + "Hand"]
+            n, along = sk.palm(s)
+            self.base["hand" + c] = P[hand] - [0, 0, 0]; self.base["pole" + c] = (sg * .35, -.2, -1.0)
+            self.base["point" + c] = stand[hand] @ along; self.base["palm" + c] = stand[hand] @ n
+            self.base["foot" + c] = P[J[s + "Foot"]]; self.base["knee" + c] = (sg * .12, 0, 1.0); self.base["toe" + c] = (0, 0, 0)
+
+    def key(self, **k):
+        return {**self.base, **k}
+
+    def rot(self, W, bone, e):
+        """Turn a bone and everything on it: e = (pitch forward, turn to his left, lean to his right)."""
+        if np.any(np.abs(e) > 1e-6):
+            R = Rot.from_euler("YXZ", [e[1], e[0], -e[2]]).as_matrix()
+            for i in self.kids[bone]:
+                W[i] = R @ W[i]
+
+    def pose(self, k):
+        sk, J = self.sk, self.J
+        W, r = self.stand.copy(), self.root + k["hips"]
+        self.rot(W, "Hips", np.array(k["turn"]))
+        for b in ("Spine", "Spine1", "Spine2"):
+            self.rot(W, b, np.array(k["chest"]) / 3)
+        gone = np.array(k["turn"]) + k["chest"]                  # the head keeps looking ahead unless told otherwise
+        for b in ("Neck", "Head"):
+            self.rot(W, b, np.array(k["head"]) / 2 - gone * [.35, .42, .35] * (1 - k.get("limp", 0)))
+        for s, sg in SIDES:
+            c = s[0]
+            sk.reach(W, r, s, np.array(k["foot" + c]), np.array(k["knee" + c]), ("UpLeg", "Leg", "Foot"))
+            foot = [i for n, i in J.items() if n in (s + "Foot", s + "ToeBase", s + "Toe_End")]
+            R = Rot.from_euler("YXZ", [k["toe" + c][1], k["toe" + c][0], 0]).as_matrix()
+            for i in foot:
+                W[i] = R @ self.stand[i]
+            sk.reach(W, r, s, np.array(k["hand" + c]), np.array(k["pole" + c]))
+            sk.aim_hand(W, s, np.array(k["point" + c], float), np.array(k["palm" + c], float), share=.6)
+        for s, a in zip(("Left", "Right"), k["curl"]):
+            old = W.copy(); sk.fingers(W[None], a)
+            other = [i for n, i in J.items() if not n.startswith(s + "Hand")]
+            W[other] = old[other]
+            if a > .5:                                       # in a fist the thumb lies over the fingers
+                n, along = sk.palm(s); h = lambda q: sk.h[J[s + "Hand" + q]]
+                over = h("Pinky1") - h("Index1"); over /= np.linalg.norm(over)
+                for q, d in (("1", along * .75 + n * .65 - over * .1), ("2", along * .35 + n * .45 + over * .8), ("3", along * -.05 + n * .1 + over)):
+                    i = J[f"{s}HandThumb{q}"]; b = h("Thumb" + str(int(q) + 1)) - h("Thumb" + q) if q != "3" else h("Thumb3") - h("Thumb2")
+                    R = Rot.align_vectors([d / np.linalg.norm(d)], [b / np.linalg.norm(b)])[0]
+                    now = Rot.from_matrix(W[J[s + "Hand"]].T @ W[i])
+                    W[i] = W[J[s + "Hand"]] @ (now * Rot.from_rotvec((now.inv() * R).as_rotvec() * min((a - .5) * 2.5, 1))).as_matrix()
+        return W, r
+
+    def play(self, keys, end):
+        """keys: [(time, key)]. Returns world rotations and roots at the clip rate."""
+        t = np.array([a for a, _ in keys]); T = np.arange(int(round(end * FPS)) + 1) / FPS
+        track = {n: PchipInterpolator(t, np.array([np.atleast_1d(k.get(n, 0)) for _, k in keys], float))(np.clip(T, t[0], t[-1])) for n in {**keys[0][1], "limp": 0}}
+        out = [self.pose({n: (v[i] if n != "limp" else v[i][0]) for n, v in track.items()}) for i in range(len(T))]
+        return np.array([a for a, _ in out]), np.array([b for _, b in out])
+
+
+def vehicle(name):
+    """Sizes the vehicle builder left in the file: seat, grips, foot rests, in metres."""
+    with open(os.path.join(os.path.dirname(__file__), f"../../assets/{name}.glb"), "rb") as f:
+        b = f.read(20); return json.loads(f.read(struct.unpack("<I", b[12:16])[0]))["nodes"][0]["extras"]
+
+
+def add_actions(emit, sk, stand, root, idle, ease_ends):
+    p = Poser(sk, stand, root); K, P, J = p.key, p.P, p.J
+    v = np.array
+    hip, chest, head = P[J["Hips"]][1], P[J["Spine2"]][1] + .10, P[J["Head"]][1] + .06
+    fL, fR = v(P[J["LeftFoot"]]), v(P[J["RightFoot"]])
+    fist = dict(curl=(1, 1))
+
+    def once(name, keys, end, back=True, n=4, **extra):
+        q, r = p.play(keys, end)
+        q, r = ease_ends(sk.local(q), r, idle, idle if back else None, n)
+        emit(name, q, r, **extra)
+        return q, r
+
+    # --- fighting -----------------------------------------------------------
+    up = lambda s, x=.10, y=0, z=.26: {"hand" + ("L" if s > 0 else "R"): (s * x, chest + .10 + y, z), "pole" + ("L" if s > 0 else "R"): (s * .5, -1, -.2),
+                                       "point" + ("L" if s > 0 else "R"): (-s * .25, .85, .45), "palm" + ("L" if s > 0 else "R"): (-s * .9, .1, -.4)}
+    guard = {**up(1), **up(-1, .13, -.04, .20), **fist}
+    step = dict(footL=fL + [0, 0, .20], footR=fR + [-.03, 0, -.12], toeR=(.25, -.5, 0))
+    once("Punch", [(0, K()),
+                   (.13, K(**{**guard, "handR": (-.20, chest - .02, .02), "poleR": (-.4, -.6, -1), "pointR": (.1, .15, 1), "palmR": (.6, -.7, 0)}, footL=fL + [0, .05, .12], footR=fR + [-.02, 0, -.08], toeR=(.1, -.3, 0), turn=(0, -.25, 0), chest=(.05, -.45, 0), hips=(0, -.035, -.03))),
+                   (.25, K(**{**guard, "handR": (-.02, chest + .14, .66), "poleR": (-.7, -.7, 0), "pointR": (.05, 0, 1), "palmR": (.15, -1, 0)}, **step, turn=(.05, .30, 0), chest=(.12, .55, 0), hips=(0, -.06, .08))),
+                   (.32, K(**{**guard, "handR": (-.02, chest + .13, .63), "poleR": (-.7, -.7, 0), "pointR": (.05, 0, 1), "palmR": (.15, -1, 0)}, **step, turn=(.05, .28, 0), chest=(.12, .50, 0), hips=(0, -.06, .08))),
+                   (.46, K(**{**guard, "curl": (.8, .8)}, footL=fL + [0, .03, .10], footR=fR + [-.02, 0, -.06], hips=(0, -.03, .02), chest=(.05, .1, 0))), (.62, K())], .62, hit=.25)
+    arms = {**up(1, .20, -.02, .24), **up(-1, .24, -.10, .10), **fist}
+    once("Kick", [(0, K()),
+                  (.18, K(**arms, footR=v([-.10, hip - .30, .16]), kneeR=(-.1, .5, 1), toeR=(.5, 0, 0), hips=(.05, -.03, -.02), turn=(-.05, .10, 0), chest=(.10, .10, 0), kneeL=(.2, 0, 1), toeL=(0, .35, 0))),
+                  (.34, K(**arms, footR=v([-.04, hip - .02, .80]), kneeR=(-.1, 1, .3), toeR=(-1.15, 0, 0), hips=(.05, -.02, .06), turn=(-.42, .22, 0), chest=(.10, .10, 0), kneeL=(.2, 0, 1), toeL=(0, .45, 0))),
+                  (.42, K(**arms, footR=v([-.04, hip - .04, .76]), kneeR=(-.1, 1, .3), toeR=(-1.1, 0, 0), hips=(.05, -.02, .06), turn=(-.40, .20, 0), chest=(.10, .10, 0), kneeL=(.2, 0, 1), toeL=(0, .45, 0))),
+                  (.58, K(**arms, footR=v([-.10, .42, .22]), kneeR=(-.1, .5, 1), toeR=(.3, 0, 0), hips=(.04, -.02, 0), chest=(.06, .05, 0), kneeL=(.2, 0, 1), toeL=(0, .2, 0))),
+                  (.80, K())], .80, hit=.35)
+    flung = lambda y, z, x=.30: dict(handL=(x + .06, y, z), handR=(-x, y - .05, z + .04), poleL=(.6, -1, -.4), poleR=(-.6, -1, -.4), pointL=(.35, .35, .8), pointR=(-.35, .3, .8), palmL=(-.4, -.5, .6), palmR=(.4, -.5, .6), curl=(.15, .15))
+    once("HitReact", [(0, K()),
+                      (.10, K(**flung(chest - .12, .22), hips=(.02, -.04, -.10), turn=(-.12, .22, 0), chest=(-.28, .28, .08), head=(-.45, .35, .1), footR=fR + [0, .04, -.10])),
+                      (.24, K(**flung(chest - .22, .20), hips=(.02, -.07, -.14), turn=(.10, .12, 0), chest=(.12, .15, .05), head=(.10, .15, .05), footR=fR + [-.02, 0, -.26], toeR=(.15, -.2, 0))),
+                      (.52, K())], .52)
+    # down on the back: the whole body tips over while the hips drop, feet slide a little forward
+    lie = dict(hips=(0, .115 - hip, -.38), turn=(-1.5, .06, 0), chest=(-.05, 0, .06), head=(-.02, .30, 0), limp=1,
+               handL=(.50, .055, -.52), handR=(-.46, .055, -.70), poleL=(1, .2, -.6), poleR=(-1, .2, .2), pointL=(.75, 0, .5), pointR=(-.8, 0, -.4), palmL=(0, 1, .1), palmR=(0, 1, .1), curl=(.35, .35),
+               footL=v([fL[0] + .05, .085, .44]), footR=v([fR[0] - .05, .16, .26]), kneeL=(.35, 1, 0), kneeR=(-.35, 1, .1), toeL=(-1.25, .3, 0), toeR=(-.45, -.25, 0))
+    fall = [(0, K()),
+            (.16, K(**flung(chest, .30), hips=(0, -.06, -.12), turn=(-.22, .1, 0), chest=(-.15, .1, 0), head=(-.2, .1, 0), limp=.5)),
+            (.40, K(**{**flung(chest - .45, -.02, .42), "pointL": (.8, .1, .3), "pointR": (-.8, .1, .3)}, hips=(0, -.45, -.34), turn=(-.75, .1, 0), chest=(.15, .05, 0), head=(.25, .1, 0), limp=.8,
+                      footL=fL + [.02, 0, .14], footR=fR + [-.02, .05, .10], toeL=(-.35, .1, 0), toeR=(-.2, -.1, 0), kneeL=(.25, .6, 1), kneeR=(-.25, .6, 1))),
+            (.62, K(**{**lie, "hips": (0, .13 - hip, -.38), "turn": (-1.38, .06, 0), "head": (.25, .2, 0), "handL": (.50, .12, -.45), "handR": (-.46, .10, -.62), "footL": v([fL[0] + .05, .20, .40]), "footR": v([fR[0] - .05, .22, .24]), "toeL": (-.9, .3, 0)})),
+            (.74, K(**{**lie, "head": (-.10, .28, 0)})), (.86, K(**{**lie, "hips": (0, .125 - hip, -.38), "footL": v([fL[0] + .05, .11, .43])})), (1.0, K(**lie))]
+    q, r = once("Fall", fall, 1.0, back=False)
+    down = (q[-1], r[-1])
+    emit("Lying", *(np.repeat(a[-1:], 31, 0) for a in (q, r)), loop=True)
+    push = dict(handL=(.24, .06, -.62), handR=(-.24, .06, -.62), poleL=(.6, .3, -1), poleR=(-.6, .3, -1), pointL=(.5, -.1, -.8), pointR=(-.5, -.1, -.8), palmL=(0, -1, 0), palmR=(0, -1, 0), curl=(.05, .05))
+    near = dict(footL=fL + [.02, 0, -.02], footR=fR + [-.02, 0, .08], kneeL=(.3, .5, 1), kneeR=(-.3, .5, 1), toeL=(0, .1, 0), toeR=(0, -.1, 0))
+    W, rr = p.play([(0, K(**lie)),
+                    (.35, K(**{**push, "handL": (.34, .06, -.60), "handR": (-.34, .06, -.60)}, hips=(0, .125 - hip, -.38), turn=(-.70, 0, 0), chest=(.45, 0, 0), head=(.3, 0, 0), limp=.4, footL=fL + [.03, .01, .12], footR=fR + [-.03, .01, .16], toeL=(-.15, .1, 0), toeR=(-.15, -.1, 0), kneeL=(.3, 1, .5), kneeR=(-.3, 1, .5))),
+                    (.72, K(**push, **near, hips=(0, .30 - hip, -.26), turn=(.10, 0, 0), chest=(.55, 0, 0), head=(-.1, 0, 0))),
+                    (1.05, K(**near, hips=(0, .58 - hip, -.13), turn=(.45, 0, 0), chest=(.40, 0, 0), handL=(.15, .56, .20), handR=(-.15, .56, .26), poleL=(.8, 0, -.6), poleR=(-.8, 0, -.6), pointL=(-.1, -.8, .5), pointR=(.1, -.8, .5), palmL=(-.1, -.5, -.8), palmR=(.1, -.5, -.8), curl=(.2, .2))),
+                    (1.5, K())], 1.5)
+    emit("GetUp", *ease_ends(sk.local(W), rr, down, idle, 5))
+    # hands up, trembling: loops
+    n = 60; T = np.arange(n + 1) / n * 2 * np.pi; W, R = [], []
+    for t in T:
+        a = .006 * np.sin(9 * t); b = .010 * np.sin(2 * t)
+        w, r = p.pose(K(hips=(0, -.05 + .4 * b, -.03), turn=(0, 0, 0), chest=(-.06 + b, .03 * np.sin(t), 0), head=(.10, .10 * np.sin(t), 0), kneeL=(.05, 0, 1), kneeR=(-.05, 0, 1),
+                        handL=(.33 + a, head - .02 + b, .14), handR=(-.33 + a, head + .01 + b, .14), poleL=(.6, -1, .1), poleR=(-.6, -1, .1), pointL=(.12, 1, .06), pointR=(-.12, 1, .06), palmL=(0, -.1, 1), palmR=(0, -.1, 1), curl=(.06, .06)))
+        W.append(w); R.append(r)
+    emit("HandsUp", sk.local(np.array(W)), np.array(R), loop=True)
+
+    # --- on vehicles: the clip is in the vehicle's own space, so give the character the vehicle's place ---
+    def ride(name, car, seat, hold, feet, lean, bend=0, knees=.25, pedal=0, toes=(0, 0), sit=.085, **more):
+        """seat, hold, feet: points on the vehicle. The hands are set back so that the palms, not the wrists, are on the grips."""
+        n = 150 if not pedal else 30
+        seat = v(seat, float); W, R = [], []
+        for i in range(n + 1):
+            t = 2 * np.pi * i / n; k = dict(hips=seat + [0, sit, 0] - root + [0, 0, -.02], turn=(lean, 0, 0), chest=(bend + .012 * np.sin(2 * t) * (not pedal), 0, .03 * np.sin(t) * bool(pedal)), **{"curl": (.72, .72), **more})
+            for (s, sg), g, f in zip(SIDES, hold, feet):
+                c = s[0]; g, f = v(g, float), v(f, float)
+                if pedal:
+                    a = t + (0 if sg > 0 else np.pi); f = f + [0, pedal * np.sin(a), -pedal * np.cos(a)]
+                k.update({"hand" + c: g + [0, .045, -.085], "pole" + c: (sg * .7, -.8, -.4), "point" + c: (-sg * .15, -.32, 1), "palm" + c: (-sg * .10, -1, -.30),
+                          "foot" + c: f + [0, .095, -.05], "knee" + c: (sg * knees, .6, 1), "toe" + c: (toes[0], sg * toes[1], 0)})
+            w, r = p.pose(K(**k)); W.append(w); R.append(r)
+        extra = dict(crank=-4.169) if pedal else {}       # turn of the crank node at the start of the clip
+        emit(name, sk.local(np.array(W)), np.array(R), loop=True, on=car, **extra, seat=[round(float(x), 4) for x in seat])
+    for name, car in (("RideScooter", "motor-matic"), ("RideTrail", "motor-trail"), ("Pedal", "becak"), ("Drive", "mobil-hatchback")):
+        try:
+            x = vehicle(car)
+        except FileNotFoundError:
+            continue
+        s = v(x["seat"])
+        if name == "Drive":
+            ride(name, car, s, [s + [d, .30, .43] for d in (.16, -.16)], [(s[0] + .12, .22, s[2] + .70), (s[0] - .10, .22, s[2] + .74)], -.28, .10, .12, toes=(-.45, .1), sit=.09)
+        elif name == "Pedal":
+            ride(name, car, s, x["grips"], [(.13, .333, -.184), (-.13, .333, -.184)], .12, .12, .10, pedal=x["pedal"], sit=.07)
+        else:
+            ride(name, car, s, x["grips"], x["feet"], .06, .10, .30)
+    x = vehicle("motor-matic") if os.path.exists(os.path.join(os.path.dirname(__file__), "../../assets/motor-matic.glb")) else None
+    if x:
+        s = v(x["pillion"])
+        hands = [s + [sg * .13, .10, .22] for sg in (1, -1)]
+        ride("RidePillion", "motor-matic", s, hands, [(.20, .40, s[2] + .22), (-.20, .40, s[2] + .22)], .02, .06, .45, curl=(.3, .3))

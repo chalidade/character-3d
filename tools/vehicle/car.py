@@ -244,7 +244,7 @@ class Car:
                     B.node("Steer" + e, c, "Body"); par = "Steer" + e
                 node = f"Wheel{n}{e}"; B.node(node, c, par); h = width / 2
                 B.add(node, "Rubber", tyre(c, r, width, R, "car", 48, .18))
-                B.add(node, "Alloy", lathe([(h * .84, R), (h * .86, R * .95), (h * .55, R * .90), (-h * .8, R * .88), (-h * .8, R)], c, seg=60) if s > 0 else lathe([(-h * .84, R), (-h * .86, R * .95), (-h * .55, R * .90), (h * .8, R * .88), (h * .8, R)], c, seg=60))
+                B.add(node, "Alloy", lathe([(h * .84, R), (h * .86, R * .95), (h * .55, R * .90), (-h * .8, R * .88), (-h * .8, R)], c, seg=60) if s > 0 else lathe([(h * .8, R), (h * .8, R * .88), (-h * .55, R * .90), (-h * .86, R * .95), (-h * .84, R)], c, seg=60))
                 deep = lambda x: w + h * (.72 - .40 * np.clip(1 - x / R, 0, 1) ** 1.3)
                 face = lathe([(h * .50, R * .885), (h * .70, R * .90), (h * .80, R * .93), (h * .80, R * .985), (h * .3, R)], (u, v, w), seg=60) + lathe([(h * .1, R * .30), (h * .30, R * .30), (h * .36, R * .27), (h * .36, 0)], (u, v, w), seg=30)
                 for path, r0, r1 in spokes:                             # (angle, radius) in degrees and parts of the rim

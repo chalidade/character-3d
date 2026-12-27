@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { Character, EXPRESSIONS } from '../src/character.js';
+import { Vehicle } from '../src/vehicle.js';
 import { refineMaterials } from '../src/materials.js';
 
 const file = await readFile(new URL('../assets/character.glb', import.meta.url));
@@ -25,7 +26,8 @@ const run = (c, seconds) => { for (let i = 0; i < seconds * 60; i++) c.update(1 
 
 test('model has every clip the controller needs', () => {
   assert.deepEqual(json.animations.map((a) => a.name).sort(),
-    ['Dance', 'Idle', 'Jump', 'Run', 'SitDown', 'SitIdle', 'StandUp', 'Walk', 'Wave']);
+    ['Dance', 'Drive', 'Fall', 'GetUp', 'HandsUp', 'HitReact', 'Idle', 'Jump', 'Kick', 'Lying', 'Pedal', 'Punch', 'RidePillion', 'RideScooter', 'RideTrail',
+      'Run', 'SitDown', 'SitIdle', 'StandUp', 'Walk', 'Wave']);
 });
 
 test('walks and runs in the asked direction, then stops', () => {
@@ -53,7 +55,7 @@ test('walks to a seat, sits facing the right way and stands up again', () => {
 
 test('one-shots return to idle and a full spin ends where it began', () => {
   const c = make();
-  for (const name of ['jump', 'wave', 'dance']) {
+  for (const name of ['jump', 'wave', 'dance', 'punch', 'kick', 'hit']) {
     assert.ok(c[name]());
     run(c, 0.2);
     assert.notEqual(c.activity, 'Idle');
@@ -107,3 +109,43 @@ test('refines single, grouped and cloned materials', () => {
   refineMaterials(mesh);
   assert.ok(Object.hasOwn(mesh.material, 'onBeforeCompile'));
 });
+
+test('falls, stays down, gets up again', () => {
+  const c = make();
+  assert.ok(c.fall()); run(c, 3);
+  assert.equal(c.activity, 'Lying');
+  assert.ok(!c.punch());
+  assert.ok(c.getUp()); run(c, 2);
+  assert.equal(c.state, 'free');
+  assert.ok(c.handsUp()); run(c, 3);
+  assert.equal(c.activity, 'HandsUp');
+  c.handsUp(false); run(c, 1);
+  assert.equal(c.activity, 'Idle');
+});
+
+for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'RideTrail'], ['becak', 'Pedal'], ['mobil-hatchback', 'Drive'], ['mobil-keluarga', 'Drive']]) {
+  test(`${name} drives off with him on it`, async () => {
+    const b = await readFile(new URL(`../assets/${name}.glb`, import.meta.url));
+    const { nodes } = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+    const all = nodes.map((n) => Object.assign(new THREE.Group(), { name: n.name, userData: n.extras ?? {} }));
+    nodes.forEach((n, i) => n.children?.forEach((k) => all[i].add(all[k])));
+    const v = new Vehicle(new THREE.Group().add(all[0]));
+    const world = new THREE.Group().add(v.object);
+    const c = make();
+    world.add(c.object);
+    assert.ok(c.ride(v.body, clip, v.info.seat));
+    v.parked = false; v.speed = 5;
+    for (let i = 0; i < 60; i++) { v.update(1 / 60); c.update(1 / 60); }
+    world.updateMatrixWorld(true);
+    assert.ok(Math.abs(v.position.z - 5) < 0.01);
+    assert.ok(c.object.getWorldPosition(new THREE.Vector3()).z > 4.8);
+    assert.equal(c.activity, clip);
+    v.steer = 1; for (let i = 0; i < 60; i++) v.update(1 / 60);
+    assert.ok(v.heading > 0.3 && v.position.x > 0.3); // left is +x
+    if (v.info.kind === 'car') { v.door('DoorFR'); for (let i = 0; i < 120; i++) v.update(1 / 60); assert.ok(v.parts.DoorFR.rotation.y > 1); }
+    v.speed = 0; v.steer = 0;
+    assert.ok(c.leave());
+    assert.equal(c.object.parent, world);
+    assert.ok(Math.abs(c.position.y) < 1e-6);
+  });
+}

@@ -8,7 +8,9 @@
   "exports": {
     ".": "./src/character.js",
     "./materials": "./src/materials.js",
-    "./character.glb": "./assets/character.glb"
+    "./vehicle": "./src/vehicle.js",
+    "./character.glb": "./assets/character.glb",
+    "./assets/*": "./assets/*"
   },
   "files": [
     "src",
