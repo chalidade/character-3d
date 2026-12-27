@@ -164,8 +164,8 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
     for k in range(n):
         u = ease(k / up) * ease((n - 1 - k) / down)
         p = (k - up) / FPS * 2 * np.pi * 1.35
-        a = .30 + .27 * np.sin(p)
-        sk.point_arm(Ww[k], "Right", via((-.15, -1, -.03), (-.40, -1, .10), (-.74, -.62 + .03 * np.sin(p), .26), u),
+        a = .22 + .25 * np.sin(p)
+        sk.point_arm(Ww[k], "Right", via((-.15, -1, -.03), (-.40, -1, .10), (-.54, -.80 + .03 * np.sin(p), .30), u),
                      via((-.10, -1, .12), (-.35, .10, 1.2), lean(a), u))
         sk.aim_hand(Ww[k], "Right", via((-.02, -1, .12), (-.30, .10, 1.2), lean(a - .10 * np.cos(p) - .10), u),
                     via((1, 0, -.25), (.8, -.6, .5), (0, -.20, 1), u), share=.6)

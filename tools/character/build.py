@@ -29,12 +29,14 @@ for t, a in {"macrodetails/asian-male-young": 1,
              "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
              "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": .4,
              # the sheet shows broad shoulders over a straight waist
-             "measure/measure-shoulder-dist-incr": .75, "torso/torso-vshape-incr": .4, "hip/hip-scale-horiz-incr": .35,
+             "measure/measure-shoulder-dist-incr": .4, "torso/torso-vshape-incr": .4, "hip/hip-scale-horiz-incr": .35,
              # open, alert eyes
              "expression/units/asian/eye-left-opened-up": .35, "expression/units/asian/eye-right-opened-up": .35,
              "armslegs/l-upperarm-shoulder-muscle-decr": .5, "armslegs/r-upperarm-shoulder-muscle-decr": .5}.items():
     apply_target(base, f"{MH}/targets/{t}.target", a)
-# limbs as sturdy as drawn, on a slightly leaner trunk (girths measured on the sheet)
+# A lean trunk, and arms in the proportions of common game characters. Measured on five open models
+# (three.js and three-vrm samples), as a share of body height: upper arm 15 %, forearm 13.5 %,
+# hand 10.5 %, palm 5 %; the arm is thickest at the shoulder and tapers all the way to the wrist.
 bones, _, at, _ = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
 at = {n.split(":")[1]: p for n, p in zip(bones, at)}
 trunk = smooth(base[:, 1], .7, 1.5) * (1 - smooth(base[:, 1], 3.2, 4.2)) * (1 - smooth(np.abs(base[:, 0]), 1.7, 2.1))
@@ -46,9 +48,9 @@ base[:, 0] *= 1 + (-.02 * chest - .12 * belly) * (1 - smooth(np.abs(base[:, 0]),
 for s in ("Left", "Right"):
     arm, elbow, wrist, tip = (at[s + n] for n in ("Arm", "ForeArm", "Hand", "HandMiddle1"))
     hand = smooth((base - wrist) @ (tip - wrist) / ((tip - wrist) @ (tip - wrist)), -.1, .3) * (np.linalg.norm(base - tip, axis=1) < 1.6)
-    thicken(base, [arm, elbow, wrist], [1.18, 1.42, 1.24], .9, .5)
-    base += (base - wrist) * (.14 * hand)[:, None]
-    lengthen(base, [arm, elbow, wrist], .09, .4)
+    thicken(base, [arm, elbow, wrist], [1.10, 1.10, 1.32], .9, .5)
+    base += (base - wrist) * (-.06 * hand)[:, None]
+    lengthen(base, [arm, elbow, wrist], [.07, -.055], .4)
     hip, knee, ankle = (at[s + n] for n in ("UpLeg", "Leg", "Foot"))
     thicken(base, [hip, knee, ankle], [1.08, 1.13, 1.0], 1.5, .4)
 eye_verts = {s: sorted({i for grp, vi, _ in base_faces if grp == f"helper-{s}-eye" for i in vi}) for s in "lr"}
@@ -111,6 +113,23 @@ for _, vi, ti in shirt.faces:
         q = [(shirt.uv[k, 0] * 1024, (1 - shirt.uv[k, 1]) * 1024) for k in ti]
         jd.polygon(q, fill=255, outline=255, width=6)
 
+def even_sleeve(side, end):
+    """Give a sleeve a round, even girth that tapers from the shoulder to the cuff."""
+    s, e, h = (heads[J[side + n]] for n in ("Arm", "ForeArm", "Hand"))
+    U = np.linalg.norm(e - s); ux = (e - s) / U; ax = (h - e) / np.linalg.norm(h - e)
+    along = np.where((sv - e) @ ax > 0, 1 + (sv - e) @ ax / U, (sv - s) @ ux / U)
+    foot = np.where(along[:, None] > 1, e + np.outer((sv - e) @ ax, ax), s + np.outer((sv - s) @ ux, ux))
+    r = np.linalg.norm(sv - foot, axis=1)
+    own = (np.sign(sv[:, 0]) == np.sign(e[0])) & (along > .1) & (r < 1.2) & ~is_jeans
+    grid = np.linspace(.3, 1.3, 11)
+    have = np.array([r[own & (np.abs(along - c) < .09)].mean() for c in grid])
+    want = np.interp(grid, [.3, .6, 1, 1.3], [.66, .615, .575, .56])
+    fix = np.interp(along, grid, want / have) - 1
+    even = np.interp(along, grid, want) / np.maximum(r, 1e-6) - 1
+    round_ = .5 + .5 * smooth(along, .9, 1.1)             # fully round where the cuff sits
+    sv[:] += (sv - foot) * ((fix + round_ * (even - fix)) * own * smooth(along, .15, .45) * (1 - smooth(along, end - .1, end)))[:, None]
+
+
 CUT = .30                    # sleeves are rolled up to this fraction of the forearm
 kept_skin, elbow_skin, extra = set(), set(), []
 for side in ("Left", "Right"):
@@ -119,12 +138,7 @@ for side in ("Left", "Right"):
     arm = np.sign(sv[:, 0]) == np.sign(e[0])
     t = (sv - e) @ ax / L
     arm &= np.linalg.norm(np.cross(sv - e, ax), axis=1) < .9
-    # slimmer upper sleeves: the deltoid swells when the arm hangs down
-    s = heads[J[side + "Arm"]]; ux = (e - s) / np.linalg.norm(e - s)
-    tu = (sv - s) @ ux / np.linalg.norm(e - s)
-    off = sv - s - np.outer((sv - s) @ ux, ux)
-    slim = (smooth(tu, -.12, .15) * (1 - smooth(tu, .75, 1.0)) * (np.sign(sv[:, 0]) == np.sign(e[0])))[:, None]
-    sv -= off * .06 * slim
+    even_sleeve(side, 1.4)
     sf = [f for f in sf if not all(arm[i] and t[i] > CUT + .04 for i in f[0])]
     past = arm & (t > CUT + .04)                        # the sleeve ends in one clean edge inside the cuff
     sv[past] -= np.outer((t[past] - CUT - .04) * L, ax)
@@ -134,7 +148,7 @@ for side in ("Left", "Right"):
     kept_skin |= set(np.where(near & (bt > CUT + .04) & (bt < 1.3))[0])
     elbow_skin |= set(np.where(near & (bt > -.5) & (bt <= CUT + .04))[0])
     pts = sv[arm & (t > CUT - .3) & (t < CUT + .12)]
-    prof = [(-.30, -.03), (-.29, .03), (-.15, .04), (.05, .03), (.15, .01), (.17, -.03), (.14, -.10), (-.1, -.16)]
+    prof = [(-.30, -.05), (-.29, .01), (-.15, .025), (.05, .02), (.15, 0), (.17, -.04), (.14, -.10), (-.1, -.16)]
     under_cuff = np.where(arm & (t > CUT - .09))[0]     # and stays inside it all round
     out = sv[under_cuff] - e; out -= np.outer(out @ ax, ax)
     far = np.linalg.norm(out, axis=1)
@@ -150,7 +164,7 @@ for side in ("Left", "Right"):
 # The drawn outline from collar over the shoulder to the elbow: (half-width, height), chin to sole = 1.
 OUTLINE = np.array([(.086, .993), (.111, .972), (.142, .957), (.160, .9445), (.171, .931), (.1776, .917), (.183, .903), (.189, .877),
                     (.193, .821), (.200, .770)])
-OUTLINE[:, 0] *= .95                    # the user wants him slimmer than the drawing
+OUTLINE[:, 0] *= .94                    # the user wants him slimmer than the drawing
 PIVOT = np.array([.09, .84])
 sk = Skeleton(names, parent, heads, tails, None)
 stand = BVH(f"{args.src}/cmu-mocap/data/016/16_01.bvh")
@@ -160,7 +174,7 @@ offset = sk.fk(W, r)[0] - np.einsum("jab,jb->ja", W[0], heads)
 Mr, Mt = np.einsum("vj,jab->vab", sw, W[0]), sw @ offset
 posed = np.einsum("vab,vb->va", Mr, sv) + Mt
 near = np.min([np.linalg.norm(posed - (W[0, J[n]] @ heads[J[n]] + offset[J[n]]), axis=1) for n in ("LeftArm", "RightArm")], 0)
-mask = (1 - smooth(near, 1.0, 2.0)) * smooth(np.abs(sv[:, 0]), .75, 1.15) * ~is_jeans
+mask = (1 - smooth(near, .8, 1.6)) * smooth(np.abs(sv[:, 0]), .75, 1.15) * ~is_jeans
 edges = np.array([(a, b) for f in sf for a, b in zip(f[0], f[0][1:] + f[0][:1])]); edges = np.vstack([edges, edges[:, ::-1]])
 deg = np.maximum(np.bincount(edges[:, 0], minlength=len(sv)), 1)[:, None]
 calm = .5 * smooth(sv[:, 1], 1.2, 1.8) * (1 - smooth(sv[:, 1], 4.2, 4.8)) * (1 - smooth(np.abs(sv[:, 0]), 2.0, 2.4)) * ~is_jeans * smooth(np.abs(sv[:, 0]), .35, .9)
@@ -187,7 +201,7 @@ for _ in range(2):
         grid = np.arange(-40, 160, 4.0)
         have = np.array([radius[np.abs(angle - g) < 3].max(initial=1e-6) for g in grid])
         want = np.interp(grid, drawn_at, drawn_r)
-        fit = np.interp(grid, [4, 16, 105, 140], [0, 1, 1, 0])
+        fit = np.interp(grid, [4, 16, 75, 105], [0, 1, 1, 0])
         ratio = gaussian_filter(1 + (want / have - 1) * fit, .7)
         angle, radius = polar(posed, sg)
         g = np.interp(angle, grid, ratio, left=1, right=1)
@@ -197,6 +211,8 @@ for _ in range(2):
         mask = np.maximum(mask, np.abs(k) > 1e-4)
 move = mask > 0
 sv[move] = np.linalg.solve(Mr[move], (posed - Mt)[move][..., None])[..., 0]
+for side in ("Left", "Right"):
+    even_sleeve(side, 1.05)
 
 # tuck the shirt in: draw its lower edge onto the waistband and hide the join with a belt
 BELT = .86
