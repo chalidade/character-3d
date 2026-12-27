@@ -159,6 +159,50 @@ class Shop(Thing):
     def floor(self, x0, x1, z0, z1, h, *ramp):
         self.info["floors"].append([round(float(v), 3) if not isinstance(v, str) else v for v in (x0, x1, z0, z1, h, *ramp)])
 
+    def shell(self, outer, inner, o, a, w, holes, y0, y1, deep=.14, tex=3.2):
+        """A wall one can see from both sides, round openings (x0, x1, y0, y1)."""
+        o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); cut = unary_union([rect(q[0], q[2], q[1], q[3]) for q in holes]) if holes else Polygon(); s = rect(0, y0, w, y1).difference(cut); self.sheet(outer, s, o, a, UP, tex, .6); self.sheet(inner, affinity.translate(affinity.scale(s, -1, 1, origin=(0, 0)), w, 0), o + a * w - n * deep, -a, UP, tex, .6)
+        for a0, a1, h0, h1 in holes:
+            p = lambda u, y, d: o + a * u + UP * np.array(y) - n * d
+            self.quad(outer, p(a0, h0, 0), p(a0, h0, deep), p(a0, h1, deep), p(a0, h1, 0), tex); self.quad(outer, p(a1, h0, deep), p(a1, h0, 0), p(a1, h1, 0), p(a1, h1, deep), tex); self.quad(outer, p(a0, h1, 0), p(a0, h1, deep), p(a1, h1, deep), p(a1, h1, 0), tex)
+            if h0 > y0 + .01:
+                self.quad(outer, p(a0, h0, deep), p(a0, h0, 0), p(a1, h0, 0), p(a1, h0, deep), tex)
+
+    def panes(self, o, a, x0, x1, y0, y1, cols, transom=.0, t=.05, sill=True, mat="Frame", glass="Glass"):
+        """A metal window with glass, `transom` below its top."""
+        b = lambda *q, d=(-.10, -.04): self.bar(mat, o, a, *q, *d); o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP)
+        for q in ((x0, x0 + t, y0, y1), (x1 - t, x1, y0, y1), (x0 + t, x1 - t, y0, y0 + t), (x0 + t, x1 - t, y1 - t, y1)):
+            b(*q)
+        for i in range(1, cols):
+            x = x0 + (x1 - x0) * i / cols; b(x - .02, x + .02, y0 + t, y1 - t)
+        if transom:
+            b(x0 + t, x1 - t, y1 - transom - .02, y1 - transom + .02)
+        self.quad(glass, *(o_ + a_ * u + UP * np.array(y) - n * .07 for u, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))))
+        if sill:
+            self.bar(mat, o, a, x0 - .05, x1 + .05, y0 - .05, y0, -.10, .05)
+
+    def leaves(self, x0, x1, y0, h, z=-.06, mat="Frame", grip="Top", glass="Glass", reach=1.45, t=.07, kick=.20):
+        """Two glass doors facing the street that swing inwards; x0..x1: the opening, h: their height."""
+        m = (x0 + x1) / 2; top = y0 + h
+        for node, a0, a1, hinge, ang in (("DoorL", x0, m - .005, x0, reach), ("DoorR", m + .005, x1, x1, -reach)):
+            self.pivot(node, (hinge, y0, z), openAngle=ang)
+            for q in ((a0, a0 + t, y0 + .02, top), (a1 - t, a1, y0 + .02, top), (a0 + t, a1 - t, y0 + .02, y0 + kick), (a0 + t, a1 - t, top - t, top)):
+                self.bar(mat, (0, 0, z), R, *q, -.025, .025, node=node)
+            self.quad(glass, (a0 + t, y0 + kick, z), (a1 - t, y0 + kick, z), (a1 - t, top - t, z), (a0 + t, top - t, z), node=node); hx = a1 - t / 2 if node == "DoorL" else a0 + t / 2
+            for s in (1, -1):
+                self.bent(grip, [(hx, y0 + .75, z + s * .025), (hx, y0 + .80, z + s * .07), (hx, y0 + 1.05, z + s * .07), (hx, y0 + 1.30, z + s * .07), (hx, y0 + 1.35, z + s * .025)], .014, 8, node, step=.08)
+        self.info["shut"] = [[x0, x1, z - .06, z + .06, top]]
+
+    def kerb(self, path, mats=("Red", "White"), w=.16, h=.15, l=.5, y=0., both=True):
+        """A painted kerb along a path of (x, z) points; the pavement lies to its left."""
+        p = np.array(path, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; n = max(1, round(s[-1] / l)); cut = np.linspace(0, s[-1], n + 1); f = lambda v: np.stack([np.interp(v, s, p[:, 0]), np.interp(v, s, p[:, 1])], -1)
+        for i in range(n):
+            q = np.r_[cut[i], s[(s > cut[i] + 1e-6) & (s < cut[i + 1] - 1e-6)], cut[i + 1]]; c = f(q); d = f(np.minimum(q + .02, s[-1])) - f(np.maximum(q - .02, 0)); d /= np.linalg.norm(d, axis=1)[:, None]; left = np.stack([d[:, 1], -d[:, 0]], 1); a, b = c, c + left * w; m = mats[i % len(mats)]; v = lambda e, hh: np.stack([e[:, 0], np.full(len(e), y + hh), e[:, 1]], 1)
+            top = [v(a + left * .02, h), v(b, h)]
+            for g in ((v(a, 0), v(a, h - .02)), (v(a, h - .02), top[0]), top) + (((v(b, h), v(b, 0)),) if both else ()):
+                for j in range(len(q) - 1):
+                    self.quad(m, g[0][j], g[0][j + 1], g[1][j + 1], g[1][j], 1.)
+
     def finish(self, path, name, size, stand, kind="building", plain=(), reach=1.1, **more):
         """Write the file. size: width, height, depth; stand: where somebody comes to look at it."""
         House.save(self, path, dict(name=name, kind=kind, size=[round(float(v), 2) for v in size], stand=[round(float(v), 2) for v in stand], **self.info, **more), reach, (*self.quiet, *plain))

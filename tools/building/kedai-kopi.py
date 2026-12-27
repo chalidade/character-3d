@@ -17,29 +17,10 @@ s0, s1 = X(272), X(368); box("Concrete", s0, s1, 0, FL / 2, ZF, ZF + .38, 2.6, .
 
 # --- walls -------------------------------------------------------------------------------------------------------------------------------------------------
 front, left, right, back = ((-HW, 0, 0), R), ((-HW, 0, -D), F), ((HW, 0, 0), B), ((HW, 0, -D), L)
-def pierced(o, a, w, holes, top=EH, inside=True):
-    """Brick outside and plaster inside round openings (x0, x1, y0, y1)."""
-    o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); cut = unary_union([rect(q[0], q[2], q[1], q[3]) for q in holes]) if holes else Polygon(); s = rect(0, FL, w, top).difference(cut); H.sheet("Plaster", s, o, a, UP, 3.2, .6); H.sheet("Inner", affinity.translate(affinity.scale(s, -1, 1, origin=(0, 0)), w, 0), o + a * w - n * IN, -a, UP, 3.2, .6)
-    for a0, a1, y0, y1 in holes:
-        p = lambda u, y, d: o + a * u + UP * np.array(y) - n * d
-        H.quad("Plaster", p(a0, y0, 0), p(a0, y0, IN), p(a0, y1, IN), p(a0, y1, 0), 3.2); H.quad("Plaster", p(a1, y0, IN), p(a1, y0, 0), p(a1, y1, 0), p(a1, y1, IN), 3.2); H.quad("Plaster", p(a0, y1, 0), p(a0, y1, IN), p(a1, y1, IN), p(a1, y1, 0), 3.2)
-        if y0 > FL + .01:
-            H.quad("Plaster", p(a0, y0, IN), p(a0, y0, 0), p(a1, y0, 0), p(a1, y0, IN), 3.2)
+pierced = lambda o, a, w, holes: H.shell("Plaster", "Inner", o, a, w, holes, FL, EH, IN)                       # brick outside, plaster inside
 W0, W1, D0, D1, V0, V1 = (X(u) + HW for u in (162, 272, 288, 354, 375, 478)); WY, TY, VY, VT = FL + .04, Y(371), Y(434), Y(394)
 pierced(*front, 2 * HW, [(W0, W1, WY, TY), (D0, D1, FL, TY), (V0, V1, VY, VT)]); lw = (D - 2.55, D - .85, Y(434), Y(371)); pierced(*left, D, [lw]); rw = (.30, 1.80, Y(434), Y(371)); rd = (2.55, 3.40, FL, Y(388)); pierced(*right, D, [rw, rd]); pierced(*back, 2 * HW, [])
-def pane(o, a, x0, x1, y0, y1, cols, transom=.0, t=.05, sill=True):
-    """A steel window with glass."""
-    b = lambda *q, d=(-.10, -.04): H.bar("Frame", o, a, *q, *d); o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP)
-    for q in ((x0, x0 + t, y0, y1), (x1 - t, x1, y0, y1), (x0 + t, x1 - t, y0, y0 + t), (x0 + t, x1 - t, y1 - t, y1)):
-        b(*q)
-    for i in range(1, cols):
-        x = x0 + (x1 - x0) * i / cols; b(x - .02, x + .02, y0 + t, y1 - t)
-    if transom:
-        b(x0 + t, x1 - t, y1 - transom - .02, y1 - transom + .02)
-    H.quad("Glass", *(o_ + a_ * u + UP * np.array(y) - n * .07 for u, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))))
-    if sill:
-        H.bar("Frame", o, a, x0 - .05, x1 + .05, y0 - .05, y0, -.10, .05)
-pane(*front, W0, W1, WY, TY, 3, .42, sill=False); pane(*left, *lw, 3, .42); pane(*right, *rw, 3, .42)
+H.panes(*front, W0, W1, WY, TY, 3, .42, sill=False); H.panes(*left, *lw, 3, .42); H.panes(*right, *rw, 3, .42)
 for o, a, s in ((front[0], R, (0, W1 + (D0 - W1) / 2, D1 + (V0 - D1) / 2, 2 * HW)), (left[0], F, (0, D * .47, D)), (right[0], B, (0, D * .47, D)), (back[0], L, (0, HW, 2 * HW))):       # dark steel posts and beams in the brick
     for u in s:
         H.bar("Frame", o, a, max(u - .085, -.01), min(u + .085, (2 * HW if a in (R, L) else D) + .01), FL, EH, -.02, .022)
@@ -101,15 +82,8 @@ for x in (sx0 + .15, sx1 - .15):
 # --- doors: two leaves of glass ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 for q in ((D0, D0 + .06, FL, TY), (D1 - .06, D1, FL, TY), (D0 + .06, D1 - .06, TY - .06, TY), (D0 + .06, D1 - .06, TY - .46, TY - .41)):
     H.bar("Frame", *front, *q, -.12, .01)
-H.quad("Glass", *((x - HW, y, -.06) for x, y in ((D0, TY - .41), (D1, TY - .41), (D1, TY - .06), (D0, TY - .06)))); dx0, dx1, dt = D0 + .07 - HW, D1 - .07 - HW, TY - .47; dm = (dx0 + dx1) / 2
-for node, a0, a1, hinge, ang in (("DoorL", dx0, dm - .005, dx0, 1.45), ("DoorR", dm + .005, dx1, dx1, -1.45)):
-    H.pivot(node, (hinge, FL, -.06), openAngle=ang); t = .07; b = lambda *q, d=(-.025, .025), m="Frame": H.bar(m, (0, 0, -.06), R, *q, *d, node=node)
-    for q in ((a0, a0 + t, FL + .02, dt), (a1 - t, a1, FL + .02, dt), (a0 + t, a1 - t, FL + .02, FL + .20), (a0 + t, a1 - t, dt - t, dt)):
-        b(*q)
-    H.quad("Glass", (a0 + t, FL + .2, -.06), (a1 - t, FL + .2, -.06), (a1 - t, dt - t, -.06), (a0 + t, dt - t, -.06), node=node); hx = a1 - .035 if node == "DoorL" else a0 + .035
-    for s in (1, -1):
-        H.bent("Top", [(hx, FL + .75, -.06 + s * .025), (hx, FL + .80, -.06 + s * .07), (hx, FL + 1.05, -.06 + s * .07), (hx, FL + 1.30, -.06 + s * .07), (hx, FL + 1.35, -.06 + s * .025)], .014, 8, node, step=.08)
-H.info["shut"] = [[dx0, dx1, -.12, -.0, dt]]; box("Black", dx0 + .1, dx1 - .1, FL + .001, FL + .012, .18, .78)
+H.quad("Glass", *((x - HW, y, -.06) for x, y in ((D0, TY - .41), (D1, TY - .41), (D1, TY - .06), (D0, TY - .06)))); dx0, dx1, dt = D0 + .07 - HW, D1 - .07 - HW, TY - .47; H.leaves(dx0, dx1, FL, dt - FL)
+box("Black", dx0 + .1, dx1 - .1, FL + .001, FL + .012, .18, .78)
 
 # --- serving window, menu boards ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 P(V0 - HW - .06, V1 - HW + .06, VY, VY + .045, -.55, .26, mat="Top"); [H.bar("Frame", *front, *q, -.12, .012) for q in ((V0, V0 + .05, VY + .045, VT), (V1 - .05, V1, VY + .045, VT), (V0, V1, VT - .05, VT))]
