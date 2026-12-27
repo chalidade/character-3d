@@ -151,7 +151,8 @@ test('a cat sits down where it stands and keeps its own pace', () => {
 });
 
 const OWN = { kuntilanak: ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'], wisudawati: ['Cheer'], 'manusia-silver': ['Salute'], 'tukang-parkir': ['Direct', 'Phone', 'Count'],
-  'bu-tini': ['Offer', 'Count'] };
+  'bu-tini': ['Offer', 'Count'], 'bang-jek': ['Offer', 'Count'], 'bang-udin': ['Offer', 'Count'], 'mandor-gino': ['Direct', 'Phone'], 'pak-hansip': ['Salute', 'Direct'], dodi: ['Phone'], 'bang-rompal': ['Scold', 'Count'],
+  'kakek-darmo': ['Idle', 'Walk', 'SitDown', 'SitIdle', 'StandUp', 'Wave'] };
 
 test('light copies share the bones, are small, and bring only the movements that cannot be lent', async () => {
   const read = async (path) => { const b = await readFile(new URL(path, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };

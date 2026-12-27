@@ -92,9 +92,9 @@ def bang_rompal(b):
     shirt, S = kemeja(b, r, [.8, .7, .55], bottom, sleeve=.86, extra=dye, buttons=(.62, .50, .34), pockets=((.90, -1.12),), pocket=lambda P, N, h, at: flap_pocket(P, N, h, at, (.42, .46), flap=False), neck_v=v_, collar_=False, loose=.75, folds=.06)
     from wear import shirt_collar
     shirt_collar(b, r, S, [.8, .7, .55], .34, tip=.34, paint=lambda P, N: print_(P[..., 0] + .3, P[..., 1] - P[..., 2] * .5))
-    undershirt(b, r, [.90, .89, .86], low=2.3)
+    undershirt(b, r, [.90, .89, .86], low=1.6, over=S)
     trousers(b, [.165, .18, .165], [(0, .10), (.4, .16), (.8, .20), (1, .20)], b.knee - b.ground - .25, b.waist - .25, folds=.05, paint=cargo_paint(b, .15), under=(r, S, bottom + .05))
-    neck_chain(b, r, r.d - .05, GOLD, back=.42, front=-.98, thick=.04); path = b.pieces[-1].outer[0]; o = path[np.argmin(path[:, 1])]
+    neck_chain(b, r, r.d - .07, GOLD, back=.50, front=.02, thick=.04, drop=.95); path = b.pieces[-1].outer[0]; o = path[np.argmin(path[:, 1])]
     q = np.linspace(0, 2 * np.pi, 18, endpoint=False); w = b.pieces[-1].outer[3][np.argmin(path[:, 1])]; b.solid("Pendant", *join(tube(o + [0, -.12, .03] + np.stack([.085 * np.cos(q), .085 * np.sin(q), 0 * q], 1), .028, 6, closed=True)), w, GOLD, .25)
     wristwatch(b, "Left", (.05, .05, .055)); wristwatch(b, "Right", (.27, .15, .09))
     b.pieces[:] = [p for i, p in enumerate(b.pieces) if not (p.name in ("WatchCase", "WatchFace") and i > len(b.pieces) - 3)]                   # the right one is only a leather band
@@ -169,7 +169,7 @@ def bang_udin(b):
     shirt, S = kemeja(b, r, [.55, .5, .46], bottom, sleeve=.86, extra=woven, buttons=(.40, .36, .32), pockets=(), neck_v=.62, collar_=False)
     from wear import shirt_collar
     shirt_collar(b, r, S, [.55, .5, .46], .30, paint=lambda P, N: checks(P[..., 0] + .2, P[..., 1] - P[..., 2] * .5, (.60, .55, .50), [(.25, .20, (.36, .335, .32), .55), (.72, .05, (.74, .69, .62), .55)], .62))
-    undershirt(b, r, [.52, .52, .53], low=1.6)
+    undershirt(b, r, [.52, .52, .53], low=1.6, over=S)
     trousers(b, [.255, .235, .215], [(0, .07), (.5, .11), (1, .17), (1.4, .18), (1.8, .22), (2, .2)], .95, b.waist - .25, folds=.05, paint=cargo_paint(b, .45), under=(r, S, bottom + .05), break_=.05)
     for s in ("Left", "Right"):                              # turned-up hems
         a = np.linspace(0, 2 * np.pi, 36, endpoint=False); T = [p for p in b.pieces if p.name == "Trousers"][0].outer[0]; sg = 1 if s == "Left" else -1; y0 = b.ground + .98; q = T[(np.sign(T[:, 0]) == sg) & (np.abs(T[:, 1] - y0) < .16)]; c = (q.min(0) + q.max(0)) / 2; d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
@@ -217,7 +217,7 @@ def mandor_gino(b):
             h = h - .022 * arm_line(b, P, t, .028)
         return a, h
     shirt, S = kemeja(b, r, tan, y - .1, tuck=y, sleeve=.94, extra=worn, buttons=(.36, .28, .19), epaulettes=tan * .96, neck_v=.42, arms=[(0, .08), (.4, .12), (.7, .20), (.8, .26), (1.2, .28)])
-    belt(b, y, hide, GOLD * .85, half=.21, out=.28, plate=(.27, .20)); neck_chain(b, r, np.minimum(S, r.d - .02), GOLD, back=.55, front=-.66, thick=.024)
+    belt(b, y, hide, GOLD * .85, half=.21, out=.28, plate=(.27, .20)); neck_chain(b, r, np.minimum(S, r.d - .02), GOLD, back=.55, front=.05, thick=.024, drop=.55)
     pos, _, w = b.drop(np.array([[.88, b.shoulder - 1.12, 4.0]]), Z[None], [shirt], 4); o = pos[0] + [0, 0, .05]
     b.solid("Pass", *block(o, (.19, .27, .015), 8, 16, 8), w[0], (.90, .91, .90), .35); b.solid("PassPrint", *join(block(o + [-.05, .03, .012], (.075, .09, .008), 6, 10, 4), *[block(o + [0, -.12 - .05 * i, .012], (.13 - .03 * i, .012, .008), 6, 10, 4) for i in range(2)]), w[0], (.30, .38, .48), .5); b.solid("PassClip", *block(o + [0, .33, .01], (.035, .07, .02), 5, 10, 6), w[0], (.35, .36, .38), .4)
     radio(b, -1, .22, y, holster=hide * 1.1); on_belt(b, "Pouch", 1, .12, (.15, .30, .27), y, hide * 1.12, low=.35, flap=hide * 1.25); on_belt(b, "PouchBack", 1, -.62, (.14, .27, .22), y, hide * 1.05, low=.35, flap=hide * 1.18); keys(b, -.88, y); keys(b, .92, y, lock=True)
@@ -243,7 +243,7 @@ def pak_hansip(b):
         c = sleeve_mark(b, "Left", .52); a, h = badge(P, N, a, h, c, .22, red, axis=2, on=out & (x > 0)); q = np.maximum(np.abs(z - c[0]) - .25, np.abs(yy - c[1] - .38) - .055); m = (q < 0) & out & (x > 0); a = np.where(m[..., None], [.10, .10, .09], a); k = (duty(-(z - c[0]), yy - c[1] - .38) * m)[..., None]; a = a * (1 - k) + GOLD * k
         c = sleeve_mark(b, "Right", .55); q = np.maximum(np.abs(z - c[0]) - .24, np.abs(yy - c[1] - .10) - .16); m = (q < 0) & out & (x < 0); return np.where(m[..., None], np.where((yy > c[1] + .10)[..., None], [.78, .10, .12], [.93, .93, .92]), a), h + .01 * m
     shirt, S = kemeja(b, r, green, y - .1, tuck=y, sleeve=.92, extra=marks, buttons=green * .55, epaulettes=green * .95, neck_v=.34, arms=[(0, .08), (.4, .11), (.7, .17), (.8, .22), (1.2, .24)]); undershirt(b, r, [.90, .90, .88])
-    belt(b, y, dark, GOLD * .95, half=.21, out=.28, plate=(.27, .20)); lanyard(b, [shirt], r, np.minimum(S, r.d - .02), (.05, .05, .05), sh - 1.30, width=.035, half=.58)
+    belt(b, y, dark, GOLD * .95, half=.21, out=.28, plate=(.27, .20)); lanyard(b, [shirt], r, np.minimum(S, r.d - .02), (.05, .05, .05), sh - 1.30, width=.035, half=.40)
     pos, _, w = b.drop(np.array([[0, sh - 1.45, 4.0]]), Z[None], [shirt], 4); o = pos[0] + [0, 0, .11]; b.solid("Whistle", *join(block(o, (.11, .11, .07), 2.4, 16, 8), block(o + [.15, .075, 0], (.115, .04, .055), 5, 12, 6)), w[0], (.68, .69, .70), .25)
     x = -(edge_of_belt(b, -1, .15) + .10); hips = b.bone(Hips=1); b.solid("Truncheon", *join(tube(np.array([[x, y + .45, .16], [x, y + .30, .16], [x - .05, y - .5, .17], [x - .16, y - 1.95, .20]]), np.array([.085, .095, .085, .085]), 12), tube(np.array([[x - .01, y + .02, .16], [x - .02, y - .04, .16]]), .13, 14)), hips, dark * 1.3, .45)
     radio(b, 1, .0, y); on_belt(b, "Pouch", 1, .52, (.13, .24, .17), y, dark * 1.3, low=.35, flap=dark * 1.6); on_belt(b, "PouchBack", -1, -.60, (.13, .25, .20), y, dark * 1.3, low=.35, flap=dark * 1.6)

@@ -90,7 +90,7 @@ def light(src, out, lent):
     for m in g["meshes"]:
         for p in m["primitives"]:
             mat = g["materials"][p["material"]]; name = mat["name"]
-            if m["name"].startswith("Prop_") or name in without or m["name"] in without or (name == "Hair" and m["name"] == "Hair"):
+            if m["name"].startswith("Prop_") and not m["name"].startswith("Prop_Cane") or name in without or m["name"] in without or (name == "Hair" and m["name"] == "Hair"):
                 continue
             pbr = mat["pbrMetallicRoughness"]
             if mat.get("alphaMode") == "BLEND" and pbr.get("baseColorFactor", [1] * 4)[3] < .5:
@@ -214,5 +214,6 @@ if __name__ == "__main__":
         f = File(p)
         if "skins" not in f.g: continue
         child = any(a["name"] == "Idle" and a.get("extras", {}).get("peaceful") for a in f.g["animations"])       # shorter: sits in his own way
+        staff = {a["name"] for a in f.g["animations"] if a.get("extras", {}).get("prop") == "Cane"}       # he walks and sits leaning on it
         for name in (p.stem, *(k for k, (of, _) in ALSO.items() if of == p.stem)):
-            if not names or name in names: light(p, f"{out}/{name}.glb", set() if bones(f.g) != bones(him) else clips - {"Idle", "SitDown", "SitIdle", "StandUp"} if child else clips)
+            if not names or name in names: light(p, f"{out}/{name}.glb", set() if bones(f.g) != bones(him) else clips - {"Idle", "SitDown", "SitIdle", "StandUp"} if child else clips - staff)

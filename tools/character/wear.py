@@ -1231,6 +1231,8 @@ def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None
             tang = np.stack([dr[:, 2], 0 * t, -dr[:, 0]], 1)
             P_ += tang * (np.sin(ys * 3.6 + ph) * .13 * along)[:, None] + dr * (np.cos(ys * 3.6 + ph) * .07 * along)[:, None]
             rad = np.interp(np.arange(60), [0, 10, 24, 44, 56, 59], [.10, .13, .17, .22, .12, .05] if sleek else [.13, .20, .25, .25, .13, .05])
+            if below is not None and not sleek:                  # pressed flat where the hat sits
+                q = 1 - ease(below(P_), .05, .95); P_ -= dr * (.17 * q)[:, None]; rad = rad * (1 - .45 * q)
             paths.append((P_, rad, a * side))
     if back:
         paths = combed_back(b, r, d, S, np.array([0, ch + 1.35, zc]), b.shoulder - 1.75 if end is None else end, rng)
@@ -1540,9 +1542,10 @@ def block(at, half, square=4, n=20, m=10, taper=0.0):
     return v * np.array(half) + at, f
 
 
-def undershirt(b, r, colour, low=1.2):
-    """What shows of a T-shirt in the opening of a shirt."""
-    b.add("Under", r, (r.d - .035 if b.cut_shirt is None else np.minimum(r.d - .06, r.skin - .06)), 1600, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * bump(b.neck + .02 - P[..., 1], .015)),
+def undershirt(b, r, colour, low=1.2, over=None):
+    """What shows of a T-shirt in the opening of a shirt. over: the field of that shirt, if it would come through."""
+    F = r.d - .035 if b.cut_shirt is None else np.minimum(r.d - .06, r.skin - .06)
+    b.add("Under", r, F if over is None else np.maximum(F, over + .09), 1600, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * bump(b.neck + .02 - P[..., 1], .015)),
           [lambda p: b.neck + .10 - .22 * ease(p[..., 2], 0, .9) - p[..., 1], lambda p: p[..., 1] - b.shoulder + low, lambda p: .75 - np.abs(p[..., 0]), lambda p: p[..., 2] - .1], size=256, hide=None if b.cut_shirt is None else .05, thick=.02, turn=.02)
 
 
@@ -1906,14 +1909,15 @@ def kantoran(b):
 
 
 # --- streetwear and the office, second batch -----------------------------------------
-def neck_chain(b, r, F, colour, back=.62, front=-.62, thick=.015):
-    """A thin chain round the neck, resting on the skin or the shirt."""
+def neck_chain(b, r, F, colour, back=.62, front=-.62, thick=.015, drop=0):
+    """A thin chain round the neck, resting on the skin or the shirt. drop: how far it hangs below that ring in front, for an open collar."""
     c = np.array([0, b.neck + (back + front) / 2, b.at["Neck"][2] + .15])
     e = unit(np.array([0, (front - back) / 2, .85]))
     a = np.linspace(0, 2 * np.pi, 90, endpoint=False)
     d = np.sin(a)[:, None] * X + np.cos(a)[:, None] * e
     t = np.linspace(.15, 2.2, 200)
-    q = r.at(F, (c + d[:, None] * t[None, :, None]).reshape(-1, 3)).reshape(90, -1)
+    if drop: c = c - Y * drop * np.maximum(0, np.cos(a))[:, None] ** 3
+    q = r.at(F, (np.broadcast_to(c, d.shape)[:, None] + d[:, None] * t[None, :, None]).reshape(-1, 3)).reshape(90, -1)
     path = clear(r, F, c + d * gaussian_filter(t[(q > .03).argmax(1)], 1.2, mode="wrap")[:, None], .035)
     v, f = tube(path, thick * (1 + .35 * (np.arange(90) % 2)), 6, 1, d, closed=True)
     w = b.body.weights(path, lambda p, w: w[:, b.J["Head"]] < .3)
@@ -2006,15 +2010,15 @@ def ball_cap(b, colour):
     """A six-panel cap with a curved peak. Returns the height above its edge."""
     h = b.base[b.used]; h = h[(h[:, 1] > 7.35) & (h[:, 1] < 7.9)]
     a, z0, z1 = np.abs(h[:, 0]).max() + .17, h[:, 2].min() - .20, h[:, 2].max() + .13
-    top = b.base[b.used][:, 1].max() + .24
+    top = b.base[b.used][:, 1].max() + .17
     cz, c = (z0 + z1) / 2, (z1 - z0) / 2
     line = lambda z: 7.12 + .34 * ease(z, -.7, .8)          # low behind, over the brow in front
     n, m = 60, 12
     q = np.linspace(0, 2 * np.pi, n, endpoint=False)
     foot = line(np.cos(q)); rows = []
     for k in np.linspace(0, 1, m):
-        s = np.sin(k * np.pi / 2); cc = np.cos(k * np.pi / 2 * .985) ** .62
-        rows.append(np.stack([a * cc * np.sin(q), foot + (top - foot) * s ** 1.12, cz - .06 * k + c * cc * np.cos(q)], 1))
+        s = np.sin(k * np.pi / 2); cc = np.cos(k * np.pi / 2 * .985) ** .70
+        rows.append(np.stack([a * cc * np.sin(q), foot + (top - foot) * s ** 1.06, cz - .06 * k + c * cc * np.cos(q)], 1))
     v = np.vstack(rows)
     f = np.array([p for i in range(m - 1) for j in range(n) for p in ((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n), (i * n + j, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))])
     head = b.bone(Head=1); col = np.array(colour)
@@ -2025,10 +2029,11 @@ def ball_cap(b, colour):
         seam = np.abs((an / (np.pi / 3) + 0) % 1 - .5 + .5 * 0) ; seam = np.minimum(an % (np.pi / 3), np.pi / 3 - an % (np.pi / 3)) * rad
         h_ = -.016 * bump(seam, .014) + .007 * bump(seam - .045, .01) - .012 * bump(y - .13, .012) + .006 * waves(P, (.7, .7, .7), 191)
         eye = np.hypot((np.minimum(an % (np.pi / 3), np.pi / 3 - an % (np.pi / 3)) - np.pi / 6) * rad, P[..., 1] - top + .42) < .035
-        return np.where(eye[..., None], col * .5, col * np.ones(P.shape)), h_
+        gap = np.pi - np.abs(an); gap = ((gap * rad / .62) ** 2 + ((y - .24) / .46) ** 2 < 1) & (y > .24)             # the half moon above the strap
+        return np.where(gap[..., None], [.05, .045, .045], np.where(eye[..., None], col * .5, col * np.ones(P.shape))), h_ - .03 * gap
     b.pieces.append(Piece("Cap", v, f, np.tile(head, (len(v), 1)), twill, size=1024, thick=.03, turn=.04, rough=.85))
-    g = np.linspace(-1.15, 1.15, 31); e = np.cos(g / 1.15 * np.pi / 2) ** .6; ft = line(np.cos(g))
-    P_ = [np.stack([(a + .01 + .06 * e * k) * np.sin(g), ft + .04 - .16 * e * k + .10 * np.sin(k * np.pi) * e - .10 * k * np.sin(g) ** 2, cz + (c + .01) * np.cos(g) + .92 * e * k], 1) for k in (0, .25, .5, .75, 1)]
+    g = np.linspace(-1.12, 1.12, 31); e = np.cos(g / 1.12 * np.pi / 2) ** .7; ft = line(np.cos(g))
+    P_ = [np.stack([(a + .01 + .02 * e * k) * np.sin(g), ft + .05 - (.20 * k + .10 * k * k) * e - .34 * k ** .8 * np.sin(g) ** 2 * e ** .5, cz + (c + .01) * np.cos(g) + .90 * e * k], 1) for k in (0, .25, .5, .75, 1)]
     v = np.vstack(P_); f = np.array([p for i in range(4) for j in range(30) for p in ((i * 31 + j, (i + 1) * 31 + j, (i + 1) * 31 + j + 1), (i * 31 + j, (i + 1) * 31 + j + 1, i * 31 + j + 1))])
     b.pieces.append(Piece("Peak", v, f, np.tile(head, (len(v), 1)), lambda P, N: (col * .92 * np.ones(P.shape), .005 * np.sin(np.hypot(P[..., 0], P[..., 2] - cz) * 60)), size=256, thick=.035, turn=.03, rough=.85))
     v, f = block([0, top + .01, cz - .06], (.07, .04, .07), 2, 12, 6); b.solid("CapButton", v, f, head, col, .8)
