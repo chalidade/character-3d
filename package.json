@@ -2,6 +2,7 @@
   "name": "character-3d",
   "version": "1.0.0",
   "description": "Karakter manusia 3D yang bisa digerakkan: diam, jalan, lari, lompat, duduk, berputar, melambai, joget",
+  "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
   "private": true,
   "exports": {
@@ -12,7 +13,8 @@
   "files": [
     "src",
     "assets",
-    "CREDITS.md"
+    "CREDITS.md",
+    "LICENSES"
   ],
   "scripts": {
     "dev": "vite --open /demo/",

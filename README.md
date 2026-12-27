@@ -83,3 +83,7 @@ Hasil terbaik butuh `scene.environment` dari foto HDR, satu `DirectionalLight` d
 ## Membuat ulang model
 
 Lihat [tools/character/README.md](tools/character/README.md). Sumber data dan lisensinya ada di [CREDITS.md](CREDITS.md).
+
+## Lisensi
+
+Gratis untuk pemakaian nonkomersial dengan kredit ke chalidade. Kalau dijual atau dipakai secara komersial, perlu izin tertulis, kredit, dan royalti yang disepakati. Lengkapnya di [LICENSE.md](LICENSE.md).
