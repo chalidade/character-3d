@@ -526,7 +526,7 @@ class Build:
             t = m.t[:, ::-1]                              # u, v, w is left-handed
             c = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
             t = t[np.linalg.norm(c, axis=1) > 1e-12]
-            key = np.round(np.hstack([p / self.k * 20, nn * 50, m.uv * 4096])).astype(np.int64)      # join equal corners
+            key = np.round(np.hstack([p / self.k * (20 if self.k < .1 else 20000), nn * 50, m.uv * 4096])).astype(np.int64)      # join equal corners
             _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
             p, nn, uv, t = p[i], nn[i], m.uv[i], inv.reshape(-1)[t]
             t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
