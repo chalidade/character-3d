@@ -191,3 +191,173 @@ class Public(Store):
             for s in (-1, 1):
                 self.solid("White", Polygon([(0, -.36 * k), (s * .52 * k, -.24 * k), (s * .52 * k, .10 * k), (0, -.04 * k)]).buffer(0), o + [0, 0, .028], R, UP, .008)
         a = np.arange(10) * np.pi / 5 + np.pi / 2; q = np.where(np.arange(10) % 2, .11, .26) * k; self.solid("Gold", Polygon(np.stack([q * np.cos(a), q * np.sin(a) + .42 * k], 1)), o + [0, 0, .028], R, UP, .008)
+
+    # --- offices and clinics -------------------------------------------------------------------------------------------------------------------------------
+    def hip(self, x0, x1, z0, z1, ye, sl, gablet=0, fascia="White", h=.18, vent="Wall"):
+        """A hipped roof on a rectangle (z0 behind, z1 in front) with the slope `sl`. gablet: how far below the ridge small upright gables cut the two ends."""
+        d = (z1 - z0) / 2; zm, yr = (z0 + z1) / 2, ye + d * sl; g = d - gablet / sl; yg = ye + g * sl
+        for s in (1, -1):
+            a, b = (x0, x1) if s > 0 else (x1, x0); z = z1 if s > 0 else z0; p = [(a, ye, z), (b, ye, z)]; q = s * g; e = z - s * g
+            self.slope(p + ([(b - q, yg, e), (b - q, yr, zm), (a + q, yr, zm), (a + q, yg, e)] if gablet else [(b - s * d, yr, zm), (a + s * d, yr, zm)]))
+        for x, s in ((x0, 1), (x1, -1)):
+            za, zb = (z0, z1) if s > 0 else (z1, z0); q = s * g; e = 1 if s > 0 else -1; self.slope([(x, ye, za), (x, ye, zb)] + ([(x + q, yg, zb - e * g), (x + q, yg, za + e * g)] if gablet else [(x + q, yr, zm)]))
+            for z, k in ((z0, 1), (z1, -1)):
+                self.ridge((x, ye + .05, z), (x + q, yg + .05, z + k * g))
+                if gablet:
+                    self.ridge((x + q - s * .03, yg + .06, z + k * g), (x + q - s * .03, yr + .05, zm), .09)
+            if gablet:
+                n = (-s, 0, 0); o = np.array([x + q + s * .10, 0, zm]); a = F if s > 0 else B; w = d - g; self.solid(vent, Polygon([(-w, yg), (w, yg), (0, yr)]), o, a, UP, .02, back=True); self.louvre(o - np.array([s * .03, 0, 0]), a, -w * .42, w * .42, yg + .08, yg + (yr - yg) * .5, "Dark", pitch=.10)
+                [self.barge((x + q, yg, zm + k * w), (x + q, yr, zm), n, .14, fascia) for k in (-1, 1)]
+        self.ridge((x0 + g, yr + .06, zm), (x1 - g, yr + .06, zm), .12)
+        for o, a, w in (((x0, 0, z1), R, x1 - x0), ((x1, 0, z1), B, z1 - z0), ((x1, 0, z0), L, x1 - x0), ((x0, 0, z0), F, z1 - z0)):
+            self.bar(fascia, o, a, 0, w, ye - h, ye + .02, -.03, 0)
+        self.quad(fascia, (x0, ye - h + .02, z0), (x1, ye - h + .02, z0), (x1, ye - h + .02, z1), (x0, ye - h + .02, z1)); return yr
+
+    def cross(self, x, w, ye, sl, ze, zr, reach, main, fascia="White", h=.18, wall=None, face="Gable", out=1):
+        """A gabled roof w wide on each side of x that runs from `reach` (its front edge) into a main roof: main(y) gives the z where that roof has the height y."""
+        yr = ye + w * sl; o = out; gz = main(yr); rs = [(x + w, ye, reach), (x + w, ye, main(ye)), (x, yr, gz), (x, yr, reach)]
+        m = [(2 * x - a, b, c) for a, b, c in (rs[1], rs[0], rs[3], rs[2])]; self.slope(rs if o > 0 else [rs[1], rs[0], rs[3], rs[2]]); self.slope(m if o > 0 else [m[1], m[0], m[3], m[2]]); self.ridge((x, yr + .05, reach + o * .02), (x, yr + .05, gz), .11)
+        for s in (-1, 1):
+            self.barge((x + s * w, ye, reach), (x, yr, reach), (0, 0, o), h, fascia); self.ridge((x + s * w, ye + .05, main(ye)), (x, yr + .03, gz), .07); a, b = sorted((reach, main(ye))); self.box(fascia, x + s * w - .02, x + s * w + .02, ye - h, ye + .02, a, b)
+            c = [np.array(v) for v in ((x + s * w, ye - .02, reach), (x + s * w, ye - .02, ze), (x, yr - .02, ze), (x, yr - .02, reach))]; self.quad(fascia, *(c[::-1] if s * o > 0 else c))
+        if wall:
+            u = w - .14; self.sheet(face, Polygon([(-u, wall), (u, wall), (u, ye - .02), (0, yr - .11), (-u, ye - .02)]), (x, 0, zr), R if o > 0 else L, UP, 3.4)
+        return yr
+
+    def rail(self, path, h=.92, posts=1.0, mid=2, r=.021, mat="Rail", foot=True):
+        """A steel handrail along points on the floor."""
+        p = [np.array(q, float) for q in path]; up = np.array(UP)
+        for a, b in zip(p[:-1], p[1:]):
+            for k in range(mid + 1):
+                y = h * (1 - k / (mid + 1)); self.rod(mat, a + up * y, b + up * y, r if k == 0 else r * .7, 8)
+            n = max(1, round(np.linalg.norm(b - a) / posts))
+            for i in range(n + 1):
+                q = a + (b - a) * i / n; self.rod(mat, q, q + up * h, r, 8); self.turned(mat, q, UP, [(0, .045), (.012, .045), (.012, 0)], 10) if foot else None
+            lo, hi = np.minimum(a, b), np.maximum(a, b); self.block(lo[0] - .04, hi[0] + .04, lo[2] - .04, hi[2] + .04, max(a[1], b[1]) + h)
+
+    def seats(self, x, z, y, face, n=3, mat="Seat"):
+        """A row of perforated steel seats on one beam, as in every waiting room; face: the way they look."""
+        d = np.array(face, float); s = np.array([d[2], 0, -d[0]]); at = lambda u, v, h: np.array([x, y + h, z]) + s * u + d * v; w = .53; l = n * w
+        if mat not in self.B.mats:
+            im = image((176, 180, 184), noise(256, (30, .03), seed=4)).resize((512, 512)); q = ImageDraw.Draw(im); [q.ellipse((i * 32 + 9, j * 32 + 9, i * 32 + 23, j * 32 + 23), fill=(74, 78, 84)) for i in range(16) for j in range(16)]; self.M(mat, image=im, rough=.35, metal=.6, double=True)
+        prof = [(.25, .415), (.23, .445), (.14, .45), (-.02, .43), (-.14, .43), (-.19, .47), (-.24, .62), (-.30, .84), (-.32, .86)]
+        for i in range(n):
+            u = -l / 2 + w * (i + .5); g = np.array([[at(u + e * (w / 2 - .02), v, h) for e in (-1, 0, 1)] for v, h in prof]); self.sheetgrid(mat, g)
+            c = at(u, 0, 0); self.info["seats"].append([round(float(c[0]), 3), y, round(float(c[2]), 3), round(float(np.arctan2(d[0], d[2])), 3)])
+        a, b = at(-l / 2 + .12, -.02, .36), at(l / 2 - .12, -.02, .36); self.rod("Black", a, b, .028, 8)
+        for e in (-1, 1):
+            u = e * (l / 2 - .28); self.bent("Rail", [at(u, .24, .01), at(u, .10, .10), at(u, -.02, .34)], .018, 7, step=.1); self.bent("Rail", [at(u, -.30, .01), at(u, -.14, .10), at(u, -.02, .34)], .018, 7, step=.1); k = e * l / 2
+            self.bent("Rail", [at(k, -.18, .46), at(k, -.12, .64), at(k, .12, .66), at(k, .22, .60), at(k, .20, .45)], .015, 7, step=.08)
+        p, q = at(-l / 2, -.32, 0), at(l / 2, .22, 0); self.block(p[0], q[0], p[2], q[2], y + S)
+
+    def sheetgrid(self, mat, g, rep=1.):
+        """A bent sheet through a grid of points, its picture once over it."""
+        p, t, n = skin(g, False)[:3]; m, k = g.shape[:2]; u, v = np.meshgrid(np.linspace(0, rep, k), np.linspace(0, rep * 2, m)); self.put(mat, turn_in(p, t, n, np.stack([u.ravel(), v.ravel()], 1)))
+
+    def basin(self, x, z, y, face, post=True):
+        """A wash basin with a tap."""
+        d = np.array(face, float); s = np.array([d[2], 0, -d[0]]); c = np.array([x, y, z])
+        self.lathe("White", c, [(0, .13), (.04, .12), (.10, .07), (.60, .07), (.66, .13)], 20) if post else None
+        self.lathe("White", c + [0, .62, 0], [(0, 0), (.0, .10), (.08, .19), (.17, .235), (.19, .235), (.185, .215), (.11, .16), (.08, .05), (.08, 0)], 28); a = c - d * .19 + np.array(UP) * .80; self.bent("Rail", [a, a + np.array(UP) * .20, a + np.array(UP) * .24 + d * .08, a + np.array(UP) * .18 + d * .13], .013, 8, step=.03); self.rod("Rail", a + np.array(UP) * .10 - s * .05, a + np.array(UP) * .10 + s * .05, .010, 6)
+        self.block(x - .22, x + .22, z - .22, z + .22, y + .85)
+
+    def parking(self, xs, z0, z1, y=.012, stop="Concrete"):
+        """White lines between parking places, with a stop at the head of each."""
+        for x in xs:
+            self.quad("Line", (x - .05, y, z1), (x + .05, y, z1), (x + .05, y, z0), (x - .05, y, z0))
+        for a, b in zip(xs[:-1], xs[1:]):
+            m = (a + b) / 2; c = [(m - .55, z0 + .10), (m + .55, z0 + .24)]; self.plank(c[0][0], c[1][0], 0, .11, c[0][1], c[1][1], "x", stop, .02); [self.box("Yellow", m + k - .05, m + k + .05, .03, .114, z0 + .095, z0 + .245) for k in (-.36, .36)] if stop == "Black" else None; self.block(c[0][0], c[1][0], c[0][1], c[1][1], .11)
+
+    def slab(self, o, a, x0, x1, y, d=.45, mat="White", t=.07):
+        """A flat concrete canopy over a window."""
+        self.bar(mat, o, a, x0, x1, y, y + t, 0, d)
+
+    def triple(self, o, a, x0, x1, y0, y1, node=None):
+        """A window with a row of small panes on top, framed on both sides."""
+        cols = max(2, round((x1 - x0) / .62)); self.panes(o, a, x0, x1, y0, y1, cols, (y1 - y0) * .28, .055)
+        for i in range(cols):
+            x = x0 + (x1 - x0) * (i + .5) / cols; self.bar("Metal", o, a, x - .05, x + .05, y0 + .065, y0 + .08, -.04, -.01)
+
+    def poster(self, name, o, a, x, y, w, h, title, colour, lines=4, picture_=True, seed=1):
+        """A framed poster with a heading, a drawing of nothing in particular, and lines of small print."""
+        r = np.random.default_rng(seed); W, G = 420, int(420 * h / w); im = Image.new("RGB", (W, G), (250, 250, 246)); q = ImageDraw.Draw(im); t = max(46, int(G * .17)); q.rectangle((0, 0, W, t), fill=colour); s = 40
+        while f_(s, BLACK).getlength(title) > W - 30:
+            s -= 2
+        q.text((W / 2, t / 2), title, (255, 255, 255), f_(s, BLACK), "mm"); y_ = t + 14
+        if picture_:
+            e = int(G * .34); q.rounded_rectangle((30, y_, W - 30, y_ + e), 14, fill=tuple(int(255 - (255 - c) * .25) for c in colour)); [q.ellipse((60 + i * 105, y_ + e * .2, 60 + i * 105 + e * .55, y_ + e * .75), fill=tuple(int(v) for v in r.integers(90, 230, 3))) for i in range(3)]; y_ += e + 14
+        k = (G - y_ - 10) / lines; [q.line((40, y_ + k * (i + .5), W * r.uniform(.7, .92), y_ + k * (i + .5)), fill=(150, 154, 158), width=max(3, int(k * .22))) for i in range(lines)]
+        o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP); self.bar("White", o, a, x - .025, x + w + .025, y - .025, y + h + .025, 0, .018); self.print_(name, im, o_ + a_ * x + UP * np.array(y) + n * .020, a, w, h)
+
+    def counter(self, x0, x1, z, y, names, mat="White", top="Top", d=.62, h=1.05, face=1):
+        """A service counter along x with name plates, its public side towards +z (face 1)."""
+        a, b = (z - d, z) if face > 0 else (z, z + d); self.box(mat, x0, x1, y, y + h, a, b, 3.); self.plank(x0 - .04, x1 + .04, y + h, y + h + .045, a - .05, b + .05, "x", top, .01); self.block(x0, x1, a, b, y + h); w = (x1 - x0) / len(names); o, a_ = ((x0, 0, z), R) if face > 0 else ((x1, 0, z), L)
+        for i, t in enumerate(names):
+            im = Image.new("RGB", (460, 110), (26, 92, 62)); q = ImageDraw.Draw(im); s = 54
+            while f_(s, BOLD).getlength(t) > 430:
+                s -= 2
+            q.text((230, 55), t, (255, 255, 255), f_(s, BOLD), "mm"); c = np.array(o, float) + np.array(a_) * w * (i + .5); self.print_("Loket" + t.replace(" ", ""), im, c - np.array(a_) * .42 + np.array(UP) * (y + h * .55) + np.cross(a_, UP) * .006, a_, .84, .20)
+
+    def computer(self, x, z, y, face=(0, 0, -1)):
+        """A screen, keyboard and mouse; face: the way the screen looks."""
+        d = np.array(face, float); s = np.array([d[2], 0, -d[0]]); c = np.array([x, y, z]); self.turned("Black", c, UP, [(0, .09), (.012, .09), (.014, .02), (.12, .018), (.12, 0)], 14); o = np.array([x, 0, z]) - s * .24; self.bar("Black", o, s, 0, .48, y + .12, y + .42, -.02, .015); self.bar("Screen", o, s, .012, .468, y + .135, y + .408, .015, .017); self.bar("Black", o, s, .06, .40, y, y + .018, .14, .27)
+
+    def bed(self, x0, x1, z0, z1, y, head=1, sheet="Sheet"):
+        """An examination bed along z; head: +1 or -1, the end with the pillow."""
+        self.box("Rail", x0, x1, y + .50, y + .55, z0, z1); self.soft("White", np.array([(x0 + x1) / 2, y + .61, (z0 + z1) / 2]), np.array([x1 - x0, .11, z1 - z0]), .03); e = (z0 + .35 if head < 0 else z1 - .35); self.soft("White", np.array([(x0 + x1) / 2, y + .70, e]), np.array([(x1 - x0) * .72, .10, .34]), .045)
+        a, b = (z0 + .75, z1 + .01) if head < 0 else (z0 - .01, z1 - .75); self.box(sheet, x0 - .012, x1 + .012, y + .56, y + .675, a, b, 1); [self.rod("Rail", (x, y, z), (x, y + .52, z), .02, 8) for x in (x0 + .05, x1 - .05) for z in (z0 + .08, z1 - .08)]
+        for z, h in ((z0, .95), (z1, .95)):
+            self.bent("Rail", [(x0, y + .5, z), (x0, y + h - .06, z), (x0 + .07, y + h, z), (x1 - .07, y + h, z), (x1, y + h - .06, z), (x1, y + .5, z)], .018, 8, step=.08)
+        self.block(x0, x1, z0, z1, y + .66)
+
+    def emblem(self, o, k, kind):
+        """Our own badges: a green cross in a hexagon, or a shield with hills and a rice stalk."""
+        o = np.array(o, float); s = lambda m, g, z, d=.008: self.solid(m, g, o + [0, 0, z], R, UP, d)
+        if kind == "sehat":
+            t = np.arange(6) * np.pi / 3 + np.pi / 2; p = Polygon(np.stack([np.cos(t), np.sin(t)], 1) * k); s("Green", p.buffer(k * .10), 0, .02); s("White", p, .02); c = unary_union([rect(-.20 * k, -.62 * k, .20 * k, .62 * k), rect(-.62 * k, -.20 * k, .62 * k, .20 * k)]); s("Green", c, .028)
+        else:
+            p = Polygon([(-.8 * k, .85 * k), (.8 * k, .85 * k), (.8 * k, -.15 * k), (.45 * k, -.70 * k), (0, -k), (-.45 * k, -.70 * k), (-.8 * k, -.15 * k)]); s("Gold", p.buffer(k * .09), 0, .02); s("Green", p, .02); s("Gold", Polygon([(-.62 * k, -.10 * k), (-.2 * k, .34 * k), (.04 * k, .08 * k), (.26 * k, .26 * k), (.62 * k, -.10 * k)]), .028); s("White", unary_union([Polygon([(-.62 * k, y0 * k), (-.3 * k, (y0 + .09) * k), (0, y0 * k), (.3 * k, (y0 + .09) * k), (.62 * k, y0 * k), (.62 * k, (y0 - .08) * k), (.3 * k, (y0 + .01) * k), (0, (y0 - .08) * k), (-.3 * k, (y0 + .01) * k), (-.62 * k, (y0 - .08) * k)]).buffer(0) for y0 in (-.22, -.40)]), .028)
+            a = np.arange(10) * np.pi / 5 + np.pi / 2; q = np.where(np.arange(10) % 2, .09, .21) * k; s("White", Polygon(np.stack([q * np.cos(a), q * np.sin(a) + .58 * k], 1)), .028)
+
+    def office_looks(self):
+        """Materials the parts above need, unless the building has its own."""
+        for m, v in dict(Rail=((.70, .72, .74), .3, .8), Line=((.86, .86, .84), .8), Seat=None, Green=((.03, .26, .10), .5), Gold=((.80, .58, .16), .45), Yellow=((.82, .56, .06), .6), Sheet=((.30, .55, .38), .85), Screen=((.03, .10, .18), .15), Dark=((.05, .05, .055), .5), Metal=((.62, .62, .62), .35, .7)).items():
+            self.M(m, *v) if v and m not in self.B.mats else None
+
+    def solidwall(self, o, a, w, doors, top, deep=.14):
+        """What one bumps into: a wall from o along a, open at the doors (x0, x1)."""
+        o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); e = [0] + [v for d in sorted(doors) for v in d] + [w]
+        for u0, u1 in zip(e[::2], e[1::2]):
+            p, q = o + a * u0, o + a * u1 - n * deep; self.block(min(p[0], q[0]), max(p[0], q[0]), min(p[2], q[2]), max(p[2], q[2]), top)
+
+    def shut(self, o, a, x0, x1, top, deep=.14):
+        """A door that is in the way while it is closed."""
+        o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP); p, q = o + a * x0 - n * .03, o + a * x1 - n * (deep - .02); self.info.setdefault("shut", []).append([round(float(v), 3) for v in (min(p[0], q[0]), max(p[0], q[0]), min(p[2], q[2]), max(p[2], q[2]), top)])
+
+    def partition(self, o, a, w, doors, y, top, tex, mat="Door", tall=2.2, inner="Inner", t=.10, glass=False):
+        """An inner wall with doors (node, x0, x1, angle, hinge), standing on the floor height y."""
+        self.shell(inner, inner, o, a, w, [(d[1], d[2], y, y + tall) for d in doors], .10, top, t, tex); self.solidwall(o, a, w, [d[1:3] for d in doors], top, t)
+        for node, x0, x1, ang, h in doors:
+            self.opening(o, a, x0, x1, y, y + tall, 0, node=node, angle=ang, hinge=h, mat=mat, panels=1 if mat == "White" else 2, inside=t); self.shut(o, a, x0, x1, y + tall, t)
+
+    def plate(self, name, text_, o, a, x, y, w=.56, h=.17, colour=(24, 92, 62), ink=(255, 255, 255), glow=0, z=.012, sub=None):
+        """A name plate on a wall, its middle at x, y."""
+        W = 900; G = int(W * h / w); im = Image.new("RGB", (W, G), colour); q = ImageDraw.Draw(im); rows = [(text_, .62 if not sub else .46)] + ([(sub, .24)] if sub else []); y_ = G * (.5 if not sub else .36)
+        for t, k in rows:
+            s = int(G * k)
+            while f_(s, BLACK).getlength(t) > W * .92:
+                s -= 2
+            q.text((W / 2, y_), t, ink, f_(s, BLACK), "mm"); y_ = G * .76
+        o_, a_ = np.array(o, float), np.array(a, float); n = np.cross(a_, UP); self.bar("White", o, a, x - w / 2 - .015, x + w / 2 + .015, y - h / 2 - .015, y + h / 2 + .015, 0, z); self.print_(name, im, o_ + a_ * (x - w / 2) + UP * np.array(y - h / 2) + n * (z + .003), a, w, h, glow=glow)
+
+    def pair(self, nodes, o, a, x0, x1, y, h, reach=1.45, mat="Frame"):
+        """Two glass doors in a wall that does not face the street."""
+        m = (x0 + x1) / 2; o, a = np.array(o, float), np.array(a, float); n = np.cross(a, UP)
+        for node, u0, u1, hinge, ang in ((nodes[0], x0, m - .004, x0, reach), (nodes[1], m + .004, x1, x1, -reach)):
+            self.pivot(node, o + a * hinge - n * .07 + UP * np.array(y), openAngle=ang); t = .07
+            for q in ((u0, u0 + t, y + .02, y + h), (u1 - t, u1, y + .02, y + h), (u0 + t, u1 - t, y + .02, y + .2), (u0 + t, u1 - t, y + h - t, y + h)):
+                self.bar(mat, o, a, *q, -.095, -.045, node=node)
+            p = lambda u, v: o + a * u + UP * np.array(v) - n * .07; self.quad("Glass", p(u0 + t, y + .2), p(u1 - t, y + .2), p(u1 - t, y + h - t), p(u0 + t, y + h - t), node=node); k = u1 - .035 if node == nodes[0] else u0 + .035
+            for s in (1, -1):
+                self.bent("Rail", [o + a * k + UP * np.array(y + v) - n * (.07 - s * e) for v, e in ((.75, .025), (.80, .07), (1.30, .07), (1.35, .025))], .014, 8, node, step=.08)
+        self.shut(o, a, x0, x1, y + h)

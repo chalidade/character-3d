@@ -165,7 +165,7 @@ class Shop(Thing):
         for a0, a1, h0, h1 in holes:
             p = lambda u, y, d: o + a * u + UP * np.array(y) - n * d
             self.quad(outer, p(a0, h0, 0), p(a0, h0, deep), p(a0, h1, deep), p(a0, h1, 0), tex); self.quad(outer, p(a1, h0, deep), p(a1, h0, 0), p(a1, h1, 0), p(a1, h1, deep), tex); self.quad(outer, p(a0, h1, 0), p(a0, h1, deep), p(a1, h1, deep), p(a1, h1, 0), tex)
-            if h0 > y0 + .01:
+            if h0 > y0 + .01 and abs(h0 - getattr(self, "fl", -9)) > .004:    # no sill in a doorway
                 self.quad(outer, p(a0, h0, deep), p(a0, h0, 0), p(a1, h0, 0), p(a1, h0, deep), tex)
 
     def panes(self, o, a, x0, x1, y0, y1, cols, transom=.0, t=.05, sill=True, mat="Frame", glass="Glass"):

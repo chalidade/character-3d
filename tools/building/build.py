@@ -61,11 +61,13 @@ class House:
                 self.sheet(inner, rect(0, 0, l, deep), o + a * p[0] + up * p[1], d, e)
 
     def bar(self, mat, o, a, x0, x1, y0, y1, z0, z1, grid=2., node="Building"):
-        """A box on a wall: x along it, z out of it."""
+        """A box on a wall: x along it, z out of it. It has a back only where z0 lies in the wall."""
         o, a = np.asarray(o, float), np.asarray(a, float); up = np.array([0, 1., 0]); n = np.cross(a, up); w, h, d = x1 - x0, y1 - y0, z1 - z0
         at = lambda x, y, z: o + a * x + up * y + n * z
         for q, i, j, r in ((at(x0, y0, z1), a, up, (w, h)), (at(x1, y0, z1), -n, up, (d, h)), (at(x0, y0, z0), n, up, (d, h)), (at(x0, y1, z1), a, -n, (w, d)), (at(x0, y0, z0), a, n, (w, d))):
             self.sheet(mat, rect(0, 0, *r), q, i, j, 1, grid, node)
+        if z0 < -1e-4:                                              # it reaches into the wall, so one can see it from behind
+            self.sheet(mat, rect(0, 0, w, h), at(x1, y0, z0), -a, up, 1, grid, node)
 
     def window(self, o, a, x0, y0, x1, y1, panes=1, top=.28, frame="Frame", deep=.12, t=.055, hood=False, doors=False):
         """Frame, bars and glass for an opening of a wall."""

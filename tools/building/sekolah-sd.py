@@ -3,7 +3,7 @@
 import sys
 from umum import *
 
-H = Public(); M, box, r = H.M, H.box, H.r
+H = Public(); H.fl = .48; M, box, r = H.M, H.box, H.r
 FL, HW, D, IN, CH, ZF = .48, 8.1, 6.0, .14, 3.5, 1.6                                      # floor, half width, depth, thickness of walls, ceiling, edge of the veranda
 YE, YR, RZ, ZE = 3.66, 6.6, -3.0, 1.95                                                    # eaves, ridge and where they are; ZE: how far the roof reaches in front
 RED = (150, 58, 50); TALL = 6.8; sl = (YR - YE) / (ZE - RZ); ZB = 2 * RZ - ZE; roof = lambda z: YR - abs(z - RZ) * sl
