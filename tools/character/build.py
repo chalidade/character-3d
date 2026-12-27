@@ -8,7 +8,7 @@ from anim import BVH, Skeleton, face_forward
 from face import Face, raster, smooth
 from hair import Strands, strand_texture
 from glb import GLB, smooth_normals
-from mh import Proxy, apply_target, load_obj, load_rig, load_weights
+from mh import Proxy, apply_target, load_obj, load_rig, load_weights, thicken
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -29,11 +29,24 @@ for t, a in {"macrodetails/asian-male-young": 1,
              "macrodetails/universal-male-young-averagemuscle-averageweight": 1,
              "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": .4,
              # the sheet shows broad shoulders over a straight waist
-             "measure/measure-shoulder-dist-incr": .9, "torso/torso-vshape-incr": .6, "hip/hip-scale-horiz-incr": .55,
+             "measure/measure-shoulder-dist-incr": .9, "torso/torso-vshape-incr": .6, "hip/hip-scale-horiz-incr": .35,
              # open, alert eyes
              "expression/units/asian/eye-left-opened-up": .35, "expression/units/asian/eye-right-opened-up": .35,
              "armslegs/l-upperarm-shoulder-muscle-decr": .5, "armslegs/r-upperarm-shoulder-muscle-decr": .5}.items():
     apply_target(base, f"{MH}/targets/{t}.target", a)
+# limbs as sturdy as drawn, on a slightly leaner trunk (girths measured on the sheet)
+bones, _, at, _ = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
+at = {n.split(":")[1]: p for n, p in zip(bones, at)}
+trunk = smooth(base[:, 1], .7, 1.5) * (1 - smooth(base[:, 1], 3.2, 4.2)) * (1 - smooth(np.abs(base[:, 0]), 1.7, 2.1))
+base[:, 0] *= 1 - .05 * trunk
+base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .06 * trunk
+for s in ("Left", "Right"):
+    arm, elbow, wrist, tip = (at[s + n] for n in ("Arm", "ForeArm", "Hand", "HandMiddle1"))
+    hand = smooth((base - wrist) @ (tip - wrist) / ((tip - wrist) @ (tip - wrist)), -.1, .3) * (np.linalg.norm(base - tip, axis=1) < 1.6)
+    thicken(base, [arm, elbow, wrist], [1.12, 1.34, 1.24], .9, .5)
+    base += (base - wrist) * (.14 * hand)[:, None]
+    hip, knee, ankle = (at[s + n] for n in ("UpLeg", "Leg", "Foot"))
+    thicken(base, [hip, knee, ankle], [1.08, 1.13, 1.0], 1.5, .4)
 eye_verts = {s: sorted({i for grp, vi, _ in base_faces if grp == f"helper-{s}-eye" for i in vi}) for s in "lr"}
 eye_mid = {s: base[eye_verts[s]].mean(0) for s in "lr"}
 face = Face(args.sheet, base, eye_mid["l"], eye_mid["r"])
@@ -94,7 +107,7 @@ for _, vi, ti in shirt.faces:
         jd.polygon(q, fill=255, outline=255, width=6)
 
 CUT = .30                    # sleeves are rolled up to this fraction of the forearm
-kept_skin, extra = set(), []
+kept_skin, elbow_skin, extra = set(), set(), []
 for side in ("Left", "Right"):
     e, h = heads[J[side + "ForeArm"]], heads[J[side + "Hand"]]
     L, ax = np.linalg.norm(h - e), (h - e) / np.linalg.norm(h - e)
@@ -113,13 +126,19 @@ for side in ("Left", "Right"):
     t = np.minimum(t, np.where(arm, CUT + .04, t))
     bt = (base - e) @ ax / L
     near = (np.sign(base[:, 0]) == np.sign(e[0])) & (np.linalg.norm(np.cross(base - e, ax), axis=1) < .9)
-    kept_skin |= set(np.where(near & (bt > CUT - .04) & (bt < 1.3))[0])
+    kept_skin |= set(np.where(near & (bt > CUT + .02) & (bt < 1.3))[0])
+    elbow_skin |= set(np.where(near & (bt > -.5) & (bt <= CUT + .02))[0])
     pts = sv[arm & (t > CUT - .3) & (t < CUT + .12)]
-    prof = [(-.30, -.03), (-.29, .02), (-.15, .035), (.05, .03), (.15, .01), (.17, -.03), (.14, -.10), (-.1, -.16)]
+    prof = [(-.30, -.03), (-.29, .04), (-.15, .05), (.05, .04), (.15, .01), (.17, -.03), (.14, -.10), (-.1, -.16)]
     under_cuff = np.where(arm & (t > CUT - .09))[0]     # and stays inside it all round
     out = sv[under_cuff] - e; out -= np.outer(out @ ax, ax)
     far = np.linalg.norm(out, axis=1)
     sv[under_cuff] -= out * np.maximum(1 - .9 * np.median(far) / far, 0)[:, None]
+    # from just below the elbow on, sleeve, cuff and skin all follow the forearm alone
+    fore = np.eye(len(names))[J[side + "ForeArm"]]
+    for w, along, own in ((sw, t, arm), (weights, bt, near & (bt < .6))):
+        k = (smooth(along, .02, CUT - .14) * own)[:, None]
+        w[:] = w * (1 - k) + fore * k
     extra.append(ring(e + ax * L * CUT, ax, np.array([0, 1.0, 0]), pts, .5, prof, max_ratio=1.12))
 
 # smooth the shoulders as they look with the arms down, then carry that back to the rest pose
@@ -165,7 +184,7 @@ sv[torso, 2] = waist[2] + np.cos(th) * r1
 sf = [f for f in sf if is_jeans[f[0][0]] or not all(sv[i, 1] < BELT for i in f[0])]
 sv[~is_jeans, 1] = np.maximum(sv[~is_jeans, 1], BELT - .12)
 under = (np.abs(base[:, 0]) > .60) & (base[:, 1] < 5.75) & (base[:, 1] > 3.5)
-hidden = (shirt.deleted | shoes.deleted | set(np.where(under)[0])) - kept_skin
+hidden = (shirt.deleted | shoes.deleted | elbow_skin | set(np.where(under)[0])) - kept_skin
 # the waistband, belt and shirt hem all follow the hips so they stay together when he sits
 k = (1 - smooth(np.abs(sv[:, 1] - BELT), .15, .75))[:, None] * (np.abs(sv[:, 0]) < 2.1)[:, None]
 hips = np.zeros(len(names)); hips[J["Hips"]] = 1
@@ -186,7 +205,7 @@ UNITS = dict(
     browUp={"eyebrows-left-up": 1, "eyebrows-right-up": 1},
     browInnerUp={"eyebrows-left-inner-up": 1, "eyebrows-right-inner-up": 1},
     browDown={"eyebrows-left-down": 1, "eyebrows-right-down": 1},
-    smile={"mouth-corner-puller": .5, "mouth-retraction": .5, "mouth-upward-retraction": .25},
+    smile={"mouth-corner-puller": .5, "mouth-retraction": .25},
     frown={"mouth-depression": 1},
     mouthOpen={"mouth-open": .65},
     mouthWide={"mouth-retraction": 1},
@@ -258,7 +277,7 @@ add("Eyes", eyes, g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=
 
 teeth = Proxy(f"{AS}/teeth/teeth_base", "teeth_base")
 tongue = Proxy(f"{AS}/tongue/tongue01", "tongue01")
-tp = teeth.fit(head_base); tp = grow((tp - face.mid) * [.80, 1, 1] + face.mid - [0, 0, .05])      # keep them clear of the lips
+tp = teeth.fit(head_base); tp = grow((tp - face.mid) * [.66, 1, 1] + face.mid - [0, 0, .05])      # keep them clear of the lips
 add("Teeth", teeth, g.material("Teeth", g.texture(img(f"{AS}/teeth/teeth_base/teeth.png", 256)), rough=.35), pos=tp, expressive=True)
 add("Tongue", tongue, g.material("Tongue", g.texture(img(f"{AS}/tongue/tongue01/tongue01_diffuse.png", 128)), rough=.5), expressive=True)
 

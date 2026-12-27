@@ -30,6 +30,32 @@ def apply_target(v, path, amount):
             v[int(p[0])] += amount * np.array([float(x) for x in p[1:]])
 
 
+def thicken(v, joints, girth, reach, lead, tail=.3):
+    """Scale a limb's girth around the chain of joints, by girth[i] at joint i (linear in between).
+
+    Only vertices within `reach` of the chain move. The effect fades in over the first `lead` of
+    the first bone, and out over `tail` past the last joint.
+    """
+    ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    best = np.full(len(v), np.inf)
+    move = np.zeros_like(v)
+    last = len(joints) - 2
+    for i in range(last + 1):
+        a, d = joints[i], joints[i + 1] - joints[i]
+        t = (v - a) @ d / (d @ d)
+        off = v - a - np.outer(t, d)
+        near = np.linalg.norm(v - a - np.outer(np.clip(t, 0, 1), d), axis=1)
+        gain = girth[i] + (girth[i + 1] - girth[i]) * np.clip(t, 0, 1) - 1
+        if i == 0:
+            gain = gain * ease(t / lead)
+        if i == last:
+            gain = gain * (1 - ease((t - 1) / tail))
+        gain = gain * (1 - ease((np.linalg.norm(off, axis=1) / reach - .8) / .2))
+        m = near < best
+        best[m], move[m] = near[m], (off * gain[:, None])[m]
+    v += move
+
+
 class Proxy:
     """A .mhclo asset: geometry bound to base-mesh triangles."""
 
