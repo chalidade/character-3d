@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { Building } from './building.js';
 
 /**
@@ -12,11 +11,6 @@ export class Furniture extends Building {
     this.blades = part('Blades');
     this.head = part('Head');
     this.swing = 0;
-  }
-
-  get seats() {
-    this.object.updateMatrixWorld();
-    return (this.info.seats ?? []).map((p) => ({ position: this.object.localToWorld(new THREE.Vector3(...p)), heading: this.heading }));
   }
 
   update(dt) {

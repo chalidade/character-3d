@@ -15,6 +15,7 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `assets/pocong.glb`, `kuntilanak.glb`: hantu, bisa `float()` (melayang). Pocong punya rangka dan gerakan sendiri: dia melompat, dan tidak bisa duduk atau memukul.
 - `assets/kucing-oren.glb`: kucing berkaki empat dengan rangka dan gerakan sendiri (jalan, lari, duduk di lantai, lompat, mencakar, meregang, rebahan). Dikendalikan lewat `Character` yang sama.
 - `assets/menara-kaca.glb`, `kantor-tiga-lantai.glb`, `kantor-polisi.glb`: bangunan. Lampu jendela menara menyala lewat `gedung.lights = 1` (malam) dan padam dengan 0.
+- `assets/warung-bu-tini.glb`: warung makan yang bisa dimasuki. `use()` membuka dan menutup pintunya, `seats` memberi tempat duduk di bangku dan mejanya untuk `character.sit()`.
 - `assets/kipas-angin.glb`, `kasur-busa.glb`, `pintu-kayu.glb`, `rice-cooker.glb`, `bangku-kayu.glb`, `kursi-kayu.glb`: perabot, dikendalikan lewat `src/furniture.js`: `use()` menyalakan kipas atau membuka pintu dan tutup panci, `seats` memberi tempat duduk untuk `character.sit()`.
 - `assets/ringan/`: salinan ringan semua karakter untuk adegan ramai: satu mesh, satu gambar, sekitar 10 ribu segitiga, 0,4 sampai 0,8 MB. Gerakannya dipinjam dari karakter pertama: `Character.load(url, { clips: pemuda })`. Dibuat ulang dengan `python3 tools/ringan.py assets assets/ringan`.
 - `tools/character/`, `tools/vehicle/`, `tools/building/`, `tools/furniture/`, `tools/ghost/`, dan `tools/animal/`: skrip Python yang membuat file GLB.

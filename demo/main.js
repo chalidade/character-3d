@@ -119,7 +119,7 @@ async function start() {
   let thingItem = null;
   const riding = () => hero.state === 'riding';
 
-  const nearestSeat = () => (thing?.seats.length ? thing.seats : world.seats).reduce((a, b) =>
+  const nearestSeat = () => ([thing, house].find((o) => o?.seats.length) ?? world).seats.reduce((a, b) =>
     (a.position.distanceTo(hero.position) < b.position.distanceTo(hero.position) ? a : b));
   const act = {
     sit: () => (hero.state === 'sitting' ? hero.stand() : hero.sit(nearestSeat())),

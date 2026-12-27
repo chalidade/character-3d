@@ -98,6 +98,12 @@ export class Building {
     }
   }
 
+  /** Places for `character.sit()`: `info.seats` holds [x, y, z] and, if a sitter does not face the front, the turn. */
+  get seats() {
+    this.object.updateMatrixWorld();
+    return (this.info.seats ?? []).map(([x, y, z, turn = 0]) => ({ position: this.object.localToWorld(new THREE.Vector3(x, y, z)), heading: this.heading + turn }));
+  }
+
   /** What is in the way. A shut door is, an open one is not. */
   get blocks() { return this.shut.length && this.power < 0.6 ? [...this.info.blocks, ...this.shut] : this.info.blocks; }
   get position() { return this.object.position; }
