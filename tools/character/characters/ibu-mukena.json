@@ -1,0 +1,114 @@
+{
+ "name": "ibu-mukena",
+ "about": "Ibu bermukena putih dari model sheet: tali hijau dengan kartu, tas bahu, jam tangan.",
+ "scale": 1.03,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-old": 0.65,
+  "macrodetails/universal-female-old-averagemuscle-averageweight": 0.65,
+  "macrodetails/proportions/female-old-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.15,
+  "macrodetails/asian-female-young": 0.35,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 0.35
+ },
+ "skin": "old_asian_female/old_lightskinned_female_diffuse2",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [1996.6, 309.5],
+  "zoom": 3.0917,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [199, 490]],
+   [63, [316, 490]],
+   [6804, [543, 490]],
+   [6847, [426, 490]],
+   [3, [261, 455]],
+   [6787, [481, 455]],
+   [1069, [261, 492]],
+   [7761, [481, 492]],
+   [5055, [299, 612]],
+   [11672, [443, 612]],
+   [302, [371, 634]],
+   [407, [271, 700]],
+   [7167, [471, 700]],
+   [362, [371, 686]],
+   [468, [371, 708]],
+   [591, [371, 740]],
+   [5225, [371, 860]],
+   [5177, [145, 600]],
+   [11789, [597, 600]],
+   [5264, [147, 475]],
+   [11872, [595, 475]]
+  ],
+  "jaw": [
+   [600, 225],
+   [640, 218],
+   [680, 208],
+   [700, 200],
+   [720, 190],
+   [740, 180],
+   [760, 168],
+   [780, 155],
+   [800, 140],
+   [820, 118],
+   [840, 92],
+   [852, 60]
+  ],
+  "skin_area": [
+   [180, 430],
+   [208, 355],
+   [252, 302],
+   [305, 278],
+   [371, 270],
+   [436, 278],
+   [490, 302],
+   [535, 355],
+   [565, 430],
+   [575, 520],
+   [578, 620],
+   [560, 700],
+   [530, 770],
+   [470, 825],
+   [420, 845],
+   [371, 848],
+   [320, 845],
+   [270, 825],
+   [215, 770],
+   [178, 700],
+   [160, 620],
+   [155, 520]
+  ],
+  "ink": 0.6,
+  "nostrils": [
+   [333, 616],
+   [410, 616]
+  ],
+  "lid": [424, 438],
+  "mouth": 712,
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.1,
+  "lower_lash": 0.6,
+  "jaw_base": [4.72, 4.92]
+ },
+ "wear": "mukena"
+}

@@ -8,18 +8,21 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, JAW_BASE
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
-    LANDMARKS = portrait["landmarks"]                      # (mesh position from the eye midpoint in dm, portrait position)
+    LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
     JAW = np.array(portrait["jaw"])                        # half-width of the jaw line at heights down the portrait
     FACE = [tuple(p) for p in portrait["skin_area"]]       # clean skin and features: no hair, ears or jaw outline
     INK = portrait["ink"]                                  # how much of the drawn line work is faded out
     NOSTRILS = portrait.get("nostrils", [[342, 616], [400, 616]])
     LID = portrait.get("lid", [434, 444])                  # rows of bare lid between brow and eye
-    BROAD = portrait.get("broad_jaw", False)              # also widen a jaw that is narrower than the drawn one
+    BROAD = portrait.get("broad_jaw", False)              # also widen a jaw that is narrower than the drawn one; a pair of depths behind the eyes says where that fades in
     EVEN = portrait.get("even", 0)                         # 0..1: take painted shading off cheeks and forehead
     LOWER_LASH = portrait.get("lower_lash", 1)             # strength of the lash line under the eye
+    MOUTH = portrait.get("mouth", 706)                     # height of the lips
+    JAW_BASE = portrait.get("jaw_base", [5.7, 5.9])         # heights on the mesh between which the jaw fades into the neck
+    PLAIN = portrait.get("plain")                          # drawn beard to replace by skin: see shave
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
 
@@ -38,6 +41,8 @@ class Face:
         m = Image.new("L", (750, 958))
         ImageDraw.Draw(m).polygon(FACE, fill=255)
         m = m.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(13))
+        if PLAIN:
+            self.img = shave(self.img, **PLAIN)
         if SMILE:
             self.img = close_mouth(self.img, **SMILE)
         self.img = close_eyes(remove_ink(self.img))
@@ -54,7 +59,7 @@ class Face:
         if EVEN:
             y, x = np.mgrid[0:958, 0:750]
             side = smooth(np.abs(x - cx), 78, 112) * smooth(y, 505, 535)
-            lips = 1 - smooth(np.hypot((x - cx) / 100, (y - 706) / 44), .85, 1.1)
+            lips = 1 - smooth(np.hypot((x - cx) / 100, (y - MOUTH) / 44), .85, 1.1)
             chin = smooth(y, 640, 652) * (1 - lips)
             bridge = .8 * (1 - smooth(np.hypot((np.abs(x - cx) - 42) / 30, (y - 478) / 42), .6, 1.1))
             bare = gaussian_filter(np.max([side * (1 - lips), 1 - smooth(y, 360, 385), chin, bridge], 0), 6)
@@ -71,7 +76,7 @@ class Face:
                          EYES[0, 1] - (q[..., 1] - self.mid[1]) / self.k], -1)
 
     def warp(self, base):
-        src = np.array([a for a, _ in LANDMARKS]) + self.mid[:2]
+        src = np.array([base[a, :2] if isinstance(a, int) else np.add(a, self.mid[:2]) for a, _ in LANDMARKS])
         dst = self.to_base(np.array([b for _, b in LANDMARKS], float))
         hold = np.array([(-1, 1.2), (0, 1.3), (1, 1.2), (-1.1, 0), (1.1, 0), (-.9, -.9), (.9, -.9), (-.6, -1.7),
                          (0, -1.7), (.6, -1.7), (0, .7), (-.6, .6), (.6, .6)]) + self.mid[:2]
@@ -91,13 +96,13 @@ class Face:
             grid = np.linspace(ys[-1], ys[0], 12)
             have = np.array([x[front & (np.abs(y - g) < .05)].max(initial=.05) for g in grid])
             need = np.interp(-grid, -ys, JAW[:, 1]) * self.k
-            r = np.interp(y, grid, np.clip(gaussian_filter(need / have, 1), 1, 1.5))
+            r = np.interp(y, grid, np.clip(gaussian_filter(need / have, 1), 1, 1.5 if BROAD is True else 1.9))
             wide = np.interp(y, grid, have)
-            x = x * (1 + (r - 1) * smooth(x / wide, .15, .8) * smooth(z, -.95, -.5))
+            x = x * (1 + (r - 1) * smooth(x / wide, .15, .8) * smooth(z, *(-.95, -.5) if BROAD is True else BROAD))
         a = line * .62
         t = np.maximum(x - a, 0) / (line - a)
         eased = np.where(x > a, a + (line - a) * np.tanh(t), x)
-        w = smooth(z, -1.15, -.7) * smooth(y, 5.7, 5.9) * (1 - smooth(y, ys[5], ys[2])) * (x < 1.1)
+        w = smooth(z, *(-1.15, -.7) if BROAD in (True, False) else (BROAD[0] - .2, BROAD[0])) * smooth(y, *JAW_BASE) * (1 - smooth(y, ys[5], ys[2])) * (x < 1.1)
         base[:, 0] += np.sign(base[:, 0]) * (eased - np.abs(base[:, 0])) * w
 
     def paint(self, skin, pos, nrm, uv, faces, lash_roots):
@@ -129,7 +134,7 @@ class Face:
         ink[near] *= np.where(lash_roots[root, 1] < self.mid[1] - .02, LOWER_LASH, 1)
         out *= 1 - (ink * np.exp(-(d / .016) ** 2))[..., None]
         # mouth cavity: everything behind the lips is dark red
-        lip = self.to_base(np.array([371., 706.]))
+        lip = self.to_base(np.array([371., MOUTH]))
         rx, ry = (P[..., 0] - lip[0]) / .36, (P[..., 1] - lip[1]) / .28
         front = pos[(np.abs(pos[:, 0] - lip[0]) < .03) & (np.abs(pos[:, 1] - lip[1]) < .12), 2].max()
         depth = smooth(front - P[..., 2] - .10 * np.abs(rx) ** 2, .10, .22) * (1 - visible(P, C, self.k)) * (np.hypot(rx, ry) < 1) * (P[..., 2] > front - 1.1) * C
@@ -145,11 +150,40 @@ def remove_ink(img):
     keep = np.zeros(img.shape[:2], np.float32)
     for cx in EYES[:, 0]:
         keep = np.maximum(keep, 1 - smooth(np.hypot((x - cx) / 84, (y - 452) / 66), .85, 1.1))
-    keep = np.maximum(keep, 1 - smooth(np.hypot((x - 371) / 108, (y - 710) / 56), .85, 1.1))
+    keep = np.maximum(keep, 1 - smooth(np.hypot((x - 371) / 108, (y - MOUTH - 4) / 56), .85, 1.1))
     for cx, cy in NOSTRILS:                                        # nostrils stay, softened
         keep = np.maximum(keep, .75 * (1 - smooth(np.hypot((x - cx) / 24, (y - cy) / 13), .7, 1.2)))
     w = INK * (1 - keep)[..., None]
     return img * (1 - w) + clean * w
+
+
+def skin_over(img, hole, source=None):
+    """Smooth skin over the hole, spreading from its rim inwards. `source` limits where the skin colour comes from."""
+    h, w = hole.shape
+    fill = np.stack([grey_closing(img[..., i], (13, 13)) for i in range(3)], -1)
+    known = (~hole if source is None else source & ~hole).astype(np.float32)[..., None]
+    plain = np.zeros_like(img)
+    done = np.zeros((h, w, 1), np.float32)
+    for s in (5, 10, 20, 40, 80):
+        n = gaussian_filter(known, (s, s, 0))
+        c = gaussian_filter(fill * known, (s, s, 0)) / np.maximum(n, 1e-6)
+        k = np.clip(n / .15, 0, 1) * (1 - done)
+        plain += c * k; done += k
+    return gaussian_filter(plain, (6, 6, 0))
+
+
+def shave(img, area, keep=()):
+    """Take a drawn beard off; build.py grows a beard of its own. Polygons: `area` to clear, `keep` for the lips."""
+    h, w = img.shape[:2]
+
+    def poly(p):
+        m = Image.new("L", (w, h))
+        if len(p):
+            ImageDraw.Draw(m).polygon([tuple(q) for q in p], fill=255)
+        return np.asarray(m) > 0
+    hole, lips = poly(area), poly(keep)
+    soft = gaussian_filter(hole.astype(np.float32), 6) * (1 - gaussian_filter(lips.astype(np.float32), 3))
+    return img * (1 - soft[..., None]) + skin_over(img, hole, poly(FACE)) * soft[..., None]
 
 
 def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips, curl=4, tint=(1, 1, 1), bow=.16, shade=.90):
@@ -167,16 +201,7 @@ def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips,
     m = Image.new("L", (w, h))
     ImageDraw.Draw(m).polygon([tuple(p) for p in area], fill=255)
     hole = np.asarray(m) > 0
-    fill = np.stack([grey_closing(img[..., i], (13, 13)) for i in range(3)], -1)
-    known = (~hole).astype(np.float32)[..., None]
-    plain = np.zeros_like(img)
-    done = np.zeros((h, w, 1), np.float32)
-    for s in (5, 10, 20, 40, 80):                               # smooth skin, from the rim inwards
-        n = gaussian_filter(known, (s, s, 0))
-        c = gaussian_filter(fill * known, (s, s, 0)) / np.maximum(n, 1e-6)
-        k = np.clip(n / .15, 0, 1) * (1 - done)
-        plain += c * k; done += k
-    plain = gaussian_filter(plain, (6, 6, 0))
+    plain = skin_over(img, hole)
     soft = gaussian_filter(hole.astype(np.float32), 7)[..., None]
     out = img * (1 - soft) + plain * soft
     cx = (corners[0] + corners[1]) / 2

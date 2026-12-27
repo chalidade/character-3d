@@ -1,0 +1,111 @@
+{
+ "name": "mbak-rambut-panjang",
+ "about": "Mbak berambut panjang dari model sheet: kardigan hitam, celana kulot merah muda, sepatu datar.",
+ "scale": 1.06,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.15
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [1900.7, 330.1],
+  "zoom": 2.8928,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [199, 486]],
+   [63, [313, 495]],
+   [6804, [543, 486]],
+   [6847, [429, 495]],
+   [3, [261, 457]],
+   [6787, [481, 457]],
+   [1069, [261, 497]],
+   [7761, [481, 497]],
+   [5055, [313, 614]],
+   [11672, [429, 614]],
+   [302, [371, 644]],
+   [407, [283, 690]],
+   [7167, [459, 690]],
+   [362, [371, 677]],
+   [468, [371, 703]],
+   [591, [371, 740]],
+   [5225, [371, 842]],
+   [5177, [155, 600]],
+   [11789, [587, 600]],
+   [5264, [149, 475]],
+   [11872, [593, 475]]
+  ],
+  "jaw": [
+   [600, 216],
+   [620, 211],
+   [640, 205],
+   [660, 198],
+   [680, 190],
+   [700, 181],
+   [720, 171],
+   [740, 160],
+   [760, 144],
+   [780, 125],
+   [800, 100],
+   [820, 70],
+   [832, 45]
+  ],
+  "skin_area": [
+   [215, 440],
+   [232, 360],
+   [262, 315],
+   [300, 285],
+   [371, 275],
+   [440, 272],
+   [478, 300],
+   [510, 350],
+   [530, 440],
+   [572, 520],
+   [572, 610],
+   [548, 690],
+   [505, 755],
+   [440, 810],
+   [371, 826],
+   [300, 810],
+   [235, 755],
+   [195, 690],
+   [170, 610],
+   [165, 520]
+  ],
+  "ink": 0.6,
+  "nostrils": [
+   [338, 622],
+   [405, 622]
+  ],
+  "lid": [434, 444],
+  "mouth": 708,
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.6,
+  "jaw_base": [4.72, 4.92]
+ },
+ "wear": "kardigan"
+}

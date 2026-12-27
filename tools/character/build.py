@@ -12,7 +12,9 @@ from face import Face, raster, smooth, use
 from hair import Strands, strand_texture
 from glb import GLB, smooth_normals
 from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, thicken
+import beard
 import trim
+import wear
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -21,11 +23,13 @@ ap.add_argument("--character", required=True, help="settings file, such as chara
 ap.add_argument("--sheet", required=True, help="reference model sheet image")
 ap.add_argument("--out", required=True)
 ap.add_argument("--no-anim", action="store_true")
+ap.add_argument("--fitting", help="only save the measured body to this file")
 ap.add_argument("--no-face", action="store_true")
 args = ap.parse_args()
 with open(args.character) as f:
     who = json.load(f)
 use(who["portrait"])
+WEAR = who.get("wear")          # clothes cut by wear.py; without it the shirt, trousers and belt made here
 MH, AS = args.src + "/makehuman/makehuman/data", args.src + "/makehuman-core/data"
 RIG = args.src + "/mpfb2/src/mpfb/data/rigs/standard"
 TEX = 1024
@@ -97,202 +101,213 @@ def connected(faces, count):
     return connected_components(coo_matrix((np.ones(len(pairs)), pairs.T), (count, count)), directed=False)[1]
 
 
+J = {n: i for i, n in enumerate(names)}
+
+
 def world(p):
     return (p - [0, ground, 0]) * SCALE
 
 
 # --- outfit -----------------------------------------------------------------
-live = True
-J = {n: i for i, n in enumerate(names)}
-sv, sw = shirt.fit(base), shirt.skin(weights)
-sf = [f[1:] for f in shirt.faces]
-jm = Image.new("L", (1024, 1024))
-jd = ImageDraw.Draw(jm)
-parent_of = list(range(len(sv)))
+if WEAR:
+    if args.fitting:                                     # what wear.py needs, for trying clothes on their own
+        import pickle
+        with open(args.fitting, "wb") as f:
+            pickle.dump((who, base, base_faces, names, heads, weights, ground, face, chin_low, parent, base_uv, SCALE), f)
+        raise SystemExit
+    outfit = wear.dress(who, base, base_faces, names, heads, weights, ground, face, chin_low, args.src)
+    hidden, SHORT = outfit.hidden, False
+else:
+    live = True
+    sv, sw = shirt.fit(base), shirt.skin(weights)
+    sf = [f[1:] for f in shirt.faces]
+    jm = Image.new("L", (1024, 1024))
+    jd = ImageDraw.Draw(jm)
+    parent_of = list(range(len(sv)))
 
 
-def find(i):
-    while parent_of[i] != i:
-        parent_of[i] = parent_of[parent_of[i]]; i = parent_of[i]
-    return i
+    def find(i):
+        while parent_of[i] != i:
+            parent_of[i] = parent_of[parent_of[i]]; i = parent_of[i]
+        return i
 
 
-for _, vi, _ in shirt.faces:
-    for i in vi[1:]:
-        parent_of[find(i)] = find(vi[0])
-low_root = find(int(sv[:, 1].argmin()))
-is_jeans = np.array([find(i) == low_root for i in range(len(sv))])
-for _, vi, ti in shirt.faces:
-    if is_jeans[vi[0]]:
-        q = [(shirt.uv[k, 0] * 1024, (1 - shirt.uv[k, 1]) * 1024) for k in ti]
-        jd.polygon(q, fill=255, outline=255, width=6)
+    for _, vi, _ in shirt.faces:
+        for i in vi[1:]:
+            parent_of[find(i)] = find(vi[0])
+    low_root = find(int(sv[:, 1].argmin()))
+    is_jeans = np.array([find(i) == low_root for i in range(len(sv))])
+    for _, vi, ti in shirt.faces:
+        if is_jeans[vi[0]]:
+            q = [(shirt.uv[k, 0] * 1024, (1 - shirt.uv[k, 1]) * 1024) for k in ti]
+            jd.polygon(q, fill=255, outline=255, width=6)
 
-SHORT = "short" in who["shirt"]
-CUT = who["shirt"]["short" if SHORT else "rolled_to"]     # short sleeves end at this fraction of the upper arm, long ones are rolled up to this fraction of the forearm
-
-
-def along_arm(p, side):
-    """Position along the arm (0 shoulder, 1 elbow, further on in upper-arm lengths) and distance from the bone."""
-    s, e, h = (heads[J[side + n]] for n in ("Arm", "ForeArm", "Hand"))
-    U = np.linalg.norm(e - s); ux = (e - s) / U; ax = (h - e) / np.linalg.norm(h - e)
-    t = np.where((p - e) @ ax > 0, 1 + (p - e) @ ax / U, (p - s) @ ux / U)
-    foot = np.where(t[:, None] > 1, e + np.outer((p - e) @ ax, ax), s + np.outer((p - s) @ ux, ux))
-    return np.where(np.sign(p[:, 0]) == np.sign(e[0]), t, -9), np.linalg.norm(p - foot, axis=1), ux, U
+    SHORT = "short" in who["shirt"]
+    CUT = who["shirt"]["short" if SHORT else "rolled_to"]     # short sleeves end at this fraction of the upper arm, long ones are rolled up to this fraction of the forearm
 
 
-def even_sleeve(side, end):
-    """Give a sleeve a round, even girth that tapers from the shoulder to the cuff."""
-    stop, turn = (CUT, CUT - .2) if SHORT else (1.3, 1)
-    s, e, h = (heads[J[side + n]] for n in ("Arm", "ForeArm", "Hand"))
-    U = np.linalg.norm(e - s); ux = (e - s) / U; ax = (h - e) / np.linalg.norm(h - e)
-    along = np.where((sv - e) @ ax > 0, 1 + (sv - e) @ ax / U, (sv - s) @ ux / U)
-    foot = np.where(along[:, None] > 1, e + np.outer((sv - e) @ ax, ax), s + np.outer((sv - s) @ ux, ux))
-    r = np.linalg.norm(sv - foot, axis=1)
-    own = (np.sign(sv[:, 0]) == np.sign(e[0])) & (along > .1) & (r < 1.2) & ~is_jeans & live
-    grid = np.linspace(.3, stop, 11)
-    have = np.array([r[own & (np.abs(along - c) < .09)].mean() for c in grid])
-    want = np.interp(grid, [.3, .6, 1, 1.3], who["shirt"]["sleeve"])
-    fix = np.interp(along, grid, want / have) - 1
-    even = np.interp(along, grid, want) / np.maximum(r, 1e-6) - 1
-    round_ = .5 + .5 * smooth(along, turn - .1, turn + .1)             # fully round where the cuff sits
-    sv[:] += (sv - foot) * ((fix + round_ * (even - fix)) * own * smooth(along, .15, .45) * (1 - smooth(along, end - .1, end)))[:, None]
+    def along_arm(p, side):
+        """Position along the arm (0 shoulder, 1 elbow, further on in upper-arm lengths) and distance from the bone."""
+        s, e, h = (heads[J[side + n]] for n in ("Arm", "ForeArm", "Hand"))
+        U = np.linalg.norm(e - s); ux = (e - s) / U; ax = (h - e) / np.linalg.norm(h - e)
+        t = np.where((p - e) @ ax > 0, 1 + (p - e) @ ax / U, (p - s) @ ux / U)
+        foot = np.where(t[:, None] > 1, e + np.outer((p - e) @ ax, ax), s + np.outer((p - s) @ ux, ux))
+        return np.where(np.sign(p[:, 0]) == np.sign(e[0]), t, -9), np.linalg.norm(p - foot, axis=1), ux, U
 
 
-kept_skin, elbow_skin, extra = set(), set(), []
-live = np.ones(len(sv), bool)              # vertices still part of the clothes
-for side in ("Left", "Right") if SHORT else ():
-    t, r, ux, U = along_arm(sv, side)
-    arm = (r < 1.3) & (t > .3) & ~is_jeans
-    gone = [f for f in sf if all(arm[i] and t[i] > CUT for i in f[0])]
-    sf = [f for f in sf if not all(arm[i] and t[i] > CUT for i in f[0])]
-    rim = np.zeros(len(sv), bool); rim[[i for f in gone for i in f[0]]] = True
-    past = arm & ((t > CUT) | rim)                       # the new edge lies in one plane
-    dead = np.ones(len(sv), bool); dead[[i for f in sf for i in f[0]]] = False
-    live &= ~dead
-    sv[past] -= np.outer((sv[past] - heads[J[side + "Arm"]]) @ ux - CUT * U, ux)
-    k = (smooth(t, .45, .7) * arm)[:, None]              # the hem stays with the upper arm when the elbow bends
-    sw[:] = sw * (1 - k) + np.eye(len(names))[J[side + "Arm"]] * k
-    bt, br, *_ = along_arm(base, side)
-    kept_skin |= set(np.where((br < 1.0) & (bt > CUT - .22))[0])
-for side in () if SHORT else ("Left", "Right"):
-    e, h = heads[J[side + "ForeArm"]], heads[J[side + "Hand"]]
-    L, ax = np.linalg.norm(h - e), (h - e) / np.linalg.norm(h - e)
-    arm = np.sign(sv[:, 0]) == np.sign(e[0])
-    t = (sv - e) @ ax / L
-    arm &= np.linalg.norm(np.cross(sv - e, ax), axis=1) < .9
-    even_sleeve(side, 1.4)
-    sf = [f for f in sf if not all(arm[i] and t[i] > CUT + .04 for i in f[0])]
-    past = arm & (t > CUT + .04)                        # the sleeve ends in one clean edge inside the cuff
-    sv[past] -= np.outer((t[past] - CUT - .04) * L, ax)
-    t = np.minimum(t, np.where(arm, CUT + .04, t))
-    bt = (base - e) @ ax / L
-    near = (np.sign(base[:, 0]) == np.sign(e[0])) & (np.linalg.norm(np.cross(base - e, ax), axis=1) < .9)
-    kept_skin |= set(np.where(near & (bt > CUT + .04) & (bt < 1.3))[0])
-    elbow_skin |= set(np.where(near & (bt > -.5) & (bt <= CUT + .04))[0])
-    pts = sv[arm & (t > CUT - .3) & (t < CUT + .12)]
-    prof = [(-.30, -.05), (-.29, .01), (-.15, .025), (.05, .02), (.15, 0), (.17, -.04), (.14, -.10), (-.1, -.16)]
-    under_cuff = np.where(arm & (t > CUT - .09))[0]     # and stays inside it all round
-    out = sv[under_cuff] - e; out -= np.outer(out @ ax, ax)
-    far = np.linalg.norm(out, axis=1)
-    sv[under_cuff] -= out * np.maximum(1 - .9 * np.median(far) / far, 0)[:, None]
-    # from just below the elbow on, sleeve, cuff and skin all follow the forearm alone
-    fore = np.eye(len(names))[J[side + "ForeArm"]]
-    for w, along, own in ((sw, t, arm), (weights, bt, near & (bt < .6))):
-        k = (smooth(along, .02, CUT - .14) * own)[:, None]
-        w[:] = w * (1 - k) + fore * k
-    extra.append(ring(e + ax * L * CUT, ax, np.array([0, 1.0, 0]), pts, .5, prof, max_ratio=1.05))
-
-# Shape the shoulders as they look with the arms down, then carry that back to the rest pose.
-# The drawn outline from collar over the shoulder to the elbow: (half-width, height), chin to sole = 1.
-OUTLINE = np.array(who["shirt"]["shoulder_outline"])
-OUTLINE[:, 0] *= who["shirt"]["shoulder_width"]
-PIVOT = np.array([.09, .84])
-sk = Skeleton(names, parent, heads, tails, None)
-stand = BVH(f"{args.src}/cmu-mocap/data/016/16_01.bvh")
-W, r = face_forward(*sk.retarget(stand, 3, 4, slice(0, 12)))
-sk.square_up(W[0])
-offset = sk.fk(W, r)[0] - np.einsum("jab,jb->ja", W[0], heads)
-Mr, Mt = np.einsum("vj,jab->vab", sw, W[0]), sw @ offset
-posed = np.einsum("vab,vb->va", Mr, sv) + Mt
-near = np.min([np.linalg.norm(posed - (W[0, J[n]] @ heads[J[n]] + offset[J[n]]), axis=1) for n in ("LeftArm", "RightArm")], 0)
-mask = (1 - smooth(near, .8, 1.6)) * smooth(np.abs(sv[:, 0]), .75, 1.15) * ~is_jeans
-edges = np.array([(a, b) for f in sf for a, b in zip(f[0], f[0][1:] + f[0][:1])]); edges = np.vstack([edges, edges[:, ::-1]])
-deg = np.maximum(np.bincount(edges[:, 0], minlength=len(sv)), 1)[:, None]
-calm = .5 * smooth(sv[:, 1], 1.2, 1.8) * (1 - smooth(sv[:, 1], 4.2, 4.8)) * (1 - smooth(np.abs(sv[:, 0]), 2.0, 2.4)) * ~is_jeans * smooth(np.abs(sv[:, 0]), .35, .9)
-mask = np.maximum(mask, calm)                # and iron the lumps out of the front, sides and back
-for _ in range(14):
-    avg = np.zeros_like(posed); np.add.at(avg, edges[:, 0], posed[edges[:, 1]])
-    posed += (avg / deg - posed) * .6 * mask[:, None]
-tall = chin_low[1] - ground
-top = W[0, J["Head"]] @ chin_low + offset[J["Head"]]
-tris = np.array([(f[0][0], f[0][i], f[0][i + 1]) for f in sf for i in range(1, len(f[0]) - 1) if not is_jeans[f[0][0]]])
-bary = np.array([(i, j, 5 - i - j) for i in range(6) for j in range(6 - i)]) / 5
+    def even_sleeve(side, end):
+        """Give a sleeve a round, even girth that tapers from the shoulder to the cuff."""
+        stop, turn = (CUT, CUT - .2) if SHORT else (1.3, 1)
+        s, e, h = (heads[J[side + n]] for n in ("Arm", "ForeArm", "Hand"))
+        U = np.linalg.norm(e - s); ux = (e - s) / U; ax = (h - e) / np.linalg.norm(h - e)
+        along = np.where((sv - e) @ ax > 0, 1 + (sv - e) @ ax / U, (sv - s) @ ux / U)
+        foot = np.where(along[:, None] > 1, e + np.outer((sv - e) @ ax, ax), s + np.outer((sv - s) @ ux, ux))
+        r = np.linalg.norm(sv - foot, axis=1)
+        own = (np.sign(sv[:, 0]) == np.sign(e[0])) & (along > .1) & (r < 1.2) & ~is_jeans & live
+        grid = np.linspace(.3, stop, 11)
+        have = np.array([r[own & (np.abs(along - c) < .09)].mean() for c in grid])
+        want = np.interp(grid, [.3, .6, 1, 1.3], who["shirt"]["sleeve"])
+        fix = np.interp(along, grid, want / have) - 1
+        even = np.interp(along, grid, want) / np.maximum(r, 1e-6) - 1
+        round_ = .5 + .5 * smooth(along, turn - .1, turn + .1)             # fully round where the cuff sits
+        sv[:] += (sv - foot) * ((fix + round_ * (even - fix)) * own * smooth(along, .15, .45) * (1 - smooth(along, end - .1, end)))[:, None]
 
 
-def polar(p, sg):
-    d = np.stack([(p[:, 0] - top[0]) * sg / tall, 1 + (p[:, 1] - top[1]) / tall], 1) - PIVOT
-    return np.degrees(np.arctan2(d[:, 0], d[:, 1])), np.hypot(*d.T)
-
-
-drawn = OUTLINE - PIVOT
-drawn_at, drawn_r = np.degrees(np.arctan2(*drawn.T)), np.hypot(*drawn.T)
-for _ in range(2):
-    for sg in (1, -1):
-        angle, radius = polar(np.einsum("kb,tba->tka", bary, posed[tris]).reshape(-1, 3), sg)
-        grid = np.arange(-40, 160, 4.0)
-        have = np.array([radius[np.abs(angle - g) < 3].max(initial=1e-6) for g in grid])
-        want = np.interp(grid, drawn_at, drawn_r)
-        fit = np.interp(grid, [4, 16, 75, 105], [0, 1, 1, 0])
-        ratio = gaussian_filter(1 + (want / have - 1) * fit, .7)
-        angle, radius = polar(posed, sg)
-        g = np.interp(angle, grid, ratio, left=1, right=1)
-        k = (g - 1) * smooth(radius / np.interp(angle, grid, have), .35, .9) * ~is_jeans * (1 - sw[:, J["Neck"]] - sw[:, J["Head"]]) * ((posed[:, 0] - top[0]) * sg > 0)
-        centre = top[:2] + (PIVOT * [sg, 1] - [0, 1]) * tall
-        posed[:, :2] += (posed[:, :2] - centre) * k[:, None]
-        mask = np.maximum(mask, np.abs(k) > 1e-4)
-move = mask > 0
-sv[move] = np.linalg.solve(Mr[move], (posed - Mt)[move][..., None])[..., 0]
-for side in ("Left", "Right"):
-    even_sleeve(side, 9 if SHORT else 1.05)
-    if SHORT:                                            # a turned hem, and some lining to see inside the opening
+    kept_skin, elbow_skin, extra = set(), set(), []
+    live = np.ones(len(sv), bool)              # vertices still part of the clothes
+    for side in ("Left", "Right") if SHORT else ():
         t, r, ux, U = along_arm(sv, side)
-        over = live & (t > CUT) & (r < 1.3) & ~is_jeans
-        sv[over] -= np.outer((t[over] - CUT) * U, ux)
-        pts = sv[live & (t > CUT - .12) & (t < CUT + .05) & (r < 1.3) & ~is_jeans]
-        prof = [(-.27, .000), (-.265, .014), (-.01, .016), (.01, .0), (.0, -.03), (-.12, -.09)]
-        extra.append(ring(heads[J[side + "Arm"]] + ux * U * CUT, ux, np.array([0, 1.0, 0]), pts, .5, prof, 36, max_ratio=1.12))
+        arm = (r < 1.3) & (t > .3) & ~is_jeans
+        gone = [f for f in sf if all(arm[i] and t[i] > CUT for i in f[0])]
+        sf = [f for f in sf if not all(arm[i] and t[i] > CUT for i in f[0])]
+        rim = np.zeros(len(sv), bool); rim[[i for f in gone for i in f[0]]] = True
+        past = arm & ((t > CUT) | rim)                       # the new edge lies in one plane
+        dead = np.ones(len(sv), bool); dead[[i for f in sf for i in f[0]]] = False
+        live &= ~dead
+        sv[past] -= np.outer((sv[past] - heads[J[side + "Arm"]]) @ ux - CUT * U, ux)
+        k = (smooth(t, .45, .7) * arm)[:, None]              # the hem stays with the upper arm when the elbow bends
+        sw[:] = sw * (1 - k) + np.eye(len(names))[J[side + "Arm"]] * k
+        bt, br, *_ = along_arm(base, side)
+        kept_skin |= set(np.where((br < 1.0) & (bt > CUT - .22))[0])
+    for side in () if SHORT else ("Left", "Right"):
+        e, h = heads[J[side + "ForeArm"]], heads[J[side + "Hand"]]
+        L, ax = np.linalg.norm(h - e), (h - e) / np.linalg.norm(h - e)
+        arm = np.sign(sv[:, 0]) == np.sign(e[0])
+        t = (sv - e) @ ax / L
+        arm &= np.linalg.norm(np.cross(sv - e, ax), axis=1) < .9
+        even_sleeve(side, 1.4)
+        sf = [f for f in sf if not all(arm[i] and t[i] > CUT + .04 for i in f[0])]
+        past = arm & (t > CUT + .04)                        # the sleeve ends in one clean edge inside the cuff
+        sv[past] -= np.outer((t[past] - CUT - .04) * L, ax)
+        t = np.minimum(t, np.where(arm, CUT + .04, t))
+        bt = (base - e) @ ax / L
+        near = (np.sign(base[:, 0]) == np.sign(e[0])) & (np.linalg.norm(np.cross(base - e, ax), axis=1) < .9)
+        kept_skin |= set(np.where(near & (bt > CUT + .04) & (bt < 1.3))[0])
+        elbow_skin |= set(np.where(near & (bt > -.5) & (bt <= CUT + .04))[0])
+        pts = sv[arm & (t > CUT - .3) & (t < CUT + .12)]
+        prof = [(-.30, -.05), (-.29, .01), (-.15, .025), (.05, .02), (.15, 0), (.17, -.04), (.14, -.10), (-.1, -.16)]
+        under_cuff = np.where(arm & (t > CUT - .09))[0]     # and stays inside it all round
+        out = sv[under_cuff] - e; out -= np.outer(out @ ax, ax)
+        far = np.linalg.norm(out, axis=1)
+        sv[under_cuff] -= out * np.maximum(1 - .9 * np.median(far) / far, 0)[:, None]
+        # from just below the elbow on, sleeve, cuff and skin all follow the forearm alone
+        fore = np.eye(len(names))[J[side + "ForeArm"]]
+        for w, along, own in ((sw, t, arm), (weights, bt, near & (bt < .6))):
+            k = (smooth(along, .02, CUT - .14) * own)[:, None]
+            w[:] = w * (1 - k) + fore * k
+        extra.append(ring(e + ax * L * CUT, ax, np.array([0, 1.0, 0]), pts, .5, prof, max_ratio=1.05))
 
-# tuck the shirt in: draw its lower edge onto the waistband and hide the join with a belt
-BELT = .86
-waist = np.array([0, BELT, sv[is_jeans & (np.abs(sv[:, 1] - BELT) < .25), 2].mean()])
-jp = sv[is_jeans]
-jp = jp[np.abs(jp[:, 1] - BELT) < .12]
-half, deep = np.abs(jp[:, 0]).max(), np.ptp(jp[:, 2]) / 2
-waist[2] = jp[:, 2].min() + deep
-t = np.linspace(0, 2 * np.pi, 240)
-oval = lambda c: np.sign(c) * np.abs(c) ** .8               # a slightly squared ellipse
-hoop = waist + np.stack([(half + .08) * oval(np.sin(t)), 0 * t, (deep + .08) * oval(np.cos(t))], 1)
-belt = ring(waist, np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), hoop, .14,
-            [(-.17, -.03), (-.17, .03), (0, .04), (.17, .03), (.17, -.03)], 40)
-bd = belt[0][80:120] - waist
-torso = ~is_jeans & (np.abs(sv[:, 0]) < 2.1) & (sv[:, 1] < 2.3)
-d = sv[torso] - waist
-th = np.arctan2(d[:, 0], d[:, 2])
-bt = np.arctan2(bd[:, 0], bd[:, 2]); o = np.argsort(bt)
-rb = np.interp(th, bt[o], np.hypot(bd[:, 0], bd[:, 2])[o], period=2 * np.pi)
-r0 = np.hypot(d[:, 0], d[:, 2])
-pull = 1 - smooth(sv[torso, 1], BELT + .05, BELT + 1.3)
-r1 = r0 + (np.minimum(rb - .07 + .20 * smooth(sv[torso, 1], BELT, BELT + .35), r0) - r0) * pull
-sv[torso, 0] = waist[0] + np.sin(th) * r1
-sv[torso, 2] = waist[2] + np.cos(th) * r1
-sf = [f for f in sf if is_jeans[f[0][0]] or not all(sv[i, 1] < BELT for i in f[0])]
-sv[~is_jeans, 1] = np.maximum(sv[~is_jeans, 1], BELT - .12)
-under = (np.abs(base[:, 0]) > .60) & (base[:, 1] < 5.75) & (base[:, 1] > 3.5)
-hidden = (shirt.deleted | shoes.deleted | elbow_skin | set(np.where(under)[0])) - kept_skin
-# the waistband, belt and shirt hem all follow the hips so they stay together when he sits
-k = (1 - smooth(np.abs(sv[:, 1] - BELT), .15, .75))[:, None] * (np.abs(sv[:, 0]) < 2.1)[:, None]
-hips = np.zeros(len(names)); hips[J["Hips"]] = 1
-sw = sw * (1 - k) + hips * k
+    # Shape the shoulders as they look with the arms down, then carry that back to the rest pose.
+    # The drawn outline from collar over the shoulder to the elbow: (half-width, height), chin to sole = 1.
+    OUTLINE = np.array(who["shirt"]["shoulder_outline"])
+    OUTLINE[:, 0] *= who["shirt"]["shoulder_width"]
+    PIVOT = np.array([.09, .84])
+    sk = Skeleton(names, parent, heads, tails, None)
+    stand = BVH(f"{args.src}/cmu-mocap/data/016/16_01.bvh")
+    W, r = face_forward(*sk.retarget(stand, 3, 4, slice(0, 12)))
+    sk.square_up(W[0])
+    offset = sk.fk(W, r)[0] - np.einsum("jab,jb->ja", W[0], heads)
+    Mr, Mt = np.einsum("vj,jab->vab", sw, W[0]), sw @ offset
+    posed = np.einsum("vab,vb->va", Mr, sv) + Mt
+    near = np.min([np.linalg.norm(posed - (W[0, J[n]] @ heads[J[n]] + offset[J[n]]), axis=1) for n in ("LeftArm", "RightArm")], 0)
+    mask = (1 - smooth(near, .8, 1.6)) * smooth(np.abs(sv[:, 0]), .75, 1.15) * ~is_jeans
+    edges = np.array([(a, b) for f in sf for a, b in zip(f[0], f[0][1:] + f[0][:1])]); edges = np.vstack([edges, edges[:, ::-1]])
+    deg = np.maximum(np.bincount(edges[:, 0], minlength=len(sv)), 1)[:, None]
+    calm = .5 * smooth(sv[:, 1], 1.2, 1.8) * (1 - smooth(sv[:, 1], 4.2, 4.8)) * (1 - smooth(np.abs(sv[:, 0]), 2.0, 2.4)) * ~is_jeans * smooth(np.abs(sv[:, 0]), .35, .9)
+    mask = np.maximum(mask, calm)                # and iron the lumps out of the front, sides and back
+    for _ in range(14):
+        avg = np.zeros_like(posed); np.add.at(avg, edges[:, 0], posed[edges[:, 1]])
+        posed += (avg / deg - posed) * .6 * mask[:, None]
+    tall = chin_low[1] - ground
+    top = W[0, J["Head"]] @ chin_low + offset[J["Head"]]
+    tris = np.array([(f[0][0], f[0][i], f[0][i + 1]) for f in sf for i in range(1, len(f[0]) - 1) if not is_jeans[f[0][0]]])
+    bary = np.array([(i, j, 5 - i - j) for i in range(6) for j in range(6 - i)]) / 5
+
+
+    def polar(p, sg):
+        d = np.stack([(p[:, 0] - top[0]) * sg / tall, 1 + (p[:, 1] - top[1]) / tall], 1) - PIVOT
+        return np.degrees(np.arctan2(d[:, 0], d[:, 1])), np.hypot(*d.T)
+
+
+    drawn = OUTLINE - PIVOT
+    drawn_at, drawn_r = np.degrees(np.arctan2(*drawn.T)), np.hypot(*drawn.T)
+    for _ in range(2):
+        for sg in (1, -1):
+            angle, radius = polar(np.einsum("kb,tba->tka", bary, posed[tris]).reshape(-1, 3), sg)
+            grid = np.arange(-40, 160, 4.0)
+            have = np.array([radius[np.abs(angle - g) < 3].max(initial=1e-6) for g in grid])
+            want = np.interp(grid, drawn_at, drawn_r)
+            fit = np.interp(grid, [4, 16, 75, 105], [0, 1, 1, 0])
+            ratio = gaussian_filter(1 + (want / have - 1) * fit, .7)
+            angle, radius = polar(posed, sg)
+            g = np.interp(angle, grid, ratio, left=1, right=1)
+            k = (g - 1) * smooth(radius / np.interp(angle, grid, have), .35, .9) * ~is_jeans * (1 - sw[:, J["Neck"]] - sw[:, J["Head"]]) * ((posed[:, 0] - top[0]) * sg > 0)
+            centre = top[:2] + (PIVOT * [sg, 1] - [0, 1]) * tall
+            posed[:, :2] += (posed[:, :2] - centre) * k[:, None]
+            mask = np.maximum(mask, np.abs(k) > 1e-4)
+    move = mask > 0
+    sv[move] = np.linalg.solve(Mr[move], (posed - Mt)[move][..., None])[..., 0]
+    for side in ("Left", "Right"):
+        even_sleeve(side, 9 if SHORT else 1.05)
+        if SHORT:                                            # a turned hem, and some lining to see inside the opening
+            t, r, ux, U = along_arm(sv, side)
+            over = live & (t > CUT) & (r < 1.3) & ~is_jeans
+            sv[over] -= np.outer((t[over] - CUT) * U, ux)
+            pts = sv[live & (t > CUT - .12) & (t < CUT + .05) & (r < 1.3) & ~is_jeans]
+            prof = [(-.27, .000), (-.265, .014), (-.01, .016), (.01, .0), (.0, -.03), (-.12, -.09)]
+            extra.append(ring(heads[J[side + "Arm"]] + ux * U * CUT, ux, np.array([0, 1.0, 0]), pts, .5, prof, 36, max_ratio=1.12))
+
+    # tuck the shirt in: draw its lower edge onto the waistband and hide the join with a belt
+    BELT = .86
+    waist = np.array([0, BELT, sv[is_jeans & (np.abs(sv[:, 1] - BELT) < .25), 2].mean()])
+    jp = sv[is_jeans]
+    jp = jp[np.abs(jp[:, 1] - BELT) < .12]
+    half, deep = np.abs(jp[:, 0]).max(), np.ptp(jp[:, 2]) / 2
+    waist[2] = jp[:, 2].min() + deep
+    t = np.linspace(0, 2 * np.pi, 240)
+    oval = lambda c: np.sign(c) * np.abs(c) ** .8               # a slightly squared ellipse
+    hoop = waist + np.stack([(half + .08) * oval(np.sin(t)), 0 * t, (deep + .08) * oval(np.cos(t))], 1)
+    belt = ring(waist, np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), hoop, .14,
+                [(-.17, -.03), (-.17, .03), (0, .04), (.17, .03), (.17, -.03)], 40)
+    bd = belt[0][80:120] - waist
+    torso = ~is_jeans & (np.abs(sv[:, 0]) < 2.1) & (sv[:, 1] < 2.3)
+    d = sv[torso] - waist
+    th = np.arctan2(d[:, 0], d[:, 2])
+    bt = np.arctan2(bd[:, 0], bd[:, 2]); o = np.argsort(bt)
+    rb = np.interp(th, bt[o], np.hypot(bd[:, 0], bd[:, 2])[o], period=2 * np.pi)
+    r0 = np.hypot(d[:, 0], d[:, 2])
+    pull = 1 - smooth(sv[torso, 1], BELT + .05, BELT + 1.3)
+    r1 = r0 + (np.minimum(rb - .07 + .20 * smooth(sv[torso, 1], BELT, BELT + .35), r0) - r0) * pull
+    sv[torso, 0] = waist[0] + np.sin(th) * r1
+    sv[torso, 2] = waist[2] + np.cos(th) * r1
+    sf = [f for f in sf if is_jeans[f[0][0]] or not all(sv[i, 1] < BELT for i in f[0])]
+    sv[~is_jeans, 1] = np.maximum(sv[~is_jeans, 1], BELT - .12)
+    under = (np.abs(base[:, 0]) > .60) & (base[:, 1] < 5.75) & (base[:, 1] > 3.5)
+    hidden = (shirt.deleted | shoes.deleted | elbow_skin | set(np.where(under)[0])) - kept_skin
+    # the waistband, belt and shirt hem all follow the hips so they stay together when he sits
+    k = (1 - smooth(np.abs(sv[:, 1] - BELT), .15, .75))[:, None] * (np.abs(sv[:, 0]) < 2.1)[:, None]
+    hips = np.zeros(len(names)); hips[J["Hips"]] = 1
+    sw = sw * (1 - k) + hips * k
 body = [(vi, ti) for grp, vi, ti in base_faces if grp == "body" and not all(i in hidden for i in vi)]
 nrm = smooth_normals(base, [f[1] for f in base_faces if f[0] == "body"])
 
@@ -318,7 +333,7 @@ def cap(hv):
         r = np.linalg.norm(hv - mid, axis=1)
         hv = mid + ray(hv) * np.clip(r, scalp_r + .015, scalp_r + style["crop"])[:, None]
     hi = img(f"{AS}/hair/short02/short02_diffuse.png", 1024, "RGBA")
-    hc = np.clip((.085 + .55 * (lum(hi) - .25))[..., None] * [1.0, .96, .91], .02, 1)
+    hc = np.clip((.085 + .55 * (lum(hi) - .25))[..., None] * who.get("hair", {}).get("colour", [1.0, .96, .91]), .02, 1)
     ha = np.asarray(hi)[..., 3].astype(np.float32) / 255
     ha *= smooth(gaussian_filter(ha, 5), .3, .5)          # drop stray specks along the hairline
     return Image.fromarray((np.dstack([hc, ha]) * 255).astype(np.uint8)), hv
@@ -405,13 +420,17 @@ for grp in sorted({f[0] for f in base_faces if "eyelashes" in f[0]}):     # lid 
     x = np.linspace(q[0, 0], q[-1, 0], 160)
     roots.append(np.stack([x] + [np.polyval(np.polyfit(q[:, 0], q[:, k], 4), x) for k in (1, 2)], 1))
 roots = np.concatenate(roots)
-skin = np.asarray(img(f"{AS}/skins/young_asian_male/young_lightskinned_male_diffuse3.png", 2048)).astype(np.float32) / 255
+skin = np.asarray(img(f"{AS}/skins/{who.get('skin', 'young_asian_male/young_lightskinned_male_diffuse3')}.png", 2048)).astype(np.float32) / 255
 plain_skin = skin
 if not args.no_face:
     skin, tone = face.paint(skin, head_base, nrm, base_uv, body, roots)
 SP, SC = raster(*skin.shape[1::-1], base_uv, body, head_base)
-cap_img, cap_at = cap(hair.fit(head_base))
-skin = scalp(skin, SP, SC, cap_img, cap_at)
+style = who.get("hair", {"style": "style"})             # None: covered by a scarf or a helmet
+if style is not None:
+    cap_img, cap_at = cap(hair.fit(head_base))
+    skin = scalp(skin, SP, SC, cap_img, cap_at)
+if "beard" in who:
+    skin, beard_at = beard.paint(skin, SP, SC, face, **who["beard"])
 near = distance_transform_edt(SC == 0, return_distances=False, return_indices=True)
 skin = skin[near[0], near[1]]                         # no background colour bleeding in at the seams
 relief, gloss = skin_surface(plain_skin, SP, SC, face.mid)
@@ -478,44 +497,58 @@ lash_fit, lashes.fit = lashes.fit, lambda b: lash_fit(b) + short
 add("Lashes", lashes, g.material("Lashes", g.texture(lash_tex, "PNG"), rough=.9, alpha="BLEND", double=True), expressive=True)
 
 # --- hair -------------------------------------------------------------------
-hv = cap_at
-centre = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
-radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=True)
-add("HairCap", hair, g.material("HairCap", g.texture(cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
-    normals=radial(hv))
-st = Strands(hv, centre)
-v, uv, f = getattr(st, who.get("hair", {}).get("style", "style"))()
-hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
-g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
-       g.material("Hair", g.texture(strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
+if style is not None:
+    hv = cap_at
+    centre = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
+    radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=True)
+    add("HairCap", hair, g.material("HairCap", g.texture(cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
+        normals=radial(hv))
+    st = Strands(hv, centre)
+if style is not None and style.get("style", "style"):
+    v, uv, f = getattr(st, style.get("style", "style"))()
+    hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
+    g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
+           g.material("Hair", g.texture(strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
+
+if "beard" in who:                                       # strands move with the skin they grow on
+    q = {k: who["beard"].get(k) for k in ("colour", "grey")}
+    n0 = smooth_normals(head_base, [f[1] for f in base_faces if f[0] == "body"])
+    v, uv, f, at, bn = beard.strands(beard_at, head_base, n0, [vi for vi, _ in body], face)
+    follow = lambda b: v + (b - head_base)[at]
+    g.mesh("Beard", world(grow(v)), uv, [(p, p) for p in f], weights[at],
+           g.material("Beard", g.texture(beard.texture(**q), "PNG"), rough=.75, alpha="MASK", cutoff=.4, double=True), bn,
+           {n: ((grow(follow(head_base + d)) - grow(v)) * SCALE, np.zeros_like(v)) for n, d in shapes.items()})
 
 # --- clothes ----------------------------------------------------------------
-c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
-if "hem" in who["jeans"]:                               # trouser legs end higher, over the boot
-    h, low = sv[:, 1] - ground, sv[is_jeans, 1].min() - ground
-    leg = is_jeans & (h < 3.5)
-    sv[leg, 1] = ground + 3.5 - (3.5 - h[leg]) * (3.5 - who["jeans"]["hem"]) / (3.5 - low)
-    for s in (1, -1):                                   # and hang a little wider there
-        m = leg & (np.sign(sv[:, 0]) == s)
-        d = sv[:, [0, 2]] - sv[m & (sv[:, 1] < ground + 1.8)][:, [0, 2]].mean(0)
-        sv[:, [0, 2]] += d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), .1) * (.09 * m * smooth(-sv[:, 1], -ground - 3.2, -ground - 1.6))[:, None]
-suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, who["shirt"]["colour"], who["jeans"]["colour"], jm, denim=who["jeans"].get("denim", 1))
-sn = smooth_normals(sv, [f[0] for f in sf])
-on_arm = sum(sw[:, J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm"))[:, None]
-P, N, A, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn, on_arm)
-suit = stitch(suit, P, N, A[..., 0], BELT, **who["shirt"].get("details", {}))
-cloth = g.material("Clothes", g.texture(suit), rough=.92, normal=g.texture(img(c + "normal.png")), nscale=.5, double=True)
-g.mesh("Clothes", world(sv), shirt.uv, sf, sw, cloth)
-plain = g.material("Cuffs", color=(*who["shirt"].get("cuff", np.array(who["shirt"]["colour"]) ** 2.2 * .86), 1), rough=.92, double=True)
-for i, (v, uv, f) in enumerate(extra):
-    g.mesh(f"Cuff{i}", world(v), uv, [(p, p) for p in f], nearest_weights(v, sv, sw), plain)
+if WEAR:
+    outfit.sew(g, world, skin)
+else:
+    c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
+    if "hem" in who["jeans"]:                               # trouser legs end higher, over the boot
+        h, low = sv[:, 1] - ground, sv[is_jeans, 1].min() - ground
+        leg = is_jeans & (h < 3.5)
+        sv[leg, 1] = ground + 3.5 - (3.5 - h[leg]) * (3.5 - who["jeans"]["hem"]) / (3.5 - low)
+        for s in (1, -1):                                   # and hang a little wider there
+            m = leg & (np.sign(sv[:, 0]) == s)
+            d = sv[:, [0, 2]] - sv[m & (sv[:, 1] < ground + 1.8)][:, [0, 2]].mean(0)
+            sv[:, [0, 2]] += d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), .1) * (.09 * m * smooth(-sv[:, 1], -ground - 3.2, -ground - 1.6))[:, None]
+    suit = recolour_suit(Image.open(c + "diffuse.png"), Image.open(c + "ao.png"), 2048, who["shirt"]["colour"], who["jeans"]["colour"], jm, denim=who["jeans"].get("denim", 1))
+    sn = smooth_normals(sv, [f[0] for f in sf])
+    on_arm = sum(sw[:, J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm"))[:, None]
+    P, N, A, _ = raster(1024, 1024, shirt.uv, [f for f in sf if not is_jeans[f[0][0]]], sv, sn, on_arm)
+    suit = stitch(suit, P, N, A[..., 0], BELT, **who["shirt"].get("details", {}))
+    cloth = g.material("Clothes", g.texture(suit), rough=.92, normal=g.texture(img(c + "normal.png")), nscale=.5, double=True)
+    g.mesh("Clothes", world(sv), shirt.uv, sf, sw, cloth)
+    plain = g.material("Cuffs", color=(*who["shirt"].get("cuff", np.array(who["shirt"]["colour"]) ** 2.2 * .86), 1), rough=.92, double=True)
+    for i, (v, uv, f) in enumerate(extra):
+        g.mesh(f"Cuff{i}", world(v), uv, [(p, p) for p in f], nearest_weights(v, sv, sw), plain)
 
-leather = g.material("Belt", color=(*who["belt"]["colour"], 1), rough=.5, double=True)
-g.mesh("Belt", world(belt[0]), belt[1], [(p, p) for p in belt[2]], np.tile(hips, (len(belt[0]), 1)), leather)
-bz = belt[0][80:120][:, 2].max() + .02
-bv, bf = buckle(np.array([0, BELT, bz]))
-g.mesh("Buckle", world(bv), np.zeros((len(bv), 2)), [(p, [0] * 4) for p in bf], np.tile(hips, (len(bv), 1)),
-       g.material("Metal", color=(*who["belt"]["buckle"], 1), rough=.35))
+    leather = g.material("Belt", color=(*who["belt"]["colour"], 1), rough=.5, double=True)
+    g.mesh("Belt", world(belt[0]), belt[1], [(p, p) for p in belt[2]], np.tile(hips, (len(belt[0]), 1)), leather)
+    bz = belt[0][80:120][:, 2].max() + .02
+    bv, bf = buckle(np.array([0, BELT, bz]))
+    g.mesh("Buckle", world(bv), np.zeros((len(bv), 2)), [(p, [0] * 4) for p in bf], np.tile(hips, (len(bv), 1)),
+           g.material("Metal", color=(*who["belt"]["buckle"], 1), rough=.35))
 pv = shoes.fit(base)
 shoe = lum(img(f"{AS}/clothes/{SHOES}/{SHOES}_diffuse.png"))
 if "boots" in who:
@@ -547,7 +580,7 @@ if "uniform" in who:
     g.mesh("Print", world(v), uv, f, w, g.material("Print", g.texture(trim.print_cell(**who["uniform"]), "PNG"), rough=.9, alpha="BLEND"), n)
 if not args.no_anim:
     from clips import add_clips
-    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), world(sv[is_jeans]), sw[is_jeans])
+    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])))
 g.occlude(lambda name: name not in ("Hair", "Lashes", "Print") and not (SHORT and name.startswith("Cuff")))   # a hem would blacken the cloth it covers
 g.save(args.out)
 print(args.out, len(g.bin) // 1024, "KB, height", round(world(base[:13380])[:, 1].max(), 3))

@@ -1,0 +1,112 @@
+{
+ "name": "mbak-hijab",
+ "about": "Mbak berhijab biru dari model sheet: blus bermotif, celana gelap, sepatu datar.",
+ "scale": 1.06,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.15
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [1872.6, 303.9],
+  "zoom": 2.7791,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [196, 487]],
+   [63, [314, 492]],
+   [6804, [546, 487]],
+   [6847, [428, 492]],
+   [3, [261, 453]],
+   [6787, [481, 453]],
+   [1069, [261, 493]],
+   [7761, [481, 493]],
+   [5055, [304, 612]],
+   [11672, [438, 612]],
+   [302, [371, 637]],
+   [407, [272, 690]],
+   [7167, [470, 690]],
+   [362, [371, 678]],
+   [468, [371, 703]],
+   [591, [371, 746]],
+   [5225, [371, 856]],
+   [5177, [144, 600]],
+   [11789, [598, 600]],
+   [5264, [147, 475]],
+   [11872, [595, 475]]
+  ],
+  "jaw": [
+   [600, 226],
+   [620, 225],
+   [640, 222],
+   [660, 218],
+   [680, 213],
+   [700, 206],
+   [720, 195],
+   [740, 183],
+   [760, 168],
+   [780, 150],
+   [800, 130],
+   [820, 104],
+   [835, 80],
+   [848, 52]
+  ],
+  "skin_area": [
+   [190, 400],
+   [228, 325],
+   [285, 280],
+   [371, 262],
+   [460, 280],
+   [515, 325],
+   [550, 400],
+   [570, 480],
+   [580, 580],
+   [568, 660],
+   [535, 740],
+   [480, 800],
+   [425, 832],
+   [371, 840],
+   [317, 832],
+   [262, 800],
+   [208, 740],
+   [175, 660],
+   [166, 580],
+   [172, 480]
+  ],
+  "ink": 0.55,
+  "nostrils": [
+   [335, 618],
+   [407, 618]
+  ],
+  "lid": [426, 438],
+  "mouth": 710,
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.6,
+  "jaw_base": [4.72, 4.92]
+ },
+ "wear": "hijab"
+}
