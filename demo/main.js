@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { Character } from '../src/character.js';
-import { buildWorld } from './world.js';
+import { SUN, buildWorld, softSpot } from './world.js';
 
 const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
@@ -11,18 +11,17 @@ const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 120);
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.55;
-scene.add(new THREE.HemisphereLight('#dfeaf2', '#8b8568', 0.7));
-const sun = new THREE.DirectionalLight('#fff1dc', 2.1);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
+scene.environmentIntensity = 1.25;
+const sun = new THREE.DirectionalLight('#fff0e0', 2.2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 24 });
-sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, { near: 1, far: 24 });
+sun.shadow.normalBias = 0.012;
+sun.shadow.radius = 3;
 scene.add(sun, sun.target);
 
 function resize() {
@@ -34,14 +33,53 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+const loadSky = (buffer) => new Promise((done, fail) => {
+  const loader = new UltraHDRLoader();
+  const t = new THREE.DataTexture();
+  loader.parse(buffer, (d) => {
+    Object.assign(t, { image: { data: d.data, width: d.width, height: d.height }, type: d.type, format: d.format,
+      mapping: THREE.EquirectangularReflectionMapping, colorSpace: THREE.LinearSRGBColorSpace,
+      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, flipY: true, needsUpdate: true });
+    done(t);
+  }, fail);
+});
+
+/** The sky as a light source: small, without the sun (that is a lamp here) and less golden than the photo. */
+function skyLight({ image }) {
+  const w = 512, h = 256, step = image.width / w;
+  const data = new Float32Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const rgb = [0, 0, 0];
+    for (const [dx, dy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+      const i = ((Math.floor((y + dy) * step)) * image.width + Math.floor((x + dx) * step)) * 4;
+      for (let k = 0; k < 3; k++) rgb[k] += Math.min(THREE.DataUtils.fromHalfFloat(image.data[i + k]), 6) / 4;
+    }
+    const grey = rgb[0] * 0.3 + rgb[1] * 0.6 + rgb[2] * 0.1;
+    for (let k = 0; k < 3; k++) data[(y * w + x) * 4 + k] = grey + (rgb[k] - grey) * 0.32;
+    data[(y * w + x) * 4 + 3] = 1;
+  }
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+  Object.assign(t, { mapping: THREE.EquirectangularReflectionMapping, colorSpace: THREE.LinearSRGBColorSpace,
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, flipY: true, needsUpdate: true });
+  return t;
+}
+
 async function start() {
-  // a single-file build embeds the model in the page; otherwise fetch it
-  const inline = document.getElementById('glb');
-  const hero = await Character.load(inline
-    ? Uint8Array.from(atob(inline.textContent.trim()), (c) => c.charCodeAt(0)).buffer
-    : new URL('../assets/character.glb', import.meta.url).href);
+  // a single-file build embeds the model and the sky in the page; otherwise fetch them
+  const bytes = async (id, url) => {
+    const inline = document.getElementById(id);
+    return inline ? Uint8Array.from(atob(inline.textContent.trim()), (c) => c.charCodeAt(0)).buffer
+      : (await fetch(new URL(url, import.meta.url))).arrayBuffer();
+  };
+  const [hero, sky] = await Promise.all([
+    bytes('glb', '../assets/character.glb').then((b) => Character.load(b)),
+    bytes('sky', './park.hdr.jpg').then(loadSky),
+  ]);
   scene.add(hero.object);
-  const world = buildWorld(scene, hero.info.SitIdle.seat);
+  scene.environment = skyLight(sky);
+  const world = buildWorld(scene, hero.info.SitIdle.seat, sky);
+  const feet = softSpot(0.62, 0.5, 0.75); // the sky's own shadow under him
+  scene.add(feet);
 
   // --- input ---------------------------------------------------------------
   const keys = new Set();
@@ -177,7 +215,14 @@ async function start() {
     camera.position.y = Math.max(camera.position.y, 0.15);
     camera.lookAt(cam.look);
     sun.target.position.copy(p);
-    sun.position.copy(p).add(new THREE.Vector3(4, 8, 5));
+    sun.position.copy(p).addScaledVector(SUN, 12);
+    const reach = THREE.MathUtils.clamp(cam.dist * 0.9, 1.25, 5); // spend the shadow map on what is in view
+    const box = sun.shadow.camera;
+    if (Math.abs(box.right - reach) > 0.05) {
+      Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach });
+      box.updateProjectionMatrix();
+    }
+    feet.position.set(p.x, 0.006, p.z);
   }
   const draw = () => renderer.render(scene, camera);
   let last = performance.now();

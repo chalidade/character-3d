@@ -2,8 +2,9 @@
 
 Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Dibentuk dari gambar model sheet: wajah, rambut belah samping, kemeja hitam lengan digulung, jeans, ikat pinggang, dan sepatu.
 
-- `assets/character.glb`: model, rangka 52 tulang, 9 animasi, dan 13 bentuk wajah dalam satu file (sekitar 4 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
+- `assets/character.glb`: model, rangka 52 tulang, 9 animasi, dan 13 bentuk wajah dalam satu file (sekitar 5 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
 - `src/character.js`: kontrol siap pakai untuk three.js.
+- `src/materials.js`: pori kulit, cahaya yang menembus kulit, kilau rambut dan mata, serta anyaman kain. Dipasang otomatis oleh `Character.load()`.
 - `demo/`: taman kecil untuk mencoba semua gerakan.
 - `tools/character/`: skrip Python yang membuat file GLB.
 
@@ -62,6 +63,10 @@ Tinggi kursi yang pas ada di `orang.info.SitIdle.seat` (meter). Karakter tidak m
 ## Ekspresi
 
 Model punya 13 bentuk wajah (morph target): `blinkL`, `blinkR`, `eyesWide`, `squint`, `browUp`, `browInnerUp`, `browDown`, `smile`, `frown`, `mouthOpen`, `mouthWide`, `pucker`, `sneer`. Campuran untuk tiap ekspresi ada di `EXPRESSIONS` di `src/character.js`. Kedipan jalan sendiri.
+
+## Tampilan realistis
+
+Hasil terbaik butuh `scene.environment` dari foto HDR, satu `DirectionalLight` dengan bayangan, dan renderer dengan `antialias: true` (ujung rambut memakainya). Contohnya ada di `demo/main.js`. Relief kulit, kilap kulit, dan bayangan di lipatan tersimpan di GLB, jadi ikut terbawa ke engine lain. Efek di `src/materials.js` hanya untuk three.js.
 
 ## Membuat ulang model
 

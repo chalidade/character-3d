@@ -2,7 +2,7 @@
 import argparse
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 from anim import BVH, Skeleton, face_forward
 from face import Face, raster, smooth
@@ -253,6 +253,55 @@ def img(path, size=TEX, mode="RGB"):
     return Image.open(path).convert(mode).resize((size, size), Image.LANCZOS)
 
 
+def cap(hv):
+    """The hair cap raised to the drawn hairline, and its texture."""
+    rel = (hv - face.mid) / face.k                       # portrait pixels, y up from the eyes
+    front = smooth(hv[:, 2], face.mid[2] - 1.0, face.mid[2] - .4) * (1 - smooth(np.abs(rel[:, 0]), 120, 190))
+    low, line, top = 150, 222, rel[:, 1].max()
+    hv[:, 1] += front * np.where(rel[:, 1] < low, line - low, (line - low) * (top - rel[:, 1]) / (top - low)) * face.k
+    hi = img(f"{AS}/hair/short02/short02_diffuse.png", 1024, "RGBA")
+    hc = np.clip((.085 + .55 * (lum(hi) - .25))[..., None] * [1.0, .96, .91], .02, 1)
+    ha = np.asarray(hi)[..., 3].astype(np.float32) / 255
+    ha *= smooth(gaussian_filter(ha, 5), .3, .5)          # drop stray specks along the hairline
+    return Image.fromarray((np.dstack([hc, ha]) * 255).astype(np.uint8)), hv
+
+
+def scalp(skin, P, C, cap_img, hv):
+    """Hair roots painted on the skin under the cap, thinning out past its edge."""
+    Q, qc = raster(512, 512, hair.uv, [f[1:] for f in hair.faces], hv)
+    solid = np.asarray(cap_img.resize((512, 512)))[..., 3] > 110
+    mid = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
+    ray = lambda p: (p - mid) / np.linalg.norm(p - mid, axis=-1, keepdims=True)     # seen from inside the head
+    tree = cKDTree(ray(Q[(qc > 0) & solid]))
+    head = (C > 0) & (P[..., 1] > face.mid[1] - 1.4)
+    d = np.full(C.shape, 9, np.float32)
+    d[head] = tree.query(ray(P[head]))[0]
+    rng = np.random.default_rng(8)
+    n = rng.normal(size=C.shape).astype(np.float32)
+    hairs = gaussian_filter(n, (4, .8)); hairs /= hairs.std()
+    root = 1 - smooth(d + .012 * hairs, .012, .06)
+    root = (root * (1 - smooth(np.abs(P[..., 0]), .74, .80)))[..., None]   # not on the ears
+    return skin * (1 - .9 * root) + np.array([.10, .085, .075]) * .9 * root
+
+
+def skin_surface(plain, P, C, mid):
+    """Relief (creases, knuckles, veins) as a normal map, and where the skin is oily or dry."""
+    l = plain.mean(-1)
+    h = gaussian_filter(l, .8) - gaussian_filter(l, 7)
+    h = np.clip(h, -.06, .06) * 7 * C
+    gy, gx = np.gradient(h)
+    n = np.dstack([-gx, gy, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    q = P - mid
+    spot = lambda x, y, rx, ry: np.exp(-((np.abs(q[..., 0]) - x) / rx) ** 2 - ((q[..., 1] - y) / ry) ** 2) * (q[..., 2] > -.5)
+    rough = .60 - .13 * spot(0, .55, .35, .22) - .15 * spot(0, -.25, .13, .30) - .07 * spot(.42, -.25, .18, .16)
+    rough -= .20 * spot(0, -.71, .20, .09)               # lips
+    pores = l - gaussian_filter(l, 3)
+    rough = np.clip(rough - np.clip(pores, -.05, .05) * 1.2, .3, .8)
+    small = lambda a: Image.fromarray((a * 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
+    return Image.fromarray(((n * .5 + .5) * 255).astype(np.uint8)), small(np.dstack([np.ones_like(rough), rough, np.zeros_like(rough)]))
+
+
 # --- expressions: MakeHuman face units combined into the shapes the game uses ----
 UNITS = dict(
     blinkL={"eye-left-closure": 1}, blinkR={"eye-right-closure": 1},
@@ -299,13 +348,21 @@ for grp in sorted({f[0] for f in base_faces if "eyelashes" in f[0]}):     # lid 
     roots.append(np.stack([x] + [np.polyval(np.polyfit(q[:, 0], q[:, k], 4), x) for k in (1, 2)], 1))
 roots = np.concatenate(roots)
 skin = np.asarray(img(f"{AS}/skins/young_asian_male/young_lightskinned_male_diffuse3.png", 2048)).astype(np.float32) / 255
+plain_skin = skin
 if not args.no_face:
     skin, tone = face.paint(skin, head_base, nrm, base_uv, body, roots)
+SP, SC = raster(*skin.shape[1::-1], base_uv, body, head_base)
+cap_img, cap_at = cap(hair.fit(head_base))
+skin = scalp(skin, SP, SC, cap_img, cap_at)
+near = distance_transform_edt(SC == 0, return_distances=False, return_indices=True)
+skin = skin[near[0], near[1]]                         # no background colour bleeding in at the seams
+relief, gloss = skin_surface(plain_skin, SP, SC, face.mid)
 
 g = GLB()
 g.skeleton(names, parent, world(heads))
 g.mesh("Body", world(base), base_uv, body, weights,
-       g.material("Skin", g.texture(Image.fromarray((skin * 255).astype(np.uint8))), rough=.62), nrm,
+       g.material("Skin", g.texture(Image.fromarray((skin * 255).astype(np.uint8))), rough=1,
+                  normal=g.texture(relief), nscale=1, roughmap=g.texture(gloss)), nrm,
        morphs(lambda b: b, [f[1] for f in base_faces if f[0] == "body"]))
 
 
@@ -327,8 +384,8 @@ def opaque(ti):
 
 e = np.asarray(eye_img)[..., :3].astype(np.float32) / 255
 sat = smooth(e.max(-1) - e.min(-1), .12, .3)[..., None]          # iris is the saturated part
-eye_tex = (np.clip(e * [.9, .87, .84] * (1 - sat) + e.mean(-1, keepdims=True) * [1.25, 1.02, .84] * sat, 0, 1) * 255).astype(np.uint8)
-add("Eyes", eyes, g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.2),
+eye_tex = (np.clip(e * [.9, .87, .84] * (1 - sat) + e.mean(-1, keepdims=True) * [1.75, 1.30, .98] * sat, 0, 1) * 255).astype(np.uint8)
+add("Eyes", eyes, g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.08),
     [f[1:] for f in eyes.faces if opaque(f[2])])
 
 teeth = Proxy(f"{AS}/teeth/teeth_base", "teeth_base")
@@ -346,26 +403,16 @@ lash_fit, lashes.fit = lashes.fit, lambda b: lash_fit(b) + short
 add("Lashes", lashes, g.material("Lashes", g.texture(lash_tex, "PNG"), rough=.9, alpha="BLEND", double=True), expressive=True)
 
 # --- hair -------------------------------------------------------------------
-hv = hair.fit(head_base)
-rel = (hv - face.mid) / face.k                       # portrait pixels, y up from the eyes
-front = smooth(hv[:, 2], face.mid[2] - 1.0, face.mid[2] - .4) * (1 - smooth(np.abs(rel[:, 0]), 120, 190))
-low, line, top = 150, 222, rel[:, 1].max()
-hv[:, 1] += front * np.where(rel[:, 1] < low, line - low, (line - low) * (top - rel[:, 1]) / (top - low)) * face.k
-hi = img(f"{AS}/hair/short02/short02_diffuse.png", 1024, "RGBA")
-hl = lum(hi)
-hc = np.clip((.18 + .3 * (hl - .25))[..., None] * [1.0, .96, .91], .03, 1)
-ha = np.asarray(hi)[..., 3].astype(np.float32) / 255
-ha *= smooth(gaussian_filter(ha, 5), .3, .5)          # drop stray specks along the hairline
-cap_tex = Image.fromarray((np.dstack([hc, ha]) * 255).astype(np.uint8))
+hv = cap_at
 centre = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
 radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=True)
-add("HairCap", hair, g.material("HairCap", g.texture(cap_tex, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
+add("HairCap", hair, g.material("HairCap", g.texture(cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
     normals=radial(hv))
 st = Strands(hv, centre)
 v, uv, f = st.style()
 hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
 g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
-       g.material("Hair", g.texture(strand_texture(), "PNG"), rough=.75, alpha="MASK", cutoff=.45, double=True), radial(v))
+       g.material("Hair", g.texture(strand_texture(), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
 
 # --- clothes ----------------------------------------------------------------
 c = f"{AS}/clothes/male_casualsuit03/male_casualsuit03_"
@@ -393,5 +440,6 @@ add("Shoes", shoes, g.material("Shoes", g.texture(shoe), rough=.85))
 if not args.no_anim:
     from clips import add_clips
     add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), world(sv[is_jeans]), sw[is_jeans])
+g.occlude(lambda name: name not in ("Hair", "Lashes"))
 g.save(args.out)
 print(args.out, len(g.bin) // 1024, "KB, height", round(world(base[:13380])[:, 1].max(), 3))

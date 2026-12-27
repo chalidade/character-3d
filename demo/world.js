@@ -1,7 +1,28 @@
 import * as THREE from 'three';
+import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
+
+/** Towards the sun in the panorama, lifted a little so that he stays well lit. */
+export const SUN = new THREE.Vector3(0.79, 0.62, 0.61).normalize();
+
+/** A blurred dark patch for where something meets the ground. */
+export function softSpot(width, depth, strength) {
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.hypot((i % n + 0.5) / n * 2 - 1, (Math.floor(i / n) + 0.5) / n * 2 - 1);
+    data[i * 4 + 3] = 255 * strength * Math.max(0, 1 - r) ** 1.6;
+  }
+  const map = new THREE.DataTexture(data, n, n);
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  m.position.y = 0.005;
+  return m;
+}
 
 /** A small park square. Returns seats to sit on and round obstacles to walk around. */
-export function buildWorld(scene, seatHeight) {
+export function buildWorld(scene, seatHeight, sky) {
   const seats = [];
   const obstacles = [];
   const mat = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -13,12 +34,17 @@ export function buildWorld(scene, seatHeight) {
     return m;
   };
 
-  scene.background = new THREE.Color('#c9d6dc');
-  scene.fog = new THREE.Fog('#c9d6dc', 22, 60);
-
-  const grass = add(new THREE.CircleGeometry(70, 48).rotateX(-Math.PI / 2), mat('#7f9463', 1), 0, -0.03, 0);
-  grass.castShadow = false;
-  const plaza = add(new THREE.CylinderGeometry(11, 11, 0.06, 72), [mat('#a59c8c'), paving(), mat('#a59c8c')], 0, -0.03, 0);
+  const photo = new GroundedSkybox(sky, 2.2, 90);
+  photo.position.y = 2.2 - 0.08;
+  photo.material.color.setScalar(0.88);
+  photo.material.onBeforeCompile = (s) => { // the glare around the sun is white, not blotchy
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      float glare = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.97, 0.9) * glare, smoothstep(0.8, 2.5, glare));`);
+  };
+  photo.renderOrder = -1;
+  scene.add(photo);
+  const plaza = add(new THREE.CylinderGeometry(11, 11.06, 0.1, 96), [mat('#8f8779'), paving(), mat('#8f8779')], 0, -0.05, 0);
   plaza.castShadow = false;
 
   const wood = mat('#8a5f3c', 0.75);
@@ -33,6 +59,7 @@ export function buildWorld(scene, seatHeight) {
       Math.cos(a) * 0.15, (seatHeight - 0.03) / 2, Math.sin(a) * 0.15, stool);
     leg.rotation.set(-Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12);
   }
+  stool.add(softSpot(0.7, 0.7, 0.6));
   stool.position.set(1.9, 0, 0.6);
   scene.add(stool);
   seats.push({ position: stool.position.clone(), heading: 0 });
@@ -50,6 +77,7 @@ export function buildWorld(scene, seatHeight) {
       add(new THREE.BoxGeometry(0.05, seatHeight - 0.04, 0.38), metal, x, (seatHeight - 0.04) / 2, 0, b);
       add(new THREE.BoxGeometry(0.05, 0.5, 0.04), metal, x, seatHeight + 0.2, -0.33, b).rotation.x = -0.16;
     }
+    b.add(softSpot(2.3, 0.95, 0.75));
     b.position.set(Math.sin(a) * 8.2, 0, Math.cos(a) * 8.2);
     b.rotation.y = a + Math.PI;
     scene.add(b);
@@ -61,46 +89,48 @@ export function buildWorld(scene, seatHeight) {
     }
   }
 
-  // trees around the square; fixed seed so the park always looks the same
-  let s = 7;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const leaves = [mat('#5c7a45', 1), mat('#6c8a4c', 1), mat('#4d6b41', 1)];
-  const bark = mat('#6a5442', 1);
-  const crown = new THREE.IcosahedronGeometry(1, 2);
-  for (let i = 0; i < 30; i++) {
-    const a = (i / 30) * Math.PI * 2 + rnd() * 0.15;
-    const d = 13.5 + rnd() * 14;
-    const h = 1.7 + rnd() * 0.9;
-    const x = Math.sin(a) * d, z = Math.cos(a) * d;
-    add(new THREE.CylinderGeometry(0.1, 0.17, h, 8), bark, x, h / 2, z);
-    for (let k = 0; k < 4; k++) {
-      const c = add(crown, leaves[(i + k) % 3], x + (rnd() - 0.5) * 1.3, h + 0.5 + rnd() * 1.1, z + (rnd() - 0.5) * 1.3);
-      c.scale.setScalar(0.8 + rnd() * 0.5);
-      c.rotation.set(rnd() * 3, rnd() * 3, 0);
-    }
-  }
   return { seats, obstacles, radius: 10.6 };
 }
 
+/** Weathered concrete slabs: a 4 m tile, repeated. */
 function paving() {
+  const size = 1024, slabs = 8, t = size / slabs;
   const c = document.createElement('canvas');
-  c.width = c.height = 1024;
+  c.width = c.height = size;
   const g = c.getContext('2d');
   let s = 3;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const n = 22;
-  const t = 1024 / n;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    g.fillStyle = `hsl(${36 + rnd() * 6} ${9 + rnd() * 4}% ${66 + rnd() * 6}%)`;
+  for (let i = 0; i < slabs; i++) for (let j = 0; j < slabs; j++) {
+    g.fillStyle = `hsl(${32 + rnd() * 8} ${6 + rnd() * 5}% ${49 + rnd() * 9}%)`;
     g.fillRect(i * t, j * t, t, t);
   }
-  g.strokeStyle = 'rgba(70,62,50,.35)';
-  g.lineWidth = 1.6;
-  for (let i = 0; i <= n; i++) {
-    g.beginPath(); g.moveTo(i * t, 0); g.lineTo(i * t, 1024); g.moveTo(0, i * t); g.lineTo(1024, i * t); g.stroke();
+  for (let i = 0; i < 90; i++) { // damp and dirt, wrapped so that the tile repeats
+    const x = rnd() * size, y = rnd() * size, r = 30 + rnd() * 130, a = 0.02 + rnd() * 0.05;
+    for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+      const f = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+      f.addColorStop(0, `rgba(48,42,34,${a})`);
+      f.addColorStop(1, 'rgba(48,42,34,0)');
+      g.fillStyle = f;
+      g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+    }
+  }
+  const im = g.getImageData(0, 0, size, size);
+  for (let i = 0; i < size * size; i++) { // sand grain
+    const k = 1 + (rnd() + rnd() - 1) * 0.16 - (rnd() < 0.012 ? 0.25 : 0);
+    for (let n = 0; n < 3; n++) im.data[i * 4 + n] *= k;
+  }
+  g.putImageData(im, 0, 0);
+  for (const [w, colour] of [[7, 'rgba(60,53,43,.18)'], [3, 'rgba(45,40,33,.75)']]) {
+    g.strokeStyle = colour;
+    g.lineWidth = w;
+    for (let i = 0; i <= slabs; i++) {
+      g.beginPath(); g.moveTo(i * t, 0); g.lineTo(i * t, size); g.moveTo(0, i * t); g.lineTo(size, i * t); g.stroke();
+    }
   }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.setScalar(22 / 4);
+  map.anisotropy = 16;
+  return new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: 0.88 });
 }

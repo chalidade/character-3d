@@ -4,12 +4,12 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 
-def strand_texture(size=(512, 512), columns=4, seed=5):
+def strand_texture(size=(1024, 1024), columns=4, seed=5):
     """Four strand clumps side by side, tapering to separate tips at the bottom."""
     w, h = size
     rng = np.random.default_rng(seed)
     x = np.arange(w)
-    shade = gaussian_filter(rng.normal(size=(h // 16, w)), (6, 1.1))
+    shade = gaussian_filter(rng.normal(size=(h // 32, w)), (6, 1.0))
     shade /= shade.std()
     rows = np.linspace(0, len(shade) - 1, h)
     lo = np.minimum(rows.astype(int), len(shade) - 2); t = (rows - lo)[:, None]
@@ -18,13 +18,13 @@ def strand_texture(size=(512, 512), columns=4, seed=5):
     alpha = np.zeros((h, w))
     cw = w // columns
     for c in range(columns):
-        for _ in range(46):
+        for _ in range(110):
             cx, end = rng.uniform(.08, .92), rng.uniform(.72, 1.0)
             pull = .5 + (cx - .5) * (1 - .75 * v ** 1.6)     # strands gather towards the tip
-            half = (.05 * (1 - np.clip((v / end), 0, 1) ** 4)) * cw
+            half = (.021 * (1 - np.clip((v / end), 0, 1) ** 4)) * cw
             d = np.abs(x[None] - (c + pull) * cw)
             alpha = np.maximum(alpha, np.clip(half - d + .5, 0, 1) * (v < end))
-    lum = .165 + .048 * shade + .06 * np.exp(-((v - .35) / .16) ** 2)
+    lum = .16 + .055 * shade + .03 * np.exp(-((v - .35) / .16) ** 2)
     rgb = np.clip(lum[..., None] * np.array([1.0, .96, .91]), .03, 1)
     return Image.fromarray((np.dstack([rgb, alpha]) * 255).astype(np.uint8))
 
@@ -52,7 +52,7 @@ class Strands:
         w = np.exp(((dirs @ self.d.T) - 1) * 220)
         return (w * self.r).sum(1) / w.sum(1)
 
-    def ribbon(self, a, b, width, lift, flick=0.0, bow=(0, 0, 0), n=9):
+    def ribbon(self, a, b, width, lift, flick=0.0, bow=(0, 0, 0), n=16):
         t = np.linspace(0, 1, n)
         q = unit(slerp(unit(a), unit(b), t) + np.sin(np.pi * t)[:, None] * np.array(bow))
         rad = self.radius(q) + lift * np.sin(np.pi * np.clip(t * .8 + .12, 0, 1)) + flick * t ** 3

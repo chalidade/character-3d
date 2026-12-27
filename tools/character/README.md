@@ -8,7 +8,7 @@
 4. `anim.py` dan `clips.py` memindahkan rekaman gerak CMU ke rangka karakter.
 
 ```sh
-pip install numpy scipy pillow
+pip install numpy scipy pillow trimesh embreex
 mkdir src && cd src
 git clone --depth 1 https://github.com/makehumancommunity/makehuman
 git clone --depth 1 https://github.com/makehumancommunity/mpfb2

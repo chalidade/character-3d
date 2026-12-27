@@ -7,6 +7,7 @@ import numpy as np
 
 class GLB:
     def __init__(self):
+        self.placed = []                # (name, positions, normals, triangles, attributes) of every mesh
         self.bin = bytearray()
         self.g = dict(asset=dict(version="2.0", generator="simulator-game character builder"),
                       scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[],
@@ -54,11 +55,13 @@ class GLB:
         return dict(index=len(self.g["textures"]) - 1)
 
     def material(self, name, tex=None, color=(1, 1, 1, 1), rough=0.8, normal=None, nscale=1.0,
-                 alpha=None, cutoff=0.5, double=False):
+                 alpha=None, cutoff=0.5, double=False, roughmap=None):
         m = dict(name=name, pbrMetallicRoughness=dict(baseColorFactor=list(color), metallicFactor=0,
                                                       roughnessFactor=rough))
         if tex:
             m["pbrMetallicRoughness"]["baseColorTexture"] = tex
+        if roughmap:                    # green channel, multiplied by `rough`
+            m["pbrMetallicRoughness"]["metallicRoughnessTexture"] = roughmap
         if normal:
             m["normalTexture"] = dict(normal, scale=nscale)
         if alpha:
@@ -69,6 +72,30 @@ class GLB:
             m["doubleSided"] = True
         self.g["materials"].append(m)
         return len(self.g["materials"]) - 1
+
+    def occlude(self, casts=lambda name: True, rays=96, reach=.22, strength=.85):
+        """Store how open each vertex is to the sky as vertex colour, so creases and cavities are dark."""
+        import trimesh
+        from trimesh.ray.ray_pyembree import RayMeshIntersector
+        world = trimesh.util.concatenate([trimesh.Trimesh(p, t, process=False) for n, p, _, t, _ in self.placed if casts(n)])
+        caster = RayMeshIntersector(world)
+        z, a = np.sqrt(1 - (np.arange(rays) + .5) / rays), np.arange(rays) * 2.39996
+        r = np.sqrt(1 - z * z)
+        disk = np.stack([r * np.cos(a), r * np.sin(a), z], 1)   # cosine weighted
+        for name, p, n, _, at in self.placed:
+            n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+            t = np.cross(n, np.where(np.abs(n[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]))
+            t /= np.linalg.norm(t, axis=1, keepdims=True)
+            b = np.cross(n, t)
+            d = np.einsum("rk,kvc->vrc", disk, np.stack([t, b, n])).reshape(-1, 3)
+            o = np.repeat(p + n * .0015, rays, 0)
+            hit, ray, _ = caster.intersects_location(o, d, multiple_hits=False)
+            dark = np.zeros(len(o))
+            dark[ray] = np.clip(1 - np.linalg.norm(hit - o[ray], axis=1) / reach, 0, 1) ** .5
+            open_ = 1 - strength * {"Teeth": .4, "Tongue": .75}.get(name, 1) * dark.reshape(-1, rays).mean(1)
+            c = np.full((len(p), 4), 255, np.uint8)
+            c[:, :3] = (open_[:, None] * 255).astype(np.uint8)
+            at["COLOR_0"] = self.acc(c, "VEC4", 34962, normalized=True)
 
     def skeleton(self, names, parent, heads):
         base = len(self.g["nodes"])
@@ -117,6 +144,7 @@ class GLB:
             prim["targets"] = [dict(POSITION=self.sparse(p[vi]), NORMAL=self.sparse(n[vi])) for p, n in morphs.values()]
             m["weights"] = [0] * len(morphs)
             m["extras"] = dict(targetNames=list(morphs))
+        self.placed.append((name, pos[vi], normals[vi], np.array(tri), at))
         self.g["meshes"].append(m)
         self.g["nodes"].append(dict(name=name, mesh=len(self.g["meshes"]) - 1, skin=0))
         self.g["scenes"][0]["nodes"].append(len(self.g["nodes"]) - 1)
