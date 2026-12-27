@@ -31,13 +31,18 @@ export class Building {
     this.on = Boolean(this.info.open);
     this.power = Number(this.on); // follows `on` smoothly
     this.shut = [this.info.shut ?? []].flat(this.info.shut?.[0]?.length ? 1 : 0).filter((b) => b.length); // blocks that only a shut door makes
-    this.movers = []; // doors and gates that `use()` opens: they turn by `openAngle` or fold up to `openScale` of their width
+    this.movers = []; // doors and gates that `use()` opens: they turn by `openAngle`, slide by `openShift` or fold up to `openScale` of their width
     this.digits = []; // the segments of a clock
+    this.signals = []; // the lights of a traffic light
     scene.traverse((o) => {
-      if (o.userData.openAngle || o.userData.openScale) this.movers.push(o);
+      const { openAngle, openScale, openShift } = o.userData;
+      if (openAngle || openScale || openShift) this.movers.push(o);
+      if (openShift) o.userData.rest = o.position.toArray();
+      if (o.isMesh && o.material.userData.signal) this.signals.push(o.material);
       if (/^Clock\d+$/.test(o.name)) this.digits.push(o);
     });
-    this.lights = this.info.use ? this.power : 0;
+    this.lights = this.info.use && !this.info.cycle ? this.power : 0;
+    if (this.info.cycle) this.signal = this.info.cycle[0][0];
     this.move();
     this.flag = scene.getObjectByName('Flag');
     const cloth = this.flag?.isMesh ? this.flag : this.flag?.children[0];
@@ -52,9 +57,22 @@ export class Building {
   get lights() { return this.glow; }
   set lights(v) { this.glow = v; for (const m of this.lit) m.emissiveIntensity = v * m.userData.night; }
 
+  /** The light that is on in a traffic light: 'merah', 'kuning' or 'hijau'. It goes on by itself, unless `info.cycle` is set to null. */
+  get signal() { return this.showing ?? null; }
+  set signal(name) {
+    this.showing = name;
+    this.left = this.info.cycle?.find(([n]) => n === name)?.[1] ?? Infinity; // seconds until the next light
+    for (const m of this.signals) m.emissiveIntensity = m.userData.signal === name ? 1.6 : 0;
+  }
+  next() {
+    const { cycle } = this.info;
+    this.signal = cycle[(cycle.findIndex(([n]) => n === this.signal) + 1) % cycle.length][0];
+  }
+
   /** What `use()` would do now, for a button; null if there is nothing to use. */
   get label() { return this.info.use ? this.info.use[this.on ? 'off' : 'on'] : this.lit.length ? (this.glow ? 'Matikan lampu' : 'Nyalakan lampu') : null; }
   use(on = !this.on) {
+    if (this.info.cycle) { this.next(); return true; }
     if (this.info.use) { this.on = on; return true; }
     if (!this.lit.length) return false;
     this.lights = this.glow ? 0 : 1;
@@ -65,6 +83,7 @@ export class Building {
   move() {
     for (const o of this.movers) {
       if (o.userData.openAngle) o.rotation[o.userData.axis ?? (o.name === 'Lid' ? 'x' : 'y')] = o.userData.openAngle * this.power;
+      else if (o.userData.openShift) o.position.fromArray(o.userData.rest.map((v, i) => v + o.userData.openShift[i] * this.power));
       else o.scale.x = 1 + (o.userData.openScale - 1) * this.power;
     }
     if (this.info.use) this.lights = this.power;
@@ -138,12 +157,13 @@ export class Building {
   }
 
   update(dt) {
-    if (this.info.use && this.power !== Number(this.on)) {
+    if (this.info.use && !this.info.cycle && this.power !== Number(this.on)) {
       const rest = Number(this.on) - this.power;
       this.power = Math.abs(rest) < 0.002 ? Number(this.on) : this.power + rest * (1 - Math.exp(-(this.info.pace ?? (this.info.swing ? 1.6 : 5)) * dt));
       this.move();
     }
     if (this.digits.length) this.showTime();
+    if (this.info.cycle && (this.left -= dt) <= 0) this.next();
     if (!this.cloth) return;
     this.time += dt;
     const { array } = this.cloth;

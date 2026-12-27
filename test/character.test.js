@@ -336,3 +336,25 @@ test('a footbridge is walked over and under, and a clock shows the time', () => 
   bridge.showTime(new Date(2026, 0, 1, 7, 5));
   assert.equal(segments.filter((o) => o.visible).map((o) => o.userData.segment).join(''), 'abc');
 });
+
+test('a traffic light goes round by itself, and a handle slides out', () => {
+  const info = new THREE.Object3D(); info.name = 'Vehicle';
+  info.userData = { use: { on: 'Ganti lampu', off: 'Ganti lampu' }, cycle: [['merah', 2], ['hijau', 2], ['kuning', 1]] };
+  const lamps = ['merah', 'kuning', 'hijau'].map((signal) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial()); m.material.userData = { signal }; return m; });
+  const light = new Building(new THREE.Group().add(info, ...lamps));
+  const lit = () => lamps.filter((m) => m.material.emissiveIntensity > 0).map((m) => m.material.userData.signal).join();
+  assert.equal(lit(), 'merah');
+  for (let i = 0; i < 65; i++) light.update(1 / 30);
+  assert.equal(lit(), 'hijau');
+  light.use();
+  assert.equal(light.signal, 'kuning');
+  light.signal = 'merah';
+  assert.equal(lit(), 'merah');
+
+  const bag = new THREE.Object3D(); bag.name = 'Vehicle'; bag.userData = { use: { on: 'Tarik', off: 'Masukkan' } };
+  const handle = new THREE.Object3D(); handle.position.y = 0.7; handle.userData = { openShift: [0, 0.3, 0] };
+  const suitcase = new Building(new THREE.Group().add(bag, handle));
+  suitcase.use();
+  for (let i = 0; i < 90; i++) suitcase.update(1 / 30);
+  assert.ok(Math.abs(handle.position.y - 1) < 1e-3);
+});

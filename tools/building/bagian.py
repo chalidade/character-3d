@@ -32,7 +32,7 @@ def word(s, height, font=BLACK, at=(0, 0), align=0, lean=0):
 def smooth(points, close=True, n=12):
     """A closed curve through points."""
     from scipy.interpolate import splev, splprep
-    q = np.array(points, float); q = np.vstack([q, q[:1]]) if close else q; t, _ = splprep(q.T, s=0, per=close); return np.stack(splev(np.linspace(0, 1, n * len(points)), t), 1)
+    q = np.array(points, float); q = np.vstack([q, q[:1]]) if close else q; t, _ = splprep(q.T, s=0, per=close, k=min(3, len(q) - 1)); return np.stack(splev(np.linspace(0, 1, n * len(points)), t), 1)
 
 
 def stained(rgb, seed=1, n=768, dirt=(96, 84, 66), amount=.5):
