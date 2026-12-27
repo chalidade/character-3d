@@ -40,7 +40,9 @@ at = {n.split(":")[1]: p for n, p in zip(bones, at)}
 trunk = smooth(base[:, 1], .7, 1.5) * (1 - smooth(base[:, 1], 3.2, 4.2)) * (1 - smooth(np.abs(base[:, 0]), 1.7, 2.1))
 base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .06 * trunk
 chest = smooth(base[:, 1], 1.2, 2.7) * (1 - smooth(base[:, 1], 3.6, 4.4))
-base[:, 0] *= 1 + .08 * chest * (1 - smooth(np.abs(base[:, 0]), 1.8, 2.3))
+belly = smooth(base[:, 1], .1, .9) * (1 - smooth(base[:, 1], 1.4, 2.9))
+base[:, 2] -= (base[:, 2] - at["Spine1"][2]) * .09 * belly * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
+base[:, 0] *= 1 + (.08 * chest - .11 * belly) * (1 - smooth(np.abs(base[:, 0]), 2.1, 2.6))
 for s in ("Left", "Right"):
     arm, elbow, wrist, tip = (at[s + n] for n in ("Arm", "ForeArm", "Hand", "HandMiddle1"))
     hand = smooth((base - wrist) @ (tip - wrist) / ((tip - wrist) @ (tip - wrist)), -.1, .3) * (np.linalg.norm(base - tip, axis=1) < 1.6)
@@ -202,7 +204,7 @@ half, deep = np.abs(jp[:, 0]).max(), np.ptp(jp[:, 2]) / 2
 waist[2] = jp[:, 2].min() + deep
 t = np.linspace(0, 2 * np.pi, 240)
 oval = lambda c: np.sign(c) * np.abs(c) ** .8               # a slightly squared ellipse
-hoop = waist + np.stack([(half + .05) * oval(np.sin(t)), 0 * t, (deep + .05) * oval(np.cos(t))], 1)
+hoop = waist + np.stack([(half + .08) * oval(np.sin(t)), 0 * t, (deep + .08) * oval(np.cos(t))], 1)
 belt = ring(waist, np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), hoop, .14,
             [(-.17, -.03), (-.17, .03), (0, .04), (.17, .03), (.17, -.03)], 40)
 bd = belt[0][80:120] - waist

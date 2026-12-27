@@ -156,10 +156,27 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w):
     n = 76
     Ww, rw = Wi[:n].copy(), ri[:n]
     P = sk.fk(Ww[:1], rw[:1])[0]
-    for k in range(n):
+    def raise_hand(k, roll):
         s = np.sin((k - 12) / FPS * 2 * np.pi * 1.6)
-        sk.reach(Ww[k], rw[k], "Right", P[J["RightArm"]] + [-.20 - .075 * s, .235 - .015 * abs(s), .17], np.array([-.55, -1.0, -.1]))
-        sk.aim_hand(Ww[k], "Right", np.array([-.10 - .32 * s, 1.0, .05]), np.array([0, .05, 1.0]))
+        sk.reach(Ww[k], rw[k], "Right", P[J["RightArm"]] + [-.27 - .085 * s, .125 - .015 * abs(s), .16], np.array([-.35, -1.0, -.1]))
+        sk.roll_arm(Ww[k], "Right", roll)
+        return np.array([-.10 - .32 * s, 1.0, .05]), np.array([0, .05, 1.0])
+
+    # turn the arm at the shoulder, as people do, so that the wrist itself hardly twists
+    start = Ww[12].copy()
+    rolls = np.linspace(-1.6, 1.6, 33)
+    cost = []
+    for a in rolls:
+        Ww[12] = start
+        aim = raise_hand(12, a)
+        cost.append(abs(sk.wrist_twist(Ww[12], "Right", *aim)) + .25 * abs(a))
+    Ww[12] = start
+    roll = rolls[int(np.argmin(cost))]
+    for k in range(n):
+        aim = raise_hand(k, roll)
+        left = sk.wrist_twist(Ww[k], "Right", *aim)
+        sk.aim_hand(Ww[k], "Right", *aim, share=.6)
+    print(f"  wave: shoulder roll {roll:.2f}, wrist twist left {left:.2f} rad")
     keep = Wi[:n].copy(); sk.fingers(Ww, .05)
     for i, nm in enumerate(names):
         if not nm.startswith("Right"):

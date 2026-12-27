@@ -227,6 +227,30 @@ class Skeleton:
             if nm.startswith(side + "Hand"):
                 W[k] = twist @ W[k]
 
+    def roll_arm(self, W, side, angle):
+        """Turn the upper arm about its own length; the forearm keeps its direction but rolls along (in place)."""
+        J = self.J
+        a, f, h = (J[side + n] for n in ("Arm", "ForeArm", "Hand"))
+        bone, fore = self.h[f] - self.h[a], self.h[h] - self.h[f]
+        ax = W[a] @ bone; ax /= np.linalg.norm(ax)
+        d = W[f] @ fore
+        W[a] = Rot.from_rotvec(ax * angle).as_matrix() @ W[a]
+        new = shortest(W[a] @ fore, d) @ W[a]
+        R = new @ W[f].T
+        for i, n in enumerate(self.names):
+            if n.startswith(side + "ForeArm") or n.startswith(side + "Hand"):
+                W[i] = R @ W[i]
+
+    def wrist_twist(self, W, side, along, palm):
+        """How far the hand would have to roll against the forearm to be aimed like this (radians)."""
+        T = W.copy()
+        self.aim_hand(T, side, along, palm)
+        f, h = self.J[side + "ForeArm"], self.J[side + "Hand"]
+        ax = W[f] @ (self.h[h] - self.h[f]); ax /= np.linalg.norm(ax)
+        q = Rot.from_matrix(T[h] @ W[f].T).as_quat()
+        a = 2 * np.arctan2(q[:3] @ ax, q[3])
+        return (a + np.pi) % (2 * np.pi) - np.pi
+
     def local(self, W):
         q = np.zeros((len(W), len(self.names), 4))
         for i, p in enumerate(self.parent):
