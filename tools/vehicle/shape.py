@@ -396,14 +396,20 @@ def cut(m, outline, plane, toward=None, least=.05):
 
     Returns the part inside and the rest. toward: +1/-1 along the axis of the view (side: w, front: u, top: v).
     """
-    i, j = AXES[plane]; ax = 3 - i - j
     s = poly(outline) if not hasattr(outline, "geoms") else outline
     shapely.prepare(s)
-    q = m.p[:, [i, j]]
-    tri = q[m.t]
     c = np.cross(m.p[m.t[:, 1]] - m.p[m.t[:, 0]], m.p[m.t[:, 2]] - m.p[m.t[:, 0]])
-    look = unit(c)[:, ax]
-    part = look * toward > least if toward else np.abs(look) > least
+    if callable(plane):                                      # the outline is drawn on coordinates of our own, e.g. around a corner
+        tri = plane(m.p)[m.t]
+        a, b = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+        part = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) > least
+        if toward is not None:
+            part &= toward(m.p[m.t].mean(1))
+    else:
+        i, j = AXES[plane]; ax = 3 - i - j
+        tri = m.p[:, [i, j]][m.t]
+        look = unit(c)[:, ax]
+        part = look * toward > least if toward else np.abs(look) > least
     g = shapely.polygons(tri)
     ins = np.zeros(len(tri), bool); cross = np.zeros(len(tri), bool)
     ins[part] = shapely.contains_properly(s, g[part])
@@ -428,6 +434,21 @@ def cut(m, outline, plane, toward=None, least=.05):
         return m.take(ins), m.take(~ins)
     new = Mesh(np.vstack(P), T, np.vstack(N), np.vstack(U)); own = np.array(own)
     return m.take(ins) + new.take(own), m.take(~ins & ~cross) + new.take(~own)
+
+
+def weld(m):
+    """Join corners at the same place, so that open edges are real edges."""
+    _, i, inv = np.unique(np.round(m.p * 20).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    t = inv.reshape(-1)[m.t]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+    n = np.zeros((len(i), 3)); np.add.at(n, inv.reshape(-1), m.n)
+    return Mesh(m.p[i], t, unit(n), m.uv[i])
+
+
+def rim(m, deep):
+    """The folded edge around a cut sheet, going `deep` inwards."""
+    m = weld(m)
+    return wall(m, m.p - m.n * deep)
 
 
 def inset(m, outline, plane, toward=None, gap=2, sink=0, least=.05):
