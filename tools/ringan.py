@@ -25,6 +25,8 @@ WIDE = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 DROP = {"Teeth", "Tongue", "Lashes", "Whiskers", "Buckle"}
 SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
+# those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
+CARE = {"ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2))}
 
 
 class File:
@@ -51,9 +53,36 @@ def linear(c):
     return np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 0) ** (1 / 2.4) - .055)
 
 
+def collar(parts, name, low, around=72):
+    """A lace band over the neckline. It hides a jagged cut and closes the gap to the skin."""
+    robe, skin = (next(p for p in parts if p["name"] == n) for n in (name, "Skin")); pos = robe["POSITION"]
+    same = np.unique(pos.round(5), axis=0, return_inverse=True)[1].ravel(); e = np.sort(same[robe["idx"]].reshape(-1, 3)[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+    e, n = np.unique(e, axis=0, return_counts=True); hem = pos[np.isin(same, e[n == 1]) & (pos[:, 1] > low)]; mid = (hem.min(0) + hem.max(0)) / 2
+    turn = np.arctan2(hem[:, 0] - mid[0], hem[:, 2] - mid[2]); at = np.arange(around) * 2 * np.pi / around; line = []
+    for a in at:                                              # the open edge, evened out
+        w = np.exp(-(np.angle(np.exp(1j * (turn - a))) / .13) ** 2); line.append((hem * w[:, None]).sum(0) / w.sum())
+    line = np.array(line); close = lambda p, v: ((p["POSITION"][None] - v[:, None]) ** 2).sum(2).argmin(1)
+    on = close(robe, line); up = skin["NORMAL"][close(skin, line)]; up = sum(np.roll(up, k, 0) for k in range(-4, 5)); up /= np.linalg.norm(up, axis=1, keepdims=True)
+    along = np.roll(line, -1, 0) - np.roll(line, 1, 0); side = np.cross(up, along); side /= np.linalg.norm(side, axis=1, keepdims=True); side *= np.sign((side * (line - mid)).sum(1))[:, None]
+    even = lambda x: sum(np.roll(x, k, 0) for k in range(-2, 3)) / 5
+
+    def lay(v):                                               # put a line on top of the cloth, which folds in at its edge
+        near = ((pos[None] - v[:, None]) ** 2).sum(2) < .02 ** 2
+        return v + up * even(np.array([((pos[m] - q) @ n).max(initial=0) for m, q, n in zip(near, v, up)]))[:, None]
+    wave = .002 * np.sin(at * 18)[:, None]; s = close(skin, line - side * .02); n = skin["NORMAL"][s]; inner = line - side * .02; inner = even(inner - n * (((inner - skin["POSITION"][s]) * n).sum(1, keepdims=True)))
+    line, outer = lay(line), lay(line + side * .018)
+    rows = [inner - up * .012, inner + up * .003, line - side * .004 + up * .009, (line + outer) / 2 + up * .005, outer + side * wave + up * .001]
+    flat = np.vstack(rows); k = np.arange(around); q = np.roll(k, -1); idx = np.concatenate([np.stack([k + r, k + r + around, q + r, q + r, k + r + around, q + r + around], 1).ravel() for r in range(0, around * (len(rows) - 1), around)])
+    f = flat[idx].reshape(-1, 3, 3); g = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])
+    if (g * np.tile(up, (len(rows) - 1, 1)).repeat(2, 0)).sum() < 0: idx = idx.reshape(-1, 3)[:, ::-1].ravel(); g = -g
+    nor = np.zeros_like(flat); np.add.at(nor, idx, g.repeat(3, 0)); nor /= np.linalg.norm(nor, axis=1, keepdims=True); on = np.tile(on, len(rows))
+    return dict(name="Collar", idx=idx.astype(np.uint32), POSITION=flat, NORMAL=nor, TEXCOORD_0=np.full((len(flat), 2), .5), JOINTS_0=robe["JOINTS_0"][on], WEIGHTS_0=robe["WEIGHTS_0"][on], COLOR_0=np.ones((len(flat), 4)), morph={},
+                size=8, pic=Image.new("RGB", (8, 8), (244, 243, 238)), area=0, factor=np.ones(4))
+
+
 def light(src, out, lent):
     """lent: names of the clips it can borrow, which are left out."""
-    f = File(src); g = f.g; parts, tiles = [], []
+    f = File(src); g = f.g; parts = []; care = CARE.get(Path(src).stem, {})
     for m in g["meshes"]:
         for p in m["primitives"]:
             mat = g["materials"][p["material"]]; name = mat["name"]
@@ -85,6 +114,8 @@ def light(src, out, lent):
                 pic = Image.new("RGB", (8, 8), tuple(int(x * 255 + .5) for x in linear(factor[:3])))
             part.update(size=size, pic=pic, area=area, factor=factor); parts.append(part)
 
+    if "collar" in care: parts.append(collar(parts, *care["collar"]))
+
     # one picture: squares of 2^n fill a big square in reading order, largest first
     parts.sort(key=lambda p: -p["size"]); big = 2048; at = 0; sheet = Image.new("RGB", (big, big), (128, 128, 128)); used = [0, 0]
     for p in parts:
@@ -94,7 +125,7 @@ def light(src, out, lent):
         p["to"] = (x + pad, y + pad, n - 2 * pad); used = [max(used[0], x + n), max(used[1], y + n)]
     sheet = sheet.crop((0, 0, *used))
 
-    fine = lambda p: {"Skin": .22, "Eyes": .12, "Fur": .45, "Skull": .45, "Jaw": .45, "TeethUpper": .3, "TeethLower": .3}.get(p["name"], 1.0)
+    fine = lambda p: {"Skin": .22, "Eyes": .12, "Fur": .45, "Skull": .45, "Jaw": .45, "TeethUpper": .3, "TeethLower": .3, **care.get("fine", {})}.get(p["name"], 1.0)
     total = sum(len(p["idx"]) for p in parts) / 3
 
     def thin(p, err):
@@ -108,7 +139,7 @@ def light(src, out, lent):
     lo, hi = .0004, .02                                       # the error that just fits the budget
     for _ in range(9):
         mid = (lo * hi) ** .5; cut = [thin(p, mid) for p in parts]
-        lo, hi = (mid, hi) if sum(map(len, cut)) / 3 > BUDGET else (lo, mid)
+        lo, hi = (mid, hi) if sum(map(len, cut)) / 3 > care.get("budget", BUDGET) else (lo, mid)
     cut = [thin(p, hi) for p in parts]
 
     cols = {k: [] for k in ("pos", "nor", "uv", "j", "w", "c")}; idx = []; morph = {n: [] for n in SHAPES if any(n in p["morph"] for p in parts)}; n0 = 0
