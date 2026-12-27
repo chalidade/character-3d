@@ -179,13 +179,13 @@ class Car:
         self.B.add(node, mat, w.grow(-3))
         return m
 
-    def mirrors(self, sh, u, foot, both=("L", "R")):
+    def mirrors(self, sh, u, foot, both=("L", "R"), mat="Paint"):
         """Door mirrors: outline (w, v) in the front view, u of their front, foot: path of the arm."""
         sh = curve(sh, 6); w0 = sh[:, 0].min()
         for s, e in ((1, "L"), (-1, "R")):
             k = (lambda m: m) if s > 0 else (lambda m: m.mirror())
             add = lambda mat, *m: self.B.add("DoorF" + e, mat, *[k(x) for x in m])
-            add("Paint", panel(sh, lambda q: u + .35 * (q[:, 0] - w0), 46, 26, 26, 12, plane="front", both=False))
+            add(mat, panel(sh, lambda q: u + .35 * (q[:, 0] - w0), 46, 26, 26, 12, plane="front", both=False))
             add("Black", plate(poly(sh).buffer(-1), u + 50, u + 30, "front"), tube(foot, [12, 13, 14], 10)); add("Mirror", plate(poly(sh).buffer(-8), u + 50, u + 53, "front"))
 
     def handle(self, node, m, c, s):
@@ -202,11 +202,12 @@ class Car:
         self.sheet(node, z, "Black", None, 8); self.B.add(node, "Dark", turned(z.grow(-8)))
         return m
 
-    def cockpit(self, du=0, dv=0, lower="Trim", half=318):
-        """Dashboard and steering wheel, for a driver on the right."""
+    def cockpit(self, du=0, dv=0, lower="Trim", half=318, deep=1):
+        """Dashboard and steering wheel, for a driver on the right. deep: depth of the dashboard."""
+        dash = lambda p: [(716 - (716 - x) * deep, y) for x, y in p]
         add = lambda node, mat, *m: self.B.add(node, mat, *[x.move((du, dv, 0)) for x in m])
-        add("Body", "Trim", solid(curve([(540, 408), (590, 401), (660, 402), (712, 424), (716, 458), (690, 496), (672, 520), (600, 540), (548, 520)], 10), half, 26, 24))
-        add("Body", lower, solid(curve([(540, 490), (690, 490), (694, 510), (672, 570), (600, 610), (540, 610)], 10), half, 20, 24))
+        add("Body", "Trim", solid(curve(dash([(540, 408), (590, 401), (660, 402), (712, 424), (716, 458), (690, 496), (672, 520), (600, 540), (548, 520)]), 10), half, 26, 24))
+        add("Body", lower, solid(curve(dash([(540, 490), (690, 490), (694, 510), (672, 570), (600, 610), (540, 610)]), 10), half, 20, 24))
         add("Body", "Light", box((690, 610, 0), (70, 190, 170), 16)); add("Body", "Radio", mapped(plate(Polygon([(-75, 440), (75, 440), (75, 540), (-75, 540)]), 700, 713, "front"), "front", (75, 440, -75, 540)))
         add("Body", "Trim", solid(curve([(640, 398), (690, 380), (726, 392), (720, 452), (650, 452)], 8), 92, 14, 16).move((0, 0, -172)))
         add("Body", "Gauges", mapped(plate(Polygon([(-250, 398), (-94, 398), (-94, 450), (-250, 450)]), 716, 729, "front"), "front", (-94, 398, -250, 450)))

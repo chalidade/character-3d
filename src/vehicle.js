@@ -21,7 +21,7 @@ export class Vehicle {
     this.parts = {};
     scene.traverse((o) => {
       this.parts[o.name] = o;
-      if (o.isMesh) o.castShadow = o.receiveShadow = true;
+      if (o.isMesh) { o.receiveShadow = true; o.castShadow = !(o.material.transparent && o.material.map) };
     });
     this.info = this.parts.Vehicle.userData;
     this.size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3()); // width, height, length

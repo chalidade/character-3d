@@ -273,6 +273,8 @@ def wall(top, low):
 
 def plate(outline, w0, w1, plane="side", both=False):
     """A flat cut-out between two depths."""
+    if (w1 - w0) * dict(side=1, front=-1, top=-1)[plane] < 0:       # w1 is the face towards the viewer of the plane
+        w0, w1 = w1, w0
     s = poly(outline)
     t = shapely.constrained_delaunay_triangles(s)
     q = np.array([np.array(g.exterior.coords)[:3] for g in t.geoms]).reshape(-1, 2)
@@ -542,7 +544,8 @@ class Build:
         for nd in G["nodes"]:
             if nd.get("children") == []:
                 del nd["children"]
-        g.occlude(shade, rays=64, reach=reach, strength=.8)
+        clear = {k for k, i in self.mats.items() if G["materials"][i].get("alphaMode") == "BLEND" and "baseColorTexture" in G["materials"][i]["pbrMetallicRoughness"]}   # stickers
+        g.occlude(lambda k: k not in clear and shade(k), rays=64, reach=reach, strength=.8)
         if self.used:
             G["extensionsUsed"] = sorted(self.used)
         g.save(path)
