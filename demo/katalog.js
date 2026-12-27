@@ -62,6 +62,8 @@ export const KATALOG = [
   { id: 'stand-teh', nama: 'Stand es teh', jenis: 'lapak', file: 'stand-teh.glb' },
   { id: 'kios-kopi', nama: 'Kios kopi kontainer', jenis: 'lapak', file: 'kios-kopi.glb' },
   { id: 'gerobak-es', nama: 'Rombong es', jenis: 'lapak', file: 'gerobak-es.glb' },
+  { id: 'gerobak-nasi-goreng', nama: 'Gerobak nasi goreng', jenis: 'lapak', file: 'gerobak-nasi-goreng.glb' },
+  { id: 'gerobak-bakso', nama: 'Gerobak bakso', jenis: 'lapak', file: 'gerobak-bakso.glb' },
   { id: 'toko-lama', nama: 'Toko lama', jenis: 'bangunan', file: 'toko-lama.glb' },
   { id: 'ruko-4-lantai', nama: 'Ruko 4 lantai', jenis: 'bangunan', file: 'ruko-4-lantai.glb' },
   { id: 'kos-kosan', nama: 'Kos-kosan', jenis: 'bangunan', file: 'kos-kosan.glb' },
