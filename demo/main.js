@@ -391,7 +391,7 @@ async function start() {
     showTab('kendaraan');
   }
   /** The vehicle's place: on the ring road, or in front of the building. */
-  const park = () => { car.position.set(0, 0, house ? 14 : -14.6); car.heading = Math.PI / 2; Object.assign(car, { speed: 0, steer: 0 }); };
+  const park = () => { const at = house?.info.slots?.[0]; car.position.set(at?.[0] ?? 0, at?.[1] ?? 0, at ? house.position.z + at[2] : house ? 14 : -14.6); car.heading = at ? at[3] : Math.PI / 2; Object.assign(car, { speed: 0, steer: 0 }); };
   async function build(name) {
     if (name === (houseItem?.id ?? 'taman')) return;
     const next = item(name).file ? await load(name) : null;
