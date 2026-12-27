@@ -100,6 +100,8 @@ class Shop(Thing):
             self.sheet(side or mat, affinity.scale(shape, -1, 1, origin=(0, 0)), o, -a, b, tex, grid, node)
         P, N, T, U, k, run = [], [], [], [], 0, 0
         for g in getattr(shape, "geoms", [shape]):
+            if g.geom_type != "Polygon":
+                continue
             g = shapely.geometry.polygon.orient(g)
             for ring in (g.exterior, *g.interiors):
                 q = np.array(ring.coords); e = np.diff(q, axis=0); l = np.linalg.norm(e, axis=1); keep = l > 1e-7
