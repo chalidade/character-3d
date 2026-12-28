@@ -149,8 +149,8 @@ class GLB:
         self.g["nodes"].append(dict(name=name, mesh=len(self.g["meshes"]) - 1, skin=0))
         self.g["scenes"][0]["nodes"].append(len(self.g["nodes"]) - 1)
 
-    def animation(self, name, times, rot, root, extras=None):
-        """rot: frames x joints x quat(xyzw) local; root: frames x 3 translation of joint 0."""
+    def animation(self, name, times, rot, root, extras=None, move=None):
+        """rot: frames x joints x quat(xyzw) local; root: frames x 3 translation of joint 0; move: the same for other joints, {joint: frames x 3}."""
         a = dict(name=name, channels=[], samplers=[])
         t = self.acc(times.astype(np.float32), "SCALAR", bounds=True)
 
@@ -158,6 +158,8 @@ class GLB:
             a["samplers"].append(dict(input=t, output=acc, interpolation="LINEAR"))
             a["channels"].append(dict(sampler=len(a["samplers"]) - 1, target=dict(node=node, path=path)))
         ch(self.joint0, "translation", self.acc(root.astype(np.float32), "VEC3"))
+        for i, v in (move or {}).items():
+            ch(self.joint0 + i, "translation", self.acc(v.astype(np.float32), "VEC3"))
         for i in range(rot.shape[1]):
             q = np.round(rot[:, i] * 32767).astype(np.int16)
             ch(self.joint0 + i, "rotation", self.acc(q, "VEC4", normalized=True))
