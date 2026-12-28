@@ -112,7 +112,7 @@ def aframe(x, z, yaw):
 aframe(-HW - .18, 1.25, -.25)
 
 # --- veranda furniture and plants -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-for x in (X(186), X(246)):
+for x in (X(186) - .10, X(246) + .50):                                                          # room for two people back to back
     H.table(x, .82, FL); [H.chair(x + s * .62, .82, FL, (-s, 0, 0)) for s in (-1, 1)]; H.lathe("White", (x - .1, FL + .75, .78), [(0, 0), (0, .03), (.05, .042), (.055, .042), (.01, .03), (.01, 0)], 14)
 H.monstera(X(141), .42, FL, .95, seed=2); H.palm(X(150) - .35, 1.18, FL, 1.05, seed=3, pot="Grey"); H.palm(X(366), .40, FL, .95, seed=4, pot="Grey", rad=.15); H.monstera(X(484), .55, FL, 1.0, seed=5); H.palm(HW + .35, .75, FL, 1.0, seed=6)
 
