@@ -6,7 +6,7 @@ wide = lambda P, c: np.broadcast_to(hexa(c), P.shape)
 
 
 class Goat(Beast):
-    kind = "hoof"; toes = "hoof"; back = 5.6; width = 1.7; join = .3; foot_r = .24; foot_out = (.10, .10); foot_k = .09; tail_k = .14; rim = 1.22; relief = .5; streak = .07; gloss = .84; arm_top = (3.7, 4.8); leg_top = (4.2, 5.3); head_from = (.72, 1.05); fur_len, fur_fine = .40, .022; lid = "8a5230"
+    throat = (0, 5.25, 2.75); kind = "hoof"; toes = "hoof"; back = 5.6; width = 1.7; join = .3; foot_r = .24; foot_out = (.10, .10); foot_k = .09; tail_k = .14; rim = 1.22; relief = .5; streak = .07; gloss = .84; arm_top = (3.7, 4.8); leg_top = (4.2, 5.3); head_from = (.72, 1.05); fur_len, fur_fine = .40, .022; lid = "8a5230"
     nose = (0, 6.05, 5.85); crown = (0, 9.0, 4.2); eye = (.37, 6.80, 4.78); gaze = (.80, .06, .58); eye_r = .145; pupil = (.56, .34); iris = ("8a5a24", "3a220e"); mouth = ((.24, 6.02, 5.05), (0, 5.90, 5.74)); hoof_colour = "3a302a"; tris = 28000
     joints = dict(Hips=(0, 4.9, -2.3), Spine=(0, 4.95, -.6), Chest=(0, 4.9, 1.1), Neck=(0, 5.0, 2.4), Head=(0, 6.55, 3.9), Arm=(.62, 3.6, 1.9), Fore=(.60, 2.25, 2.1), Hand=(.58, .66, 2.03), Thigh=(.62, 4.5, -2.35), Shin=(.76, 3.2, -1.8), Hock=(.62, 2.15, -2.92), Toe=(.60, .66, -2.74))
     thick = dict(Hips=1.15, Spine=1.35, Chest=1.4, Neck=.85, Head=.95, Arm=.5, Fore=.32, Hand=.28, Thigh=.66, Shin=.42, Hock=.28, Toe=.28)
@@ -33,7 +33,7 @@ class Goat(Beast):
         self.add("Beard", parts, self.beard_colour, .9, w=lambda v: self.only("Head", v))
 
     def necklace(self, colour, r=.055, bell=None, twist=True):
-        c, d, k, ax = self.round((0, 5.25, 2.75), (0, .78, .62), 3., 90); m = np.arange(90) * 2 * np.pi / 90; line = c + d * (k + r * .8)[:, None]
+        c, d, k, ax = self.round(self.throat, (0, .78, .62), 3., 90); m = np.arange(90) * 2 * np.pi / 90; line = c + d * (k + r * .8)[:, None]
         for s in (0, np.pi): self.rope("Rope", line + (d * np.cos(m * 30 + s)[:, None] + ax * np.sin(m * 30 + s)[:, None]) * r * .42, r * .72, colour, closed=True, segs=6)
         i = (line[:, 2] - .4 * line[:, 1]).argmax(); p = line[i]
         if bell: self.bell(p + [0, -.12, .16], .27); return
@@ -60,13 +60,28 @@ class Etawa(Goat):
     def extras(self): self.beard_(); self.necklace((.36, .19, .06), bell=True)
 
 
+def small(p):
+    """A place on the grown goat's head, on the kid's: lower, further back, a short muzzle and a round forehead."""
+    x, y, z = p; return (x * (1 + .16 * (z < 4.6)), y - .42, (z if z < 4.5 else 4.5 + .60 * (z - 4.5)) - 1.05)
+
+
+near = lambda *p: tuple((x, y, .80 * z) for x, y, z in p)            # a kid's trunk is short: four fifths of the grown one's length
+
+
 class Cempe(Goat):
-    name = "anak-kambing"; scale = .56; hs = 1.42; beard = 0; walk, run = (.55, .50), (2.4, .34); eye_r = .15; iris = ("4a2c14", "1c0f07"); lid = "d8b48c"; ear_colour = ("dcb48a", "ecc0ac"); ear_wide = .29; horn_r = .085; ring = 0; horns = [(.19, 7.25, 4.3), (.21, 7.38, 4.27), (.23, 7.50, 4.22), (.25, 7.60, 4.16)]; muzzle = "c08a78"; hoof_colour = "4a3c34"; foot_r = .27; graze = (24, 64, -26); fluff = .008; lock = .6
-    fluffy = lambda self, v: ease(v[:, 1], 1., 2.) * (1 - ease(v[:, 2], 3.6, 4.2))
-    trunk = [("b", (0, 4.15, 1.0), (.78, 1.12, 1.5), 0), ("b", (0, 4.1, -.5), (.84, 1.04, 1.6), .5), ("b", (0, 4.35, -2.1), (.76, .98, 1.05), .5), ("r", [(0, 5.1, 1.4), (0, 5.0, 0), (0, 5.05, -2.3)], (.40, .38, .38), .4), ("r", [(0, 4.6, 1.8), (0, 5.5, 2.75), (0, 6.4, 3.7)], (.90, .70, .60), .4), ("b", (0, 3.9, 2.1), (.50, .75, .55), .4)]
+    name = "anak-kambing"; scale = .56; hs = 1.42; beard = 0; walk, run = (.50, .48), (2.2, .34); eye_r = .122; iris = ("4a2c14", "1c0f07"); lid = "d8b48c"; ear_colour = ("dcb48a", "ecc0ac"); ear_wide = .30; horn_r = .075; ring = 0; horns = [small(p) for p in [(.17, 7.36, 4.42), (.185, 7.48, 4.39), (.20, 7.58, 4.35), (.215, 7.66, 4.30)]]; muzzle = "c08a78"; hoof_colour = "4a3c34"; foot_r = .27; graze = (24, 64, -26); fluff = .012; lock = .6
+    fluffy = lambda self, v: ease(v[:, 1], 1., 2.) * (1 - ease(v[:, 2], 2.6, 3.2)); head_from = (.60, 1.0); throat = (0, 5.12, 1.95)
+    joints = {n: (x, y, .80 * z) for n, (x, y, z) in Goat.joints.items()}; joints.update(Head=(0, 6.13, 2.85), Neck=(0, 4.9, 1.75)); tail_path = [(x, y, .80 * z) for x, y, z in Goat.tail_path]
+    trunk = [("b", (0, 4.05, .85), (.86, 1.30, 1.25), 0), ("b", (0, 3.95, -.35), (.92, 1.22, 1.35), .5), ("b", (0, 4.25, -1.65), (.82, 1.10, .92), .5), ("r", [(0, 5.02, 1.1), (0, 4.95, 0), (0, 4.98, -1.8)], (.44, .42, .42), .4), ("r", [(0, 4.5, 1.25), (0, 5.25, 1.95), (0, 6.0, 2.65)], (.96, .76, .66), .4), ("b", (0, 3.8, 1.6), (.58, .85, .55), .4)]
+    legs = [(k, *([list(near(*a[0]))] if k == "r" else [near(a[0])[0]]), *a[1:]) for k, *a in Goat.legs]
+    skull = [(k, *([[small(p) for p in a[0]]] if k == "r" else [small(a[0])]), *a[1:]) for k, *a in Goat.skull] + [("b", (0, 6.60, 3.28), (.49, .42, .50), .2), ("b", (.20, 6.30, 3.45), (.32, .36, .42), .2)]
+    eye = (.435, 6.42, 3.64); gaze = (.84, .04, .54); nose, crown = small(Goat.nose), (0, 8.6, 3.2); mouth = tuple(small(p) for p in Goat.mouth); ear = [((.40, 6.62, 3.10), (.3, -.1, .95)), ((.80, 6.92, 3.0), (.3, -.35, .90)), ((1.28, 7.10, 3.02), (.2, -.35, .92))]
+    grown = staticmethod(lambda z: np.where(z + 1.05 < 4.5, z + 1.05, 4.5 + (z + 1.05 - 4.5) / .66)); lip = staticmethod(lambda z: Goat.lip(Cempe.grown(z)) - .42)
+    def old(self, Q): return np.stack([Q[..., 0] / 1.08, Q[..., 1] + .42, self.grown(Q[..., 2])], -1)
+    def face(self, a, c): self.lip = Goat.lip; r = Goat.face(self, a, dict(c, Q=self.old(c["Q"]))); del self.lip; return r
     def paint(self, c):
         from tailor import waves
-        P, y, z = c["P"], c["y"], c["z"]; hd = c["head"]; w = .10 * c["fine"] + .05 * c["fur"]; a = mix(wide(P, "f0e4d0"), wide(P, "e2cfb2"), np.clip(.35 + .5 * c["broad"], 0, 1)); blot = waves(P * [1.6, 1, 1], (.36,) * 3, 47); k = .85 * ease(blot + .8 * w - .30, 0, .14) * (1 - hd) * ease(y - 2.6, 0, .5); Q = c["Q"]; k = np.maximum(k, .7 * hd * ease(Q[..., 0] - .16 + w, 0, .12) * ease(Q[..., 1] - 6.75 + w, 0, .2)); k = np.maximum(k, .55 * np.exp(-((y - 2.2) / .3) ** 2)); return mix(a, wide(P, "c4935f"), k)
+        P, y, z = c["P"], c["y"], c["z"]; hd = c["head"]; w = .10 * c["fine"] + .05 * c["fur"]; a = mix(wide(P, "f0e4d0"), wide(P, "e2cfb2"), np.clip(.35 + .5 * c["broad"], 0, 1)); blot = waves(P * [1.6, 1, 1], (.36,) * 3, 47); k = .85 * ease(blot + .8 * w - .30, 0, .14) * (1 - hd) * ease(y - 2.6, 0, .5); Q = self.old(c["Q"]); k = np.maximum(k, .7 * hd * ease(Q[..., 0] - .16 + w, 0, .12) * ease(Q[..., 1] - 6.75 + w, 0, .2)); k = np.maximum(k, .55 * np.exp(-((y - 2.2) / .3) ** 2)); return mix(a, wide(P, "c4935f"), k)
     def extras(self): self.necklace((.38, .035, .03), .05)
 
 

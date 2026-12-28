@@ -113,7 +113,7 @@ def bow(b, over, at, way, colour, name="Bow", size=1.0, tails=1.1):
 def apron(b, r, S, colour, top, hem, waist, bib=1.12, wide=.26, paint=None, neck=.62, tie=True):
     """An apron over the top in field S: a bib with shoulder straps, tied at the waist, open behind."""
     c = np.array(colour); nz = b.at["Neck"][2]
-    T = b.trunk(r.x, curve([(hem - 1, wide + .22), (b.knee, wide + .16), (b.hip, wide), (waist, .20)]), square=2.1) - .03 * waves(r.x, (.8, .1, .8), 421) * ease(-r.x[..., 1], -b.hip, -b.hip + 1.5)
+    T = b.trunk(r.x, curve([(hem - 1, wide + .22), (b.knee, wide + .10), (b.hip, wide * .65), (waist, .14)]), square=2.1, loose=lambda y: ease(-y, -b.hip, -b.knee)) - .03 * waves(r.x, (.8, .1, .8), 421) * ease(-r.x[..., 1], -b.hip, -b.hip + 1.5)
     T = np.where(r.x[..., 1] < waist + .2, T + .8 * ease(r.x[..., 1], waist - 1.0, waist + .2), 9)
     F = smin(S - .07, T, .35)
     mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2
@@ -158,7 +158,7 @@ def bu_tini(b):
     teal, green = np.array([.41, .60, .62]), np.array([.225, .385, .315])
     hem = b.ground + 6.75; low = b.ground + 1.45
     r = tall_room(b, low - .6, 6.2, .09); mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2
-    skirt = b.trunk(r.x, curve([(low - 1, .40), (b.knee, .40), (b.hip, .12), (b.waist, .05)]), square=2.1, loose=lambda y: ease(-y, -b.hip, -b.knee))
+    skirt = b.trunk(r.x, curve([(low - 1, .30), (b.knee, .26), (b.hip, .09), (b.waist, .05)]), square=2.1, loose=lambda y: ease(-y, -b.hip, -b.knee))
     skirt = skirt + .26 * ease(r.x[..., 1], b.ground + 3.7, b.ground + 4.3) * ease(r.x[..., 2], -.3, .1)      # room below the apron
 
     def wrap(P, N):
@@ -217,7 +217,7 @@ def sarong(b, r, S, cloth, top, low, side=.0, roll=.15, room=.42):
     """A wrapped cloth from `top` to `low`, worn over the shirt in field S and rolled at the top. cloth(u, y): its colours;
     side: where the rolled knot sits. Returns the field."""
     mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2
-    F = b.trunk(r.x, curve([(low - 1, room), (b.knee, room - .04), (b.hip - .3, .20), (top, .10)]), square=2.25, loose=lambda y: ease(-y, -b.hip, -b.knee))
+    F = b.trunk(r.x, curve([(low - 1, room * .7), (b.knee, room * .45), (b.hip - .3, .12), (top, .08)]), square=2.25, loose=lambda y: ease(-y, -b.hip, -b.knee))
     y = r.x[..., 1]; F = F - .05 * waves(r.x, (.9, .12, .9), 441) * ease(b.hip - y, 0, 2)
     S = S + 9 * ease(np.abs(r.x[..., 0]), 2.2, 2.7)          # not the sleeves
     F = smin(F, S - .05 + 3 * ease(b.hip + .3 - y, 0, .5), .12)

@@ -280,24 +280,24 @@ class Hitam(Dog):
     tag = Kampung.tag
 
 
-stub = lambda p: (p[0], p[1] - 1.05, (p[2] if p[2] < 3.8 else 3.8 + .58 * (p[2] - 3.8)) - .9)       # the head of the grown dog, lower, further back and with a stub of a muzzle
+stub = lambda p: (p[0], p[1] - 1.20, (p[2] if p[2] < 3.8 else 3.8 + .58 * (p[2] - 3.8)) - 1.35)       # the head of the grown dog, lower, further back and with a stub of a muzzle
 stubby = lambda k, a, b, c: (k, [stub(p) for p in a], b, c) if k == "r" else (k, stub(a), (b[0], b[1], b[2] * (.7 if a[2] > 4 else 1)), c)
 
 
 class Anak(Hitam):
     """A puppy: the same dog with a large head, short legs and a round belly."""
-    name = "anak-anjing"; scale = .46; hs = 1.42; back = 4.1; graze = (26, 52, -14); fluff = .010; lock = .8; kindred = dict(speed=(.45, .44), run=(1.9, .34)); eye_r = .15; ear_wide = .30; width = 1.6; fur_fine = .034; fur_len = .4; crown = (0, 6.6, 3.2); join = .5; iris = ("4a2a12", "1c0e08"); foot_r = .36
-    fluffy = lambda self, v: ease(v[:, 1], .4, 1.) * (1 - ease(v[:, 2], 3.5, 3.9))
-    joints = dict(Hips=(0, 3.15, -1.5), Spine=(0, 3.3, -.4), Chest=(0, 3.3, .7), Neck=(0, 3.6, 1.55), Head=(0, 4.45, 2.2), Arm=(.62, 2.6, 1.45), Fore=(.62, 1.75, 1.1), Hand=(.60, .52, 1.4), Thigh=(.62, 2.9, -1.55), Shin=(.74, 1.9, -1.1), Hock=(.64, 1.1, -2.0), Toe=(.62, .34, -1.85))
+    name = "anak-anjing"; scale = .46; hs = 1.42; back = 4.1; graze = (26, 52, -14); fluff = .010; lock = .8; kindred = dict(speed=(.45, .44), run=(1.9, .34)); eye_r = .125; ear_wide = .25; width = 1.6; fur_fine = .034; fur_len = .4; crown = (0, 6.2, 2.6); join = .5; iris = ("4a2a12", "1c0e08"); foot_r = .36
+    fluffy = lambda self, v: ease(v[:, 1], .4, 1.) * (1 - ease(v[:, 2], 2.9, 3.3))
+    joints = dict(Hips=(0, 3.15, -1.25), Spine=(0, 3.25, -.35), Chest=(0, 3.25, .55), Neck=(0, 3.5, 1.2), Head=(0, 4.30, 1.75), Arm=(.62, 2.6, 1.15), Fore=(.62, 1.75, .85), Hand=(.60, .52, 1.12), Thigh=(.64, 2.9, -1.30), Shin=(.76, 1.9, -.88), Hock=(.66, 1.1, -1.70), Toe=(.64, .34, -1.55))
     thick = dict(Hips=1.05, Spine=1.2, Chest=1.2, Neck=.9, Head=1.3, Arm=.52, Fore=.36, Hand=.34, Thigh=.6, Shin=.42, Hock=.32, Toe=.34); arm_top = (2.5, 3.3); leg_top = (2.7, 3.5)
-    trunk = [("b", (0, 2.65, 1.0), (.92, 1.15, 1.15), 0), ("b", (0, 2.55, -.1), (.96, 1.05, 1.3), .5), ("b", (0, 2.75, -1.2), (.88, .95, 1.05), .5), ("r", [(0, 3.4, 1.2), (0, 3.35, -1.5)], (.5, .48), .4), ("r", [(0, 3.0, 1.3), (0, 3.75, 1.75), (0, 4.4, 2.15)], (.92, .78, .72), .45)]
-    legs = [("r", [(.58, 2.3, 1.25), (.62, 1.7, 1.15), (.60, 1.0, 1.35), (.60, .4, 1.43)], (.50, .40, .31, .31), .25), ("b", (.56, 2.35, -1.45), (.46, .85, .75), .3), ("r", [(.70, 1.95, -1.3), (.66, 1.15, -1.95), (.62, .4, -1.8)], (.50, .32, .30), .25)]
-    tail_path = [(0, 3.35, -2.1), (0, 3.55, -2.42), (0, 3.85, -2.68), (0, 4.2, -2.82), (0, 4.55, -2.82), (0, 4.85, -2.70), (0, 5.05, -2.52)]; tail_r = (.27, .23, .22, .21, .18, .14, .06)
-    skull = [stubby(*d) for d in Dog.skull]
-    eye = (.38, 4.80, 3.04); nose = stub(Dog.nose); mouth = (stub(Dog.mouth[0]), stub(Dog.mouth[1])); lip = staticmethod(lambda z: Dog.lip(Anak.grown(z)) - 1.05); ear = [((p[0], p[1] - 1.05, p[2] - .9), d) for p, d in Hitam.ear]
-    grown = staticmethod(lambda z: np.where(z + .9 < 3.8, z + .9, 3.8 + (z + .9 - 3.8) / .645))
-    def old(self, Q): return np.stack([Q[..., 0], Q[..., 1] + 1.05, self.grown(Q[..., 2])], -1)
-    def paint(self, c): return Hitam.paint(self, dict(c, y=c["y"] * 5 / 4.1, z=c["z"] * 1.35, Q=self.old(c["Q"])))
+    trunk = [("b", (0, 2.62, .80), (.98, 1.18, 1.0), 0), ("b", (0, 2.50, -.1), (1.04, 1.10, 1.1), .5), ("b", (0, 2.70, -1.0), (.94, 1.0, .92), .5), ("r", [(0, 3.35, 1.0), (0, 3.28, -1.25)], (.5, .48), .4), ("r", [(0, 2.95, 1.0), (0, 3.6, 1.35), (0, 4.25, 1.7)], (.95, .84, .76), .45)]
+    legs = [("r", [(.60, 2.3, 1.0), (.62, 1.7, .92), (.60, 1.0, 1.08), (.60, .4, 1.15)], (.52, .43, .34, .34), .25), ("b", (.58, 2.30, -1.2), (.50, .90, .72), .3), ("r", [(.72, 1.95, -1.05), (.68, 1.15, -1.65), (.64, .4, -1.5)], (.54, .35, .33), .25)]
+    tail_path = [(0, 3.25, -1.75), (0, 3.42, -2.02), (0, 3.65, -2.24), (0, 3.92, -2.36), (0, 4.18, -2.38), (0, 4.40, -2.30), (0, 4.55, -2.16)]; tail_r = (.27, .23, .21, .19, .16, .12, .05)
+    skull = [stubby(*d) for d in Dog.skull] + [("b", (0, 4.72, 2.02), (.70, .64, .72), .2)]
+    eye = (.36, 4.66, 2.60); nose = stub(Dog.nose); mouth = (stub(Dog.mouth[0]), stub(Dog.mouth[1])); lip = staticmethod(lambda z: Dog.lip(Anak.grown(z)) - 1.20); ear = [((.36 + .80 * (p[0] - .36) + .06, 4.94 + .72 * (p[1] - 6.12), 1.95 + .8 * (p[2] - 3.22)), d) for p, d in Hitam.ear]
+    grown = staticmethod(lambda z: np.where(z + 1.35 < 3.8, z + 1.35, 3.8 + (z + 1.35 - 3.8) / .645))
+    def old(self, Q): return np.stack([Q[..., 0], Q[..., 1] + 1.20, self.grown(Q[..., 2])], -1)
+    def paint(self, c): return Hitam.paint(self, dict(c, y=c["y"] * 5 / 4.1, z=c["z"] * 1.7, Q=self.old(c["Q"])))
     def face(self, a, c): self.lip = Dog.lip; r = Hitam.face(self, a, dict(c, Q=self.old(c["Q"]))); del self.lip; return r
     def extras(self): pass
 

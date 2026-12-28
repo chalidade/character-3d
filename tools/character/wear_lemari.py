@@ -212,7 +212,7 @@ def koko_sarung(b):
     def bordir(P, N, a, h):
         x, y = P[..., 0], P[..., 1]; front = N[..., 2] > .1; ax = np.abs(x); lowest = b.shoulder - 2.15; w = .62 * ease(y, lowest, lowest + 1.2); m = front & (ax < w) & (ax > .17) & (y > lowest); u, v = ax / .26, y / .30; k = np.sin(2 * np.pi * u + 1.8 * np.sin(2 * np.pi * v)) * np.cos(2 * np.pi * v + 1.2 * np.sin(2 * np.pi * u)); t = m & ((np.abs(k) < .22) | (k > .82)); rim = front & (y > lowest) & (np.abs(ax - w - .02 * np.sin(y * 24)) < .022)
         return np.where((t | rim)[..., None], np.array([.70, .60, .46]), a), h + .012 * (t | rim)
-    p, S = kemeja(b, r, cream, hem, sleeve=1.99, extra=bordir, pockets=((.95, -1.35),), pocket=lambda P, N, h, q: flap_pocket(P, N, h, q, (.38, .44), flap=False), buttons=(.93, .91, .86), collar_=False, neck_v=-.05, loose=.55, rooms=[(hem - 1, .50), (hem, .50), (b.hip + .5, .42), (b.waist, .13), (b.shoulder - .5, .11)])
+    p, S = kemeja(b, r, cream, hem, sleeve=1.99, extra=bordir, pockets=((.95, -1.35),), pocket=lambda P, N, h, q: flap_pocket(P, N, h, q, (.38, .44), flap=False), buttons=(.93, .91, .86), collar_=False, neck_v=-.05, loose=.55, rooms=[(hem - 1, .22), (hem, .21), (b.hip + .5, .16), (b.waist, .12), (b.shoulder - .5, .11)])
     stand_collar(b, r, S, lambda P, N: (cream * np.ones(P.shape), .005 * waves(P, (1, 1, 1), 851)), high=.36); peci(b, (.030, .030, .034)); mules(b, (.22, .14, .10), (.42, .27, .17)); beads(b, "Left")
 
 

@@ -86,7 +86,7 @@ def ibu(b):
     """Mother: a sage scarf with one end down the front, a cream flowered house dress to the calf, a dark watch, brown slides."""
     sage = np.array([.475, .55, .505]); hem = b.ground + 2.55
     r = tall_room(b, hem - .6, 6.2, .09)
-    S = shirt_field(b, r, .13, [(0, .11), (.4, .15), (.8, .24), (1.2, .28)], [(hem - 1, .92), (b.knee, .66), (b.hip, .36), (b.waist, .27), (b.shoulder - .7, .14)], folds=.07, square=2.15, loose=lambda y: ease(-y, -b.waist, -b.hip))
+    S = shirt_field(b, r, .13, [(0, .11), (.4, .15), (.8, .24), (1.2, .28)], [(hem - 1, .92), (b.knee, .66), (b.hip, .36), (b.waist, .16), (b.shoulder - .7, .14)], folds=.055, square=2.15, loose=.3, skirt=dict(low=hem, hip=.12, flare=.70, depth=.50, top=.13))
     print_ = flower_cloth((.83, .725, .545), [(.76, .40, .30), (.80, .50, .36), (.72, .43, .36)], [(.47, .55, .43), (.55, .60, .46)], 1.9, count=26, reach=.064, seed=17)
 
     def cotton(P, N, low):

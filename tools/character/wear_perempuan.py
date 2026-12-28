@@ -73,7 +73,7 @@ def pleated(b, r, S, colour, low, top, hem, pleats=22):
     """A short pleated skirt with shorts of the same colour underneath. S, hem: the top that hangs over its waistband."""
     c = np.array(colour); rs = b.room([-3.3, low - .4, -3.0], [3.3, top + .5, 3.1], .07); x = rs.x; y = x[..., 1]; u = np.arctan2(x[..., 0], x[..., 2] - .1)
     fall = ease(top - y, .35, 1.6); pleat = np.abs((u * pleats / (2 * np.pi)) % 1 - .5) * 2
-    F = b.trunk(x, curve([(low - 1, .78), (low, .62), (b.hip, .27), (top - .5, .10), (top, .06)]), square=2.1, loose=lambda y_: ease(top - y_, .3, 1.5)) + .12 * fall * pleat - .40 * fall * ease(x[..., 2], .2, 1.2)      # little flare in front, where it lies on the thighs of someone sitting
+    F = b.skirt(x, low, hip=.09, flare=.62, depth=.34, top=.05) + (.03 + .11 * ease(b.hip - y, 0, 2.2)) * fall * (pleat - .4)
     F = np.minimum(F, np.where(np.abs(x[..., 0]) < 1.95, rs.d - .13 * ease(top - y, .2, .8) - .03, 9)); F = np.maximum(F, np.where(y > hem - .05, r.at(S, x.reshape(-1, 3)).reshape(F.shape) + .10, -9))
     trousers(b, c * .92, [(0, .03), (.4, .05), (1, .06)], low - b.ground + .30, top - .15, folds=.01, tris=3000, size=256, under=(r, S, hem))
 
@@ -293,7 +293,7 @@ def vneck(b, deep=.72, wide=.60):
 
 def cardigan(b, r, colour, trim, hem, deep=.72, buttons=2):
     """Cropped cable cardigan with full sleeves, a ribbed collar, a white bow and woolly buttons."""
-    S = shirt_field(b, r, .15, [(0, .12), (.5, .17), (1, .25), (1.5, .35), (1.74, .32), (1.84, .11), (2.1, .09)], [(hem - 1, .16), (hem, .15), (hem + .45, .26), (b.waist + .7, .25), (b.shoulder - .6, .17)], folds=.045, slouch=.05, loose=.85, square=2.2, neck=.07)
+    S = shirt_field(b, r, .15, [(0, .12), (.5, .17), (1, .25), (1.5, .35), (1.74, .32), (1.84, .11), (2.1, .09)], [(hem - 1, .12), (hem, .11), (hem + .45, .18), (b.waist + .7, .18), (b.shoulder - .6, .16)], folds=.04, slouch=.05, loose=.45, square=2.2, neck=.07)
     S = drape(b, r, S); keep = vneck(b, deep); low = body_low(hem)
 
     def front(P, N, a, h):
@@ -390,7 +390,7 @@ def kardigan_pink(b):
 def rajut_krem(b):
     """Cream cardigan knitted in lozenges, with a fringed hem, white pleated skirt, white trainers, long hair with a fringe."""
     top, hem = b.waist + .50, b.waist + .02; r = tall_room(b, b.hip - 1.4, 6.0, .08, 3.0); cream, tan = np.array([.90, .83, .68]), np.array([.68, .52, .33])
-    S = shirt_field(b, r, .14, [(0, .11), (.5, .14), (1, .20), (1.5, .25), (1.76, .22), (1.86, .10), (2.1, .09)], [(hem - 1, .22), (hem, .22), (b.waist + .7, .24), (b.shoulder - .6, .16)], folds=.045, loose=.85, square=2.2, neck=.07)
+    S = shirt_field(b, r, .14, [(0, .11), (.5, .14), (1, .20), (1.5, .25), (1.76, .22), (1.86, .10), (2.1, .09)], [(hem - 1, .15), (hem, .15), (b.waist + .7, .17), (b.shoulder - .6, .15)], folds=.04, loose=.45, square=2.2, neck=.07)
     collar = lambda p: b.neck + .24 - .42 * ease(p[..., 2], -.4, .9) - p[..., 1]; low = body_low(hem)
 
     S = drape(b, r, S)
@@ -499,7 +499,7 @@ def lace(b, seed=771):
 def kebaya_hitam(b):
     """Black lace kebaya with short scalloped sleeves, a grey batik wrap, dark sandals, a thin chain, two low bunches tied in white."""
     hem = b.hip - .42; low = b.ground + 1.25; r = tall_room(b, low - .5, 6.0, .085, 2.9); mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2; net = lace(b)
-    S = shirt_field(b, r, .075, [(0, .06), (.4, .08), (.8, .11), (1.2, .12)], [(hem - 1, .15), (hem, .14), (b.hip + .3, .11), (b.waist, .08), (b.shoulder - .6, .08)], folds=.03, loose=.30, square=2.1)
+    S = shirt_field(b, r, .075, [(0, .06), (.4, .08), (.8, .11), (1.2, .12)], [(hem - 1, .12), (hem, .11), (b.hip + .3, .08), (b.waist, .05), (b.shoulder - .6, .08)], folds=.02, loose=.0, square=2.1)
     skirt = b.trunk(r.x, curve([(low - 1, .10), (b.knee, .13), (b.hip, .06), (b.waist, .04)]), square=2.15, loose=lambda y: .85 * ease(-y, -b.hip, -b.knee)); skirt = np.maximum(skirt, np.where(r.x[..., 1] > hem - .02, S + .09, -9))
     pic = batik_cloth(width=1.9, seed=12)
 
@@ -590,7 +590,7 @@ def rice_basket(b, at, size=1.0):
 def jamu(b):
     """Seller of herbal drinks: striped green kebaya with gold clasps, brown batik wrap, a sling over the shoulder with a basket on the back, white head cloth, flip-flops."""
     hem = b.hip - .30; low = b.ground + 1.05; r = tall_room(b, low - .5, 6.0, .085, 2.9); mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2; green, tan, dark = np.array([.115, .165, .125]), np.array([.60, .47, .27]), np.array([.075, .085, .07])
-    S = shirt_field(b, r, .085, [(0, .07), (.5, .09), (1, .11), (1.6, .13), (1.85, .15), (2.2, .10)], [(hem - 1, .19), (hem, .18), (b.hip + .3, .14), (b.waist, .09), (b.shoulder - .6, .09)], folds=.035, loose=.35, square=2.1)
+    S = shirt_field(b, r, .085, [(0, .07), (.5, .09), (1, .11), (1.6, .13), (1.85, .15), (2.2, .10)], [(hem - 1, .14), (hem, .13), (b.hip + .3, .09), (b.waist, .06), (b.shoulder - .6, .09)], folds=.025, loose=.0, square=2.1)
     skirt = b.trunk(r.x, curve([(low - 1, .10), (b.knee, .14), (b.hip, .07), (b.waist, .04)]), square=2.15, loose=lambda y: .85 * ease(-y, -b.hip, -b.knee)); skirt = np.maximum(skirt, np.where(r.x[..., 1] > hem - .02, S + .09, -9))
 
     def wrap(P, N):

@@ -131,6 +131,21 @@ class Fitting:
         q = (np.abs(p[..., 0] / a) ** square + np.abs((p[..., 2] - c) / b) ** square) ** (1 / square)
         return (q - 1) * np.minimum(a, b)
 
+    def skirt(self, p, low, hip=.07, flare=.45, depth=.30, top=.04, square=2.1):
+        """A skirt or the lower part of a dress: it follows waist and hips closely, and only below the hips widens in a
+        straight line, by `flare` to each side and `depth` to the front and back at height `low`. No bulge at the belly."""
+        ys = np.linspace(self.ground - 1.5, self.shoulder, 240); h = self.hip - .45; wide = np.clip((h - ys) / max(h - low, .1), 0, 1.3)
+        room = top + (hip - top) * ease(self.waist + .3 - ys, 0, self.waist + .3 - h); cols = []
+        for k, sign, more in ((0, 1, flare), (1, -1, depth), (2, 1, depth)):
+            c = self.slice[k](ys) * sign; body = self.slice[k](np.minimum(self.waist, np.maximum(ys, h))) * sign
+            if k:                                            # in front and behind the cloth falls from belly and seat
+                start = ys <= self.waist; q = np.where(start, c + .16 * (self.waist - ys), -9); fall = np.maximum.accumulate(q[::-1])[::-1] - .16 * (self.waist - ys)
+                body = np.where(ys > h, np.where(start, fall, c), fall[np.searchsorted(ys, h)])
+            c = np.where(ys > self.waist, c, body) + room + more * wide
+            cols.append(gaussian_filter(c, .28 / (ys[1] - ys[0]), mode="nearest") * sign)
+        a, z0, z1 = (np.interp(p[..., 1], ys, c) for c in cols); c, d = (z0 + z1) / 2, (z1 - z0) / 2
+        return ((np.abs(p[..., 0] / a) ** square + np.abs((p[..., 2] - c) / d) ** square) ** (1 / square) - 1) * np.minimum(a, d)
+
     def room(self, lo, hi, h, soft=.12):
         return Room(self.body, lo, hi, h, soft)
 
@@ -275,9 +290,9 @@ def trousers(b, colour, room, hem, top, tris=9000, rise=.10, crease=.0, folds=.0
                  allow=lambda p, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand")) < .1)
 
 
-def shirt_field(b, r, chest, sleeve, waist, shoulder=.08, neck=.05, seat=None, square=2.5, blend=.45, folds=.05, slouch=.06, loose=1.0, tucked=False, bare=False):
+def shirt_field(b, r, chest, sleeve, waist, shoulder=.08, neck=.05, seat=None, square=2.5, blend=.45, folds=.05, slouch=.06, loose=1.0, tucked=False, bare=False, skirt=None):
     """A loose top with sleeves. chest: room over the skin; waist: [(height, room)] for the tube below the chest;
-    sleeve: [(0..2, room)] along the arm."""
+    sleeve: [(0..2, room)] along the arm. skirt: for a dress, what `Fitting.skirt` needs for the part below the waist."""
     x = r.x
     y = x[..., 1]
     over = chest + (neck - chest) * ease(y, b.neck - .1, b.neck + .35) + (shoulder - chest) * ease(y, b.shoulder + .2, b.shoulder + .7) * (1 - ease(y, b.neck - .1, b.neck + .35))
@@ -302,7 +317,10 @@ def shirt_field(b, r, chest, sleeve, waist, shoulder=.08, neck=.05, seat=None, s
             return F + .15 * ease(b.waist + .42 - y, 0, .3)
         asked = fall; fall = lambda y: np.maximum(asked(y) - .13, .25 * asked(y))
     hang = waves(x, (.9, .12, .9), 11) * folds
-    T = b.trunk(x, fall, square=square, loose=loose) - hang * ease(-y, -b.shoulder + .6, -b.hip + .2)
+    T = b.trunk(x, fall, square=square, loose=loose)
+    if skirt:
+        k = ease(b.waist + .7 - y, 0, .9); T = T * (1 - k) + b.skirt(x, square=square, **skirt) * k
+    T = T - hang * ease(-y, -b.shoulder + .6, -b.hip + .2)
     T = np.where(y < b.shoulder - .35, T + .9 * ease(y, b.shoulder - 2.6, b.shoulder - .35), 9)
     F = np.where(y < min(waist)[0] - .4, T, smin(F, T, blend))
     return F
@@ -357,7 +375,7 @@ def koko(b):
     hem = b.knee + .15
     r = b.room([-6.2, hem - .5, -2.4], [6.2, b.neck + .9, 3.2], .09)
     F = shirt_field(b, r, .16, [(0, .10), (.5, .11), (1, .15), (1.6, .17), (1.9, .12), (2.2, .12)],
-                    [(hem - 1, .54), (b.hip - .5, .38), (b.waist, .26), (b.shoulder - .4, .16)], folds=.075)
+                    [(hem - 1, .42), (b.hip - .5, .22), (b.waist, .15), (b.shoulder - .4, .14)], folds=.06, loose=.6)
     trousers(b, c * .98, [(0, .04), (.5, .06), (1, .12), (1.6, .18), (2, .16)], .75, b.waist - .4, folds=.03, under=(r, F, hem + .1))
     top = lambda p: b.neck + .46 - .42 * ease(p[..., 2], -.4, .9) - p[..., 1]
     slit = lambda p: np.hypot(np.maximum(b.hip - .75 - p[..., 1], 0) * 0 + np.abs(p[..., 2] - (b.slice[1](p[..., 1]) + b.slice[2](p[..., 1])) / 2), 0) - .30 * ease(b.hip - .7 - p[..., 1], 0, 1.6) + 9 * (p[..., 1] > b.hip - .7) + 9 * (np.abs(p[..., 0]) < 1.1)
@@ -1021,7 +1039,7 @@ def mukena(b):
     hem = b.ground + .75
     r = b.room([-6, hem - .5, -2.7], [6, b.base[b.used][:, 1].max() + .6, 3.0], .10)
     S = shirt_field(b, r, .13, [(0, .12), (.5, .14), (1, .20), (1.6, .26), (2.1, .28)],
-                    [(hem - 1, .90), (b.knee, .82), (b.hip, .42), (b.waist, .24), (b.shoulder - .6, .13)], folds=.07, square=2.2)
+                    [(hem - 1, .90), (b.knee, .82), (b.hip, .42), (b.waist, .16), (b.shoulder - .6, .13)], folds=.06, square=2.2, skirt=dict(low=hem, hip=.12, flare=.80, depth=.55, top=.12))
 
     def robe(P, N, low):
         x, y = P[..., 0], P[..., 1]

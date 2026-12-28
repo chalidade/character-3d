@@ -42,7 +42,7 @@ def gamis_bergo(b):
     hem = b.ground + .62; seam = b.waist + .45
     r = tall_room(b, hem - .6, h=.095)
     S = shirt_field(b, r, .11, [(0, .10), (.5, .11), (1, .16), (1.4, .24), (1.7, .40), (2, .52)],
-                    [(hem - 1, 1.02), (b.knee, .74), (b.hip, .34), (seam - .1, .13), (seam, .10), (b.shoulder - .6, .11)], folds=.075, square=2.15, loose=lambda y: ease(-y, -seam - .1, -b.hip))
+                    [(hem - 1, 1.02), (b.knee, .74), (b.hip, .34), (seam - .1, .13), (seam, .10), (b.shoulder - .6, .11)], folds=.06, square=2.15, loose=0, skirt=dict(low=hem, hip=.10, flare=.85, depth=.60, top=.09))
 
     def crepe(P, N, low):
         x, y = P[..., 0], P[..., 1]
@@ -153,7 +153,7 @@ def daster(b):
     hem = b.ground + 2.75; yoke = b.shoulder - 1.05
     r = tall_room(b, hem - .6)
     S = shirt_field(b, r, .11, [(0, .12), (.35, .17), (1, .24), (1.35, .34), (1.55, .30), (1.64, .13), (1.74, .30), (2, .4)],
-                    [(hem - 1, .92), (b.knee, .72), (b.hip, .40), (b.waist, .28), (yoke - .1, .18), (yoke, .10), (b.shoulder - .5, .09)], folds=.07, square=2.2)
+                    [(hem - 1, .92), (b.knee, .72), (b.hip, .40), (b.waist, .28), (yoke - .1, .14), (yoke, .10), (b.shoulder - .5, .09)], folds=.05, square=2.2, loose=.5, skirt=dict(low=hem, hip=.13, flare=.70, depth=.50, top=.14))
     scoop = lambda p: np.where(p[..., 2] > .2, b.shoulder - .20 + .75 * ease(np.abs(p[..., 0]), .30, 1.15), b.neck - .12 + .15 * ease(np.abs(p[..., 0]), .5, 1.1)) - p[..., 1]
 
     def lawn(P, N, low):
@@ -266,7 +266,7 @@ def gown(b, r, hem, cuff_colour=None, open_=None, folds=.085, sleeve=1.80, neck_
     """A wide academic gown. open_(y): half width of the front opening, or None for a closed front."""
     black = np.array([.095, .095, .105])
     G = shirt_field(b, r, .20, [(0, .17), (.5, .24), (1, .40), (1.5, .62), (1.8, .80), (2.1, .95)],
-                    [(hem - 1, .74), (b.knee, .62), (b.hip, .42), (b.waist, .34), (b.shoulder - .5, .20)], neck=.12, shoulder=.17, folds=folds, slouch=.09, square=2.25)
+                    [(hem - 1, .66), (b.knee, .50), (b.hip, .24), (b.waist, .20), (b.shoulder - .5, .18)], neck=.12, shoulder=.17, folds=folds, slouch=.09, square=2.25)
     nz = b.at["Neck"][2]
     top = lambda p: b.neck + .34 - neck_drop * ease(p[..., 2], -.4, .9) - p[..., 1]
     gap = lambda p: np.where(p[..., 2] > nz + .1, np.abs(p[..., 0]) - open_(p[..., 1]), 9) if open_ else np.full(p.shape[:-1], 9.0)
@@ -663,7 +663,7 @@ def sekolah(b):
         x = rs.x; u = np.arctan2(x[..., 0], x[..., 2] - .1)
         fall = ease(y - x[..., 1], .15, 1.2)
         pleat = np.abs((u * 24 / (2 * np.pi)) % 1 - .5) * 2
-        F = b.trunk(x, curve([(low - 1, .90), (low, .72), (b.hip, .30), (y - .3, .12), (y, .07)]), square=2.1, loose=lambda y_: ease(y - y_, .3, 1.5)) + .12 * fall * pleat - .24 * fall * ease(x[..., 2], .2, 1.2)
+        F = b.skirt(x, low, hip=.09, flare=.62, depth=.40, top=.05) + (.03 + .10 * ease(b.hip - x[..., 1], 0, 1.8)) * fall * (pleat - .4)
 
         near = r.at(S, x.reshape(-1, 3)).reshape(F.shape)
         F = np.minimum(F, near - .06 + 2 * ease(np.abs(x[..., 1] - y), .30, .7))      # the waistband goes round the tucked shirt
