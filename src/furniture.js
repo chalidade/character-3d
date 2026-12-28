@@ -18,7 +18,7 @@ export class Furniture extends Building {
     if (this.blades) {
       this.blades.rotation.z -= this.blades.userData.spin * this.power * dt;
       this.swing += this.power * dt;
-      this.head.rotation.y = Math.sin(this.swing * 0.8) * this.info.swing;
+      if (this.head) this.head.rotation.y = Math.sin(this.swing * 0.8) * this.info.swing;
     }
   }
 }

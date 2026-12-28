@@ -417,6 +417,23 @@ async function start() {
     showUse();
     showTab('gerakan');
   }
+  /** What belongs on a wall or a ceiling brings a piece of it along. */
+  function hangUp(it) {
+    const { hang, high, blocks } = it.info;
+    const material = new THREE.MeshStandardMaterial({ color: 0xd9cdb4, roughness: 0.95 });
+    const slab = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      m.position.set(x, y, z);
+      m.castShadow = m.receiveShadow = true;
+      it.object.add(m);
+    };
+    const back = hang === 'plafon' ? -0.8 : 0;
+    const top = hang === 'plafon' ? 0.6 : 0.8;
+    slab(1.7, high + top, 0.12, 0, (top - high) / 2, back - 0.061);
+    if (hang === 'plafon') slab(1.7, 0.1, 1.5, 0, top + 0.05, back + 0.63);
+    blocks.push([-0.85, 0.85, back - 0.12, back, top, -high]);
+    it.position.y = high;
+  }
   /** Furniture stands in the middle, next to him. Picking the same piece again takes it away. */
   async function place(name) {
     const next = name === thingItem?.id ? null : await load(name);
@@ -427,16 +444,19 @@ async function start() {
     window.demo.thing = thing;
     showUse();
     if (!thing) return;
-    const big = Math.max(...thing.info.size);
+    const hung = typeof thing.info.hang === 'string'; // a hanging plant has numbers there
+    const big = Math.max(...thing.info.size, hung ? 1.6 : 0);
     thing.position.set(-0.6, 0, (house ? 7 : 2.6) - Math.max(thing.info.size[2] - 1, 0) / 2);
     thing.heading = 0.25;
-    if (big < 0.3) thing.position.set(1.9, hero.info.SitIdle?.seat ?? 0.45, 0.6); // a small thing goes on the stool
+    if (big < 0.3 || thing.info.table) thing.position.set(1.9, hero.info.SitIdle?.seat ?? 0.45, 0.6); // a small thing goes on the stool
+    if (hung) hangUp(thing);
     scene.add(thing.object);
-    hero.position.copy(thing.object.localToWorld(new THREE.Vector3(...thing.info.stand)));
+    hero.position.copy(thing.object.localToWorld(new THREE.Vector3(...(hung ? [1.05, 0, 0.9] : thing.info.stand))));
     hero.position.y = 0;
     hero.heading = 0.3;
     lookAtFace(false);
-    Object.assign(cam, { yaw: 0.35, pitch: 0.2, dist: Math.max(3.4, 1.2 + big * 1.7 * (camera.aspect < 0.8 ? 1.5 : 1)) });
+    const overhead = hung && thing.info.high > 1.5;
+    Object.assign(cam, { yaw: hung ? 0.1 : 0.35, pitch: overhead ? -0.12 : 0.2, dist: (overhead ? 1.7 : 0) + Math.max(3.4, 1.2 + big * 1.7 * (camera.aspect < 0.8 ? 1.5 : 1)) });
     showTab('gerakan');
   }
   let choosing = false;
