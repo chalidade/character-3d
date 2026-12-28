@@ -205,7 +205,7 @@ def sneakers(b, colour, sole, mark):
 @outfit
 def koko_sarung(b):
     """For the mosque: cream shirt with embroidery down the front, woven sarong, black cap, prayer beads, leather slippers."""
-    cream = np.array([.87, .82, .73]); top, low = b.hip + .30, b.ground + .75; hem = b.crotch + .25; r = tall_room(b, low - .6, 6.3, .09)
+    cream = np.array([.87, .82, .73]); top, low = b.hip - .02, b.ground + .75; hem = b.crotch + .25; r = tall_room(b, low - .6, 6.3, .09)
     S0 = shirt_field(b, r, .09, [(0, .06), (1, .08)], [(hem - 1, .10), (b.waist, .08), (b.shoulder - .5, .08)], folds=.02, loose=.4); wine, navy, gold = (.36, .085, .105), (.12, .15, .25), (.70, .52, .25)
     sarong(b, r, S0, lambda u, y: checks(u, y, wine, [(.28, .15, navy, .80), (.28, .05, (.24, .30, .42), .6), (.72, .010, gold, .85), (.80, .010, gold, .85), (.07, .010, gold, .7), (.49, .010, gold, .7)], .95), top, low, side=.1, roll=.06, room=.30); drop_pieces(b, "SarongRoll")
 

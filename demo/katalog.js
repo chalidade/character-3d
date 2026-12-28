@@ -84,6 +84,7 @@ export const KATALOG = [
   { id: 'pemuda-kuli', nama: 'Baju kuli bangunan', jenis: 'baju', file: 'pemuda-kuli.glb' },
   { id: 'pemuda-batik', nama: 'Batik kasual', jenis: 'baju', file: 'pemuda-batik.glb' },
   { id: 'pemuda-komuter', nama: 'Baju kantor komuter', jenis: 'baju', file: 'pemuda-komuter.glb' },
+  { id: 'pemuda-koko', nama: 'Koko dan sarung', jenis: 'baju', file: 'pemuda-koko.glb' },
   { id: 'pemuda-pramuka', nama: 'Seragam pembina pramuka', jenis: 'baju', file: 'pemuda-pramuka.glb' },
   { id: 'bapak-kuli', nama: 'Bapak kuli', jenis: 'karakter', file: 'bapak-kuli.glb' },
   { id: 'pemulung', nama: 'Pemulung', jenis: 'karakter', file: 'pemulung.glb' },
