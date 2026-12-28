@@ -565,7 +565,7 @@ def head_cloth(b, colour=(.86, .84, .79)):
     edge = lambda p: p[..., 1] - (ch + 1.12 + 1.02 * ease(p[..., 2], zc - .55, zc + .65)); d = gaussian_filter(np.minimum(r.skin, r.d), .16 / r.h); F = np.maximum(d - .22, y - top - .28)
     for s, w in ((0, .30), (.42, .20), (-.42, .20)):          # the knot and its two short ends
         F = smin(F, (np.sqrt(((x - s) / w) ** 2 + ((y - ch - 1.42 + .45 * abs(s)) / .20) ** 2 + ((z - zb + .20) / .20) ** 2) - 1) * .20, .12)
-    F = np.minimum(F, r.d - .11) + .018 * np.sin((y + .45 * x) * 17) * ease(y, ch + 1.3, ch + 1.7)
+    F = np.minimum(F, r.d - .16) + .018 * np.sin((y + .45 * x) * 17) * ease(y, ch + 1.3, ch + 1.7)
 
     def cloth(P, N):
         k = (P[..., 1] + .45 * P[..., 0]) * 17 / (2 * np.pi); e = edge(P); return c * (1 - .10 * bump(k % 1 - .75, .16))[..., None], .012 * waves(P, (1.2, .5, 1.2), 795) - .014 * bump(e - .10, .016)
