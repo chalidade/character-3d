@@ -999,11 +999,12 @@ def hijab_blus(b):
             m, k, _ = button(P, (0, b.shoulder - .8 - i * .55), .05)
             a[m] = [.62, .52, .44]; h = np.where(m, h + k, h)
         return a, h
-    blouse(b, r, S, hem, print_)
     front = lambda p: p[..., 1] - (b.shoulder - 2.35 + 1.02 * np.abs(p[..., 0] + .42))
     back = lambda p: p[..., 1] - (b.shoulder - 1.75 + .95 * np.abs(p[..., 0]))
     side = lambda p: 1.98 - np.abs(p[..., 0])
     drape = lambda p: np.minimum(np.where(p[..., 2] > b.at["Neck"][2] + .05, front(p), back(p)), side(p))
+    fold = lambda p: np.maximum(np.hypot((np.abs(p[..., 0]) - 1.2) / .55, (p[..., 1] - b.shoulder + 1.4) / .65) - 1, np.where(p[..., 2] > .2, .30 - drape(p), 9))      # the arm would lift the blouse through the scarf here
+    blouse(b, r, S, hem, print_, clips=[fold])
     x, y, z = np.moveaxis(r.x, -1, 0)                        # clear of the blouse where the arm folds it up
     hijab(b, r, S - .12 * bump(np.abs(x) - 1.2, .35) * bump(y - b.shoulder + 1.4, .6) * (z > 0), (.47, .55, .65), drape)
     flats(b, (.20, .18, .175))

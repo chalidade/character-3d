@@ -30,7 +30,7 @@ BUDGET = 10000
 CARE = {"ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
         "adik": dict(budget=26000, shape=adik), "pemain-ojol": dict(budget=22000), "kakek-darmo": dict(budget=8500),
         "bapak-petani": dict(budget=13500), "anak-sma": dict(budget=14000), "pemulung": dict(budget=14000),
-        **{f"mbak-{n}": dict(budget=14000) for n in ("kardigan-biru", "kardigan-pink", "rajut-krem", "sweter-biru", "hijab-cokelat", "terakota", "kaus-garis", "kebaya", "mustard")}}
+        **{f"mbak-{n}": dict(budget=14000) for n in ("kardigan-biru", "kardigan-pink", "rajut-krem", "sweter-biru", "hijab-cokelat", "terakota", "kaus-garis", "kebaya", "mustard", "kaus-hitam", "jamu")}}
 # further light copies with some parts left out: the copy's name -> (whose, without)
 ALSO = {"adik": ("anak-sd-bob", {"Backpack", "BagStrap"}), "pemain-ojol": ("pengemudi-ojol", set())}
 
