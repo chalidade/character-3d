@@ -158,8 +158,9 @@ def load_weights(path, names, count):
     return w / np.maximum(w.sum(1, keepdims=True), 1e-9)
 
 
-def plain_chest(v, faces, target, reach=.75, rounds=5):
-    """Smooth the tips of a woman's chest away, so that clothes lie over a plain round form. target: the file that lists the tips."""
+def plain_chest(v, faces, target, reach=.75, rounds=5, full=.42, width=1.10):
+    """Smooth the tips of a woman's chest away, so that clothes lie over a plain round form. target: the file that lists the tips;
+    full, width: the even curve given back afterwards, because smoothing alone leaves the chest flat."""
     moved = {int(p[0]) for p in (line.split() for line in open(target, encoding="utf-8", errors="replace") if not line.startswith("#")) if len(p) == 4}
     near = {}
     for grp, vi, _ in faces:
@@ -175,3 +176,7 @@ def plain_chest(v, faces, target, reach=.75, rounds=5):
     w = ((1 - (d / reach) ** 2) ** 2)[:, None]
     for _ in range(rounds):                                  # and what lies round it, rounded
         v[ids] += w * (np.array([v[list(near[i])].mean(0) for i in ids]) - v[ids])
+    ids = np.array(sorted(near)); push = np.zeros(len(ids))
+    for m in mid:
+        d = np.linalg.norm((v[ids] - m + [0, .15, 0]) * [1, 1, .6], axis=1) / width; push = np.maximum(push, np.where(d < 1, (1 - d ** 2) ** 2, 0))
+    v[ids, 2] += push * full
