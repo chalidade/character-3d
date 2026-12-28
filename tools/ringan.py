@@ -28,7 +28,7 @@ SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
 CARE = {"ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
-        "adik": dict(budget=26000, shape=adik), "pemain-ojol": dict(budget=22000)}
+        "adik": dict(budget=26000, shape=adik), "pemain-ojol": dict(budget=22000), "kakek-darmo": dict(budget=8500)}
 # further light copies with some parts left out: the copy's name -> (whose, without)
 ALSO = {"adik": ("anak-sd-bob", {"Backpack", "BagStrap"}), "pemain-ojol": ("pengemudi-ojol", set())}
 
@@ -143,7 +143,8 @@ def light(src, out, lent):
         pos = p["POSITION"].astype(np.float32); e = err * fine(p)
         attr = np.hstack([p["NORMAL"], p["TEXCOORD_0"]]).astype(np.float32)
         dst = np.zeros(len(p["idx"]), np.uint32); w = np.array([.4 * e] * 3 + [30 * e] * 2, np.float32)
-        k = mo.simplify_with_attributes(dst, p["idx"], pos, attr, w, target_index_count=12, target_error=e, options=mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE)
+        lips = np.linalg.norm(p["morph"]["smile"], axis=1) if "smile" in p["morph"] else np.zeros(len(pos)); keep = (lips > max(.2 * lips.max(), 1e-6)).astype(np.uint8)   # else the inside of the mouth shows at its corners
+        k = mo.simplify_with_attributes(dst, p["idx"], pos, attr, w, vertex_lock=keep, target_index_count=12, target_error=e, options=mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE)
         return dst[:k]
     lo, hi = .0004, .02                                       # the error that just fits the budget
     for _ in range(9):
