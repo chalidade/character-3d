@@ -127,6 +127,7 @@ export const KATALOG = [
   { id: 'pemuda-pramuka', nama: 'Seragam pembina pramuka', jenis: 'baju', file: 'pemuda-pramuka.glb' },
   { id: 'bapak-kuli', nama: 'Bapak kuli', jenis: 'karakter', file: 'bapak-kuli.glb' },
   { id: 'pemulung', nama: 'Pemulung', jenis: 'karakter', file: 'pemulung.glb' },
+  { id: 'adik', nama: 'Adik', jenis: 'karakter', file: 'adik.glb' },
   { id: 'kantor-polisi', nama: 'Kantor polisi', jenis: 'bangunan', file: 'kantor-polisi.glb' },
   { id: 'menara-kaca', nama: 'Gedung pencakar langit', jenis: 'bangunan', file: 'menara-kaca.glb' },
   { id: 'kantor-tiga-lantai', nama: 'Kantor tiga lantai', jenis: 'bangunan', file: 'kantor-tiga-lantai.glb' },

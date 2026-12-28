@@ -202,7 +202,7 @@ class Piece:
         if thick:
             v, f, n, src = hem(v, f, n, thick, turn); w = w[src]
         self.v, self.f, self.n, self.w = v, f, n, w
-        self.pic = self.bump = None
+        self.pic = self.bump = self.lit = None
         if paint is None:
             self.uv, self.t = np.zeros((len(v), 2)), np.zeros_like(f)
             return
@@ -210,8 +210,9 @@ class Piece:
         self.vm, self.uv, self.t = vm, np.stack([uv[:, 0], 1 - uv[:, 1]], 1), idx.astype(int)
         P, N, C = raster(size, size, self.uv, [(vm[t], t) for t in self.t], v, n)
         N = unit(N)
-        rgb, h = paint(P, N)
+        rgb, h, *lit = paint(P, N)                         # and, if it shines by itself, the light it gives off
         near = distance_transform_edt(C == 0, return_distances=False, return_indices=True)
+        self.lit = Image.fromarray((np.clip(lit[0][near[0], near[1]], 0, 1) * 255).astype(np.uint8)) if lit else None
         rgb, h = rgb[near[0], near[1]], np.broadcast_to(h, C.shape)[near[0], near[1]]
         area = lambda q: np.linalg.norm(np.cross(q[1] - q[0], q[2] - q[0]), axis=1).sum()
         on = np.hstack([uv, 0 * uv[:, :1]])
@@ -227,11 +228,16 @@ class Piece:
         self.pic = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
         self.bump = Image.fromarray(((nm * .5 + .5) * 255).astype(np.uint8))
 
+    def shine(self, g, mat):
+        """The light of its own, as a second picture on the same places."""
+        if self.lit: g.g["materials"][mat].update(emissiveTexture=g.texture(self.lit.resize((max(256, self.lit.width // 2),) * 2, Image.LANCZOS), quality=86), emissiveFactor=[1, 1, 1])
+
     def sew(self, g, world):
         tex = g.texture(self.pic, quality=88) if self.pic and not self.alpha else g.texture(self.pic, "PNG") if self.pic else None
         mat = g.material(self.name, tex, color=(*(self.colour or (1, 1, 1)), 1 if not isinstance(self.alpha, float) else self.alpha), rough=self.rough,
                          normal=g.texture(self.bump.resize((self.bump.width,) * 2), quality=88) if self.bump else None, nscale=.8, double=True,
                          alpha="BLEND" if self.alpha else None)
+        self.shine(g, mat)
         if getattr(self, "glow", None):                     # lit from inside
             g.g["materials"][mat].update(emissiveFactor=list(self.glow) if isinstance(self.glow, (tuple, list)) else [1, 1, 1], **({"emissiveTexture": {"index": g.g["materials"][mat]["pbrMetallicRoughness"]["baseColorTexture"]["index"]}} if tex is not None else {}))
         faces = [(tuple(a), tuple(b)) for a, b in zip(self.f if self.pic is None else self.vm[self.t], self.t)]

@@ -15,7 +15,6 @@ from PIL import Image
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent / "character")]
 from glb import GLB
-from adik import adik
 
 _f, _u, _z = ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_uint), ctypes.c_size_t
 mo.simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [_u, _u, _z, _f, _z, _z, _f, _z, _f, _z, ctypes.POINTER(ctypes.c_ubyte), _z, ctypes.c_float, ctypes.c_uint, _f]    # the package forgets to say so
@@ -28,11 +27,11 @@ SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
 CARE = {**{n: dict(budget=13000, cap=.045, leave={"Bulu"}, fine=dict(Kepala=.3, Emas=.4, Teeth=.35, Daun=2., Ranting=2.)) for n in ("buto-ijo-klasik", "buto-ijo-raksasa", "buto-ijo-hutan", "genderuwo-hutan", "genderuwo-beringin", "genderuwo-pendekar")}, **{f"ular-{n}": dict(budget=9000) for n in ("sanca", "naga", "kobra")}, "ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
-        "adik": dict(budget=26000, shape=adik), "pemain-ojol": dict(budget=22000), "kakek-darmo": dict(budget=8500),
+        "adik": dict(budget=18500, fine=dict(Skin=.12), lids=True, smile=.62), "pemain-ojol": dict(budget=22000), "kakek-darmo": dict(budget=8500),
         "bapak-petani": dict(budget=13500), "anak-sma": dict(budget=14000), "pemulung": dict(budget=14000),
         **{f"mbak-{n}": dict(budget=14000) for n in ("kardigan-biru", "kardigan-pink", "rajut-krem", "sweter-biru", "hijab-cokelat", "terakota", "kaus-garis", "kebaya", "mustard", "kaus-hitam", "jamu")}}
 # further light copies with some parts left out: the copy's name -> (whose, without)
-ALSO = {"adik": ("anak-sd-bob", {"Backpack", "BagStrap"}), "pemain-ojol": ("pengemudi-ojol", set())}
+ALSO = {"pemain-ojol": ("pengemudi-ojol", set())}
 
 
 class File:
@@ -100,6 +99,9 @@ def light(src, out, lent):
             at = p["attributes"]
             part = dict(name=name, idx=f.acc(p["indices"]).ravel().astype(np.uint32), **{k: f.acc(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0", "COLOR_0")})
             part["morph"] = {n: f.acc(t["POSITION"]) for n, t in zip(m.get("extras", {}).get("targetNames", []), p.get("targets", [])) if n in SHAPES}
+            if "smile" in care and "smile" in part["morph"]: part["morph"]["smile"] = part["morph"]["smile"] * care["smile"]      # she also frowns with it, further than the lips can close
+            if "lids" in care and name == "Skin":             # closed eyes seen from close by: no shade from the fold that the lids come out of
+                far = np.maximum(*(np.linalg.norm(part["morph"][n], axis=1) for n in ("blinkL", "blinkR"))); k = np.clip(far / (.25 * far.max()), 0, 1)[:, None]; part["COLOR_0"] = part["COLOR_0"] * (1 - k) + np.maximum(part["COLOR_0"], .92) * k
             if name == "Skin":                                # a coarser shirt must not let the arm through
                 names = [g["nodes"][i]["name"] for i in g["skins"][0]["joints"]]; bare = np.array([any(k in n for k in ("Head", "Neck", "Hand", "Foot", "Toe")) for n in names])
                 own = (part["WEIGHTS_0"] * ~bare[part["JOINTS_0"].astype(int)]).sum(1, keepdims=True)
@@ -125,7 +127,6 @@ def light(src, out, lent):
                 pic = Image.new("RGB", (8, 8), tuple(int(x * 255 + .5) for x in linear(factor[:3])))
             part.update(size=size, pic=pic, area=area, factor=factor); parts.append(part)
 
-    if "shape" in care: care["shape"](parts)
     if "collar" in care: parts.append(collar(parts, *care["collar"]))
 
     # one picture: squares of 2^n fill a big square in reading order, largest first
@@ -147,7 +148,9 @@ def light(src, out, lent):
         pos = p["POSITION"].astype(np.float32); e = err * fine(p)
         attr = np.hstack([p["NORMAL"], p["TEXCOORD_0"]]).astype(np.float32)
         dst = np.zeros(len(p["idx"]), np.uint32); w = np.array([.4 * e] * 3 + [30 * e] * 2, np.float32)
-        lips = np.linalg.norm(p["morph"]["smile"], axis=1) if "smile" in p["morph"] else np.zeros(len(pos)); keep = (lips > max(.2 * lips.max(), 1e-6)).astype(np.uint8)   # else the inside of the mouth shows at its corners
+        lips = np.linalg.norm(p["morph"]["smile"], axis=1) if "smile" in p["morph"] else np.zeros(len(pos)); keep = lips > max(.2 * lips.max(), 1e-6)   # else the inside of the mouth shows at its corners
+        if "lids" in care and "blinkL" in p["morph"]: keep |= np.maximum(*(np.linalg.norm(p["morph"][n], axis=1) for n in ("blinkL", "blinkR"))) > .0008
+        keep = keep.astype(np.uint8)
         k = mo.simplify_with_attributes(dst, p["idx"], pos, attr, w, vertex_lock=keep, target_index_count=12, target_error=e, options=mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE)
         return dst[:k]
     lo, hi = .0004, care.get("cap", .02)                                       # the error that just fits the budget

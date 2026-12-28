@@ -690,4 +690,4 @@ def sekolah(b):
     shoes(b, (.055, .055, .06), (.04, .04, .042), top=.70, low=.42, mouth=.46, thick=.16, rough=.5, paint=straps)
     if "hair" in how:
         tidy_hair(b, r, np.minimum(S, r.d - .05), how["hair"])
-    school_bag(b, shirt, r, S, how["bag"])
+    if how.get("bag"): school_bag(b, shirt, r, S, how["bag"])

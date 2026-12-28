@@ -343,17 +343,25 @@ class Makhluk:
     def build(self, path, anim=True):
         self.prepare(); self.F = self.limbs(); g = self.g = GLB(); world = self.world = lambda p: p * .1; g.skeleton(self.names, self.parent, world(self.heads)); w_ = max(e[0] for _, e, _, _ in self.tips) + 1.0 * self.r["palm"]; w_ = max(w_, self["Arm"][0] + self.r["delt"] * 1.3); dp = max(self.r["rib"][2], self.r["belly"][2]) * 1.6; front = max(max(e[2] for _, e, _, _ in self.tips), max(e[2] + r * 1.5 for e, _, r in self.toe_tips), dp) + .3 * self.r["palm"]
         v, f = carve(self.body, [-w_, 0, -dp - .3], [w_, self.H0[1] + .1, front], self.step, self.tris); v, f = self.shag(v, f, False); self.v, self.bf, self.w = v, f, self.skin(v, f)
-        def skin(name, v, f, w, paint, size, morph=None): p = Piece(name, v, f, w, paint, size, self.gloss, thick=0, fine=.5); mat = g.material(name, g.texture(p.pic, quality=90), rough=self.gloss, normal=g.texture(p.bump, quality=88), nscale=1.); g.mesh(name, world(p.v), p.uv, [(tuple(a), tuple(b)) for a, b in zip(p.vm[p.t], p.t)], p.w, mat, p.n, morph)
-        skin("Kulit", v, f, self.w, self.coat, self.skin_px)
-        b = self.box; v, f = carve(self.head, self.H0 + A([-b[0], -.75, -b[2]]) * self.hs, self.H0 + A([b[0], b[1], b[3]]) * self.hs, self.head_step, self.head_tris); v, f = self.shag(v, f, True); w = self.jawed(v, self.stiff(v, self.skin(v, f, 4))); R = Rot.from_euler("x", 14, degrees=True); at = self.heads[self.J["Jaw"]]; k = w[:, [self.J["Jaw"]]]; u = (mirror(v) - self.H0) / self.hs; ey, ez = self.eye[0][1], self.eye[0][2]; brow = ease(u[:, 1], ey + .4 * self.eye[1], ey + 1.4 * self.eye[1]) * (1 - ease(u[:, 1], ey + 2.5 * self.eye[1], ey + 4.5 * self.eye[1])) * ease(u[:, 2], ez - .4, ez); smile = np.exp(-(np.linalg.norm(u - A([self.mouth[3], self.mouth[1], self.mouth[2] - .08]), axis=1) / .24) ** 2); o = lambda d: (world(d), 0 * d)
-        skin("Kepala", v, f, w, self.face_coat, 1536, {"mouthOpen": o((R.apply(v - at) + at - v) * k), "browDown": o(np.stack([-.10 * v[:, 0] * brow, -.10 * self.hs * brow * (1 - .5 * u[:, 0]), .02 * brow], 1)), "smile": o(np.stack([np.sign(v[:, 0]) * .05 * self.hs * smile, .07 * self.hs * smile, 0 * smile], 1))})
+        self.surface("Kulit", v, f, self.w, self.coat, self.skin_px); self.face()
+        self.extras()
+        if anim: self.movements()
+        self.finish(path)
+    def finish(self, path):
+        g = self.g; g.occlude(lambda n: n != "Api", reach=.05 * self.r["rib"][0]); g.save(path); print(path, len(g.bin) // 1024, "KB,", sum(len(t) for _, _, _, t, _ in g.placed), "segitiga", flush=True)
+
+    def surface(self, name, v, f, w, paint, size, morph=None):
+        """A painted part of the skin."""
+        g, world = self.g, self.world; p = Piece(name, v, f, w, paint, size, self.gloss, thick=0, fine=.5); mat = g.material(name, g.texture(p.pic, quality=90), rough=self.gloss, normal=g.texture(p.bump, quality=88), nscale=1.); p.shine(g, mat); g.mesh(name, world(p.v), p.uv, [(tuple(a), tuple(b)) for a, b in zip(p.vm[p.t], p.t)], p.w, mat, p.n, morph)
+
+    def face(self):
+        """Head, eyes and lids."""
+        g, world = self.g, self.world; b = self.box; v, f = carve(self.head, self.H0 + A([-b[0], -.75, -b[2]]) * self.hs, self.H0 + A([b[0], b[1], b[3]]) * self.hs, self.head_step, self.head_tris); v, f = self.shag(v, f, True); w = self.jawed(v, self.stiff(v, self.skin(v, f, 4))); R = Rot.from_euler("x", 14, degrees=True); at = self.heads[self.J["Jaw"]]; k = w[:, [self.J["Jaw"]]]; u = (mirror(v) - self.H0) / self.hs; ey, ez = self.eye[0][1], self.eye[0][2]; brow = ease(u[:, 1], ey + .4 * self.eye[1], ey + 1.4 * self.eye[1]) * (1 - ease(u[:, 1], ey + 2.5 * self.eye[1], ey + 4.5 * self.eye[1])) * ease(u[:, 2], ez - .4, ez); smile = np.exp(-(np.linalg.norm(u - A([self.mouth[3], self.mouth[1], self.mouth[2] - .08]), axis=1) / .24) ** 2); o = lambda d: (world(d), 0 * d)
+        self.surface("Kepala", v, f, w, self.face_coat, 1536, {"mouthOpen": o((R.apply(v - at) + at - v) * k), "browDown": o(np.stack([-.10 * v[:, 0] * brow, -.10 * self.hs * brow * (1 - .5 * u[:, 0]), .02 * brow], 1)), "smile": o(np.stack([np.sign(v[:, 0]) * .05 * self.hs * smile, .07 * self.hs * smile, 0 * smile], 1))})
         for s, n in ((1, "L"), (-1, "R")):
             m = trimesh.creation.icosphere(4, self.eye[1] * self.hs); gz = unit(A(self.eye[2], float)) * [s, 1, 1]; ve, fe = tidy(m.vertices, m.faces[(m.vertices[m.faces].mean(1) @ gz) > -.2 * self.eye[1] * self.hs]); ve = ve + self.on(self.eye[0]) * [s, 1, 1]; Piece("Eyes", ve, fe, self.only("Head", ve), self.eyes, 256, .08, thick=0, fine=0).sew(g, world)
             if self.glow: m_ = g.g["materials"][-1]; m_["emissiveFactor"] = list(self.glow); m_["emissiveTexture"] = m_["pbrMetallicRoughness"]["baseColorTexture"]
             a, b_, fe = self.lid_mesh(s); c = self.on(self.eye[0]) * [s, 1, 1]; na, nb = unit(a - c), unit(b_ - c); g.mesh("Lid" + n, world(a), np.zeros((len(a), 2)), [(tuple(t), (0, 0, 0)) for t in fe], self.only("Head", a), g.material("Lid", color=(*(hexa(self.lids) ** 2.2), 1), rough=.8, double=True), na, {"blink": (world(b_ - a), nb - na), "squint": (world((b_ - a) * .3), (nb - na) * .3)})
-        self.extras()
-        if anim: self.movements()
-        g.occlude(lambda n: True, reach=.05 * self.r["rib"][0]); g.save(path); print(path, len(g.bin) // 1024, "KB,", sum(len(t) for _, _, _, t, _ in g.placed), "segitiga", flush=True)
     box = (1.3, 1.7, 1.2, 1.5)
     def shag(self, v, f, head): return v, f
     def extras(self): pass

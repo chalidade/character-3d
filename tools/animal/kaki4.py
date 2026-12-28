@@ -204,7 +204,7 @@ class Beast:
         self.v = v; self.w = self.skin(v, f); p = Piece("Fur", v, f, self.w, self.coat, 2048, .9, thick=0)
         q = mirror(v); Hq = A(self.joints["Head"], float); u = (q - Hq) / self.hs + Hq; cor, front = self.mouth; ym = self.lip(u[:, 2]); hinge = self.h((0, cor[1] + .35 * (front[2] - cor[2]), cor[2] - .3 * (front[2] - cor[2]))); a = .30; R = A([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); L = front[2] - cor[2]
         low = (ease(ym - u[:, 1], -.02 * L, .03 * L) * ease(u[:, 2], cor[2] - .1 * L, cor[2] + .25 * L) * ease(u[:, 1], cor[1] - 1.1 * L, cor[1] - .75 * L) * self.w[:, self.J["Head"]])[:, None]; drop = ((v - hinge) @ R.T + hinge - v) * low
-        mat = g.material("Fur", g.texture(p.pic, quality=90), rough=self.gloss, normal=g.texture(p.bump, quality=88), nscale=.5); g.mesh("Body", world(p.v), p.uv, [(tuple(a), tuple(b)) for a, b in zip(p.vm[p.t], p.t)], p.w, mat, p.n, dict(mouthOpen=(world(drop), 0 * drop)))
+        mat = g.material("Fur", g.texture(p.pic, quality=90), rough=self.gloss, normal=g.texture(p.bump, quality=88), nscale=.5); p.shine(g, mat); g.mesh("Body", world(p.v), p.uv, [(tuple(a), tuple(b)) for a, b in zip(p.vm[p.t], p.t)], p.w, mat, p.n, dict(mouthOpen=(world(drop), 0 * drop)))
         for s, n in ((1, "L"), (-1, "R")):
             ve, fe = self.ear_mesh(s); Piece("Ear" + n, ve, fe, self.only("Ear" + n, ve), self.ear_coat, 512, .92, thick=0).sew(g, world)
             m = trimesh.creation.icosphere(4, self.ER); keep = m.faces[(m.vertices[m.faces].mean(1) @ (self.GAZE * [s, 1, 1])) > -.2 * self.ER]; ve, fe = tidy(m.vertices, keep); ve = ve + self.EYE * [s, 1, 1]; Piece("Eyes", ve, fe, self.only("Head", ve), self.eyes, 512, .06, thick=0, fine=0).sew(g, world)
