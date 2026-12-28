@@ -83,7 +83,7 @@ def portrait(kind, seed, w=180, h=230):
         if f == 0: d.polygon([(c[0] - r * .5, c[1] + r * 1.7), (c[0] + r * .5, c[1] + r * 1.7), (c[0], c[1] + r * 3)], fill=(226, 220, 206))
         for e in (-1, 1): d.ellipse((c[0] + e * r * .36 - r * .10, c[1] - r * .02, c[0] + e * r * .36 + r * .10, c[1] + r * .16), fill=dark); d.line((c[0] + e * r * .18, c[1] - r * .20, c[0] + e * r * .56, c[1] - r * .22), fill=dark, width=int(r * .09))
         d.arc((c[0] - r * .32, c[1] + r * .30, c[0] + r * .32, c[1] + r * .78), 20, 160, fill=(116, 66, 54), width=int(r * .10))
-    a = np.asarray(im.resize((w, h), Image.LANCZOS), float); grey = a.mean(2, keepdims=True) * A([1.06, .98, .84]); return Image.fromarray(np.clip(1.3 * (a * .35 + grey * .65) * (1 + .03 * g.standard_normal((h, w, 1))), 0, 255).astype(np.uint8))
+    a = np.asarray(im.resize((w, h), Image.LANCZOS), float); grey = a.mean(2, keepdims=True) * A([1.06, .98, .84]); return Image.fromarray(np.clip((a * .35 + grey * .65) * (1 + .03 * g.standard_normal((h, w, 1))), 0, 255).astype(np.uint8))
 
 
 class Home(Row):
@@ -91,7 +91,7 @@ class Home(Row):
         """A framed picture whose middle hangs at x, y of a wall."""
         o_, a_ = A(o, float), A(a, float); n = np.cross(a_, UP); t = .022
         for q in ((-w / 2 - t, w / 2 + t, h / 2, h / 2 + t), (-w / 2 - t, w / 2 + t, -h / 2 - t, -h / 2), (-w / 2 - t, -w / 2, -h / 2, h / 2), (w / 2, w / 2 + t, -h / 2, h / 2)): self.bar(mat, o, a, x + q[0], x + q[1], y + q[2], y + q[3], 0, .022)
-        self.print_(name, im, o_ + a_ * (x - w / 2) + UP * A(y - h / 2) + n * .010, a, w, h, rough=.35)
+        self.print_(name, im, o_ + a_ * (x - w / 2) + UP * A(y - h / 2) + n * .023, a, w, h, rough=.35)
 
     def leaf(self, node, o, a, x0, x1, y0, y1, hinge, angle, z=-.09, mat="Pintu", knob=True):
         """One leaf of a panelled door; hinge 0: at x0."""

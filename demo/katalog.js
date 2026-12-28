@@ -104,6 +104,7 @@ export const KATALOG = [
   { id: 'rumah-kampung-semi-permanen', nama: 'Rumah kampung semi permanen', jenis: 'bangunan', file: 'rumah-kampung-semi-permanen.glb' },
   { id: 'rumah-kampung-modern', nama: 'Rumah kampung modern', jenis: 'bangunan', file: 'rumah-kampung-modern.glb' },
   { id: 'rumah-ibu', nama: 'Rumah Ibu di kampung', jenis: 'bangunan', file: 'rumah-ibu.glb' },
+  { id: 'markas-pinjol', nama: 'Markas pinjol', jenis: 'bangunan', file: 'markas-pinjol.glb' },
   { id: 'rumah-padat-kampung', nama: 'Rumah padat kampung', jenis: 'bangunan', file: 'rumah-padat-kampung.glb' },
   { id: 'rumah-padat-moderen', nama: 'Rumah padat moderen', jenis: 'bangunan', file: 'rumah-padat-moderen.glb' },
   { id: 'jpo', nama: 'Jembatan penyeberangan', jenis: 'bangunan', file: 'jpo.glb' },
