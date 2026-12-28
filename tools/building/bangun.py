@@ -271,3 +271,19 @@ def sofa(H, w=1.3, mat="Dark"):
 @part
 def kotak_listrik(H, w=.20, h=.30):
     H.box("LightGrey", -w / 2, w / 2, 0, h, 0, .10); H.box("Dark", -w * .3, w * .3, h * .55, h * .82, .10, .104); H.rod("Black", (0, h, .05), (0, h + .45, .05), .010, 7); H.box("Red", -w * .1, w * .1, h * .2, h * .32, .10, .115)
+
+
+@part
+def lampu_neon(H, l=1.2):
+    """A strip light under a ceiling at the origin."""
+    H.box("White", -l / 2, l / 2, -.05, 0, -.03, .03); H.rod("Lamp", (-l / 2 + .03, -.065, 0), (l / 2 - .03, -.065, 0), .014, 8)
+
+
+@part
+def pelana_kain(H, w, d, ye, yr, mat="Canvas", ox=.20, oz=.14, wood="Panel", hem=.12):
+    """A canvas roof over wooden rafters."""
+    H.atap_terpal(w, d, ye + .06, yr + .05, mat, ox, oz, hem, .02, bays=3); s = (yr - ye) / (d / 2)
+    for x in (-w / 2, 0, w / 2):
+        [H.beam(wood, (x, ye - oz * s, e * (d / 2 + oz)), (x, yr, 0), .035, .035, R) for e in (-1, 1)]
+    for z, y in ((-d / 2, ye), (d / 2, ye), (0, yr)):
+        H.box(wood, -w / 2 - ox + .03, w / 2 + ox - .03, y - .035, y, z - .018, z + .018)

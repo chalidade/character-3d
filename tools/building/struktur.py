@@ -251,7 +251,7 @@ def nampan_at(H, what, x, w, d):
                     for j in range(b - l * (b > 1)):
                         p = ((i - (a - l - 1) / 2) * (w - .02) / a, .022 + l * .028, (j - (b - l * (b > 1) - 1) / 2) * (d - .02) / b)
                         if what in ("Tofu", "Butter", "Choc", "Pancake"):
-                            H.soft(what, p, (.052, .032, .056), .005, .2)
+                            H.P(p[0] - .026, p[0] + .026, p[1] - .016, p[1] + .016, p[2] - .028, p[2] + .028, mat=what, bevel=.005)
                         elif what == "Drum":
                             H.drumstick(np.array(p) + [0, .01, 0], H.r.uniform(-.4, .4) + 1.2, .8) if j == 0 or l == 0 else None
                         else:

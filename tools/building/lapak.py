@@ -59,6 +59,9 @@ def pancake(n=512):
     return Image.fromarray(np.clip(np.asarray(im, float) * (1 + noise(n, (30, .06), (2, .03), seed=2))[..., None], 0, 255).astype(np.uint8))
 
 
+from barang import Store
+
+
 class Lapak(Row):
     for _n, _c in (("handles", Cart), ("wok", Cart), ("burner", Cart), ("caster", Booth), ("clad", Booth), ("flap", Booth), *((q, Goods) for q in ("pad", "hollow", "ribbon", "buckle")), ("beam", Table), ("fuel", Table), *((q, Stall) for q in ("one", "piece", "bundle", "crate", "slats", "basket", "heap", "bag"))):
         locals()[_n] = vars(_c)[_n]
@@ -76,6 +79,12 @@ class Lapak(Row):
             if len(self.T) > 1:
                 F_ = np.array([[0, 0, -1], [0, -1, 0], [1, 0, 0]], float); A = F_ @ Q @ F_.T; m = Mesh(m.p @ A.T * s + F_ @ t, m.t, m.n @ A.T, m.uv)
             w = np.stack([m.p[:, 2], -m.p[:, 1], -m.p[:, 0]], 1); self.lo, self.hi = np.minimum(self.lo, w.min(0)), np.maximum(self.hi, w.max(0)); self.B.add(node, mat, m)
+
+    def packet(self, *q):
+        """Packets are drawn all at once at the end, so each must remember where it was put."""
+        n = len(self.goods); Store.packet(self, *q); Q, t, s = self.T[-1]
+        if len(self.T) > 1:
+            self.goods[n:] = [([Q @ np.asarray(p, float) * s + t for p in g[0]], Q @ np.asarray(g[1], float), g[2]) for g in self.goods[n:]]
 
     def P(self, x0, x1, y0, y1, z0, z1, along="x", mat="Wood", bevel=.005):
         self.plank(x0, x1, y0, y1, z0, z1, along, mat, bevel)
