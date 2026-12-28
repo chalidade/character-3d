@@ -108,4 +108,5 @@ def main(out):
     H.finish(out, "meja-bensin", (1.95, 1.18, .95), (0, 0, 1.15), kind="furniture", plain=("Glass", "Mesh"))
 
 
-main(sys.argv[1])
+if __name__ == "__main__":
+    main(sys.argv[1])

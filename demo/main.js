@@ -15,7 +15,7 @@ const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump
   Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Eat: 'Makan', Crow: 'Berkokok', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Greet: 'Memberi salam', Selfie: 'Foto selfie', Peace: 'Pose dua jari', Sweep: 'Menyapu', Hoe: 'Mencangkul', Smoke: 'Merokok', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
 
-const TYPE = { karakter: Character, baju: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture, properti: Furniture };
+const TYPE = { karakter: Character, baju: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture, properti: Furniture, perintilan: Furniture };
 const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch', eat: 'Eat', crow: 'Crow',
   scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count', offer: 'Offer', greet: 'Greet', selfie: 'Selfie', peace: 'Peace', sweep: 'Sweep', hoe: 'Hoe', smoke: 'Smoke', crawl: 'Crawl', floor: 'SitFloor' }; // what a button needs from the model
 
@@ -478,7 +478,7 @@ async function start() {
     busy = (text, part) => { $('#busy').textContent = text; card.style.setProperty('--done', part); };
     $('#busy').hidden = false;
     try {
-      await ({ kendaraan: bring, bangunan: build, perabot: place, lapak: place, properti: place }[item(id).jenis] ?? swap)(id);
+      await ({ kendaraan: bring, bangunan: build, perabot: place, lapak: place, properti: place, perintilan: place }[item(id).jenis] ?? swap)(id);
       $('#busy').hidden = true;
       gallery(false);
     } catch (e) {
@@ -605,7 +605,7 @@ async function start() {
   const frame = (now) => { ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
   window.demo = { hero, car, house, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
-  for (const k of ['bangunan', 'kendaraan', 'perabot', 'lapak', 'properti']) {
+  for (const k of ['bangunan', 'kendaraan', 'perabot', 'lapak', 'properti', 'perintilan']) {
     const first = wanted.find((w) => w.jenis === k);
     if (first) await choose(first.id);
   }
