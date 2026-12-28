@@ -119,6 +119,8 @@ def light(src, out, lent):
             area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum()
             size = 8 if pic is None else 1024 if name in ("Skin", "Fur") else 512 if area > .45 else 256 if area > .06 or name == "Skull" else 128
             if name == "Eyes": size = 128
+            if name == "Feathers": size = 1024                  # birds are small, but looked at from close by
+            if name.startswith(("Wing", "Covert", "Tail")) and pic is not None: size = 256
             if pic is None:
                 pic = Image.new("RGB", (8, 8), tuple(int(x * 255 + .5) for x in linear(factor[:3])))
             part.update(size=size, pic=pic, area=area, factor=factor); parts.append(part)
@@ -175,6 +177,7 @@ def light(src, out, lent):
     o.g["scenes"][0]["nodes"] = [new[i] for i in g["scenes"][0]["nodes"] if i in new]
     o.g["skins"].append(dict(joints=[new[j] for j in joints], skeleton=new[g["skins"][0].get("skeleton", joints[0])], inverseBindMatrices=o.acc(f.acc(g["skins"][0]["inverseBindMatrices"]).astype(np.float32), "MAT4")))
     b = io.BytesIO(); sheet.save(b, "JPEG", quality=84)
+    if b.tell() > 390_000: b = io.BytesIO(); sheet.save(b, "JPEG", quality=78)      # a very busy picture: keep the file under a megabyte
     o.g["images"].append(dict(bufferView=o.view(b.getvalue()), mimeType="image/jpeg")); o.g["textures"].append(dict(source=0, sampler=0))
     o.material("Light", dict(index=0), rough=.85, double=True)
     byte4 = lambda a, t, k: np.pad(np.round(a * k), ((0, 0), (0, 4 - a.shape[1]))).astype(t)
