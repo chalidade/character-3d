@@ -112,8 +112,8 @@ class Public(Store):
         if "Core" not in self.B.mats:
             r = np.random.default_rng(3); im = Image.new("RGB", (512, 512), (34, 58, 22)); q = ImageDraw.Draw(im)
             for i in range(2600):                                    # leaves over leaves, the last ones lightest
-                x, y, t, l = r.uniform(0, 512), r.uniform(0, 512), r.uniform(0, 6.3), r.uniform(9, 17); d, e = np.array([np.cos(t), np.sin(t)]) * l, np.array([-np.sin(t), np.cos(t)]) * l * .38; k = (.45 + .55 * i / 2600) * r.uniform(.85, 1.15); c = np.array([(92, 132, 52), (74, 118, 44), (116, 148, 66)][int(r.integers(3))]) * k
-                [q.polygon([tuple(np.array([x + m, y + n]) + v) for v in (-d, e, d, -e)], fill=tuple(int(v) for v in c)) for m in (-512, 0, 512) for n in (-512, 0, 512) if -20 < x + m < 532 and -20 < y + n < 532]
+                u, w, t, l = r.uniform(0, 512), r.uniform(0, 512), r.uniform(0, 6.3), r.uniform(9, 17); d, e = np.array([np.cos(t), np.sin(t)]) * l, np.array([-np.sin(t), np.cos(t)]) * l * .38; k = (.45 + .55 * i / 2600) * r.uniform(.85, 1.15); c = np.array([(92, 132, 52), (74, 118, 44), (116, 148, 66)][int(r.integers(3))]) * k
+                [q.polygon([tuple(np.array([u + m, w + n]) + v) for v in (-d, e, d, -e)], fill=tuple(int(v) for v in c)) for m in (-512, 0, 512) for n in (-512, 0, 512) if -20 < u + m < 532 and -20 < w + n < 532]
             self.M("Core", image=im, rough=.85)
         r = np.random.default_rng(seed)
         for i in range(5):                                           # a few clumps grown together
