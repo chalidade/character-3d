@@ -439,7 +439,7 @@ def hijab_cokelat(b):
     hijab(b, r, S, (.40, .27, .215), lambda p: np.minimum(np.where(p[..., 2] > nz, ring(p), np.maximum(ring(p) + .1, tails(p))), 1.75 - np.abs(p[..., 0])), folds=1.15, tris=12000); phone(b)
 
 
-def square_neck(b, wide=.92, deep=.78, back=.22):
+def square_neck(b, wide=.92, deep=.48, back=.22):
     """A square neckline, positive where there is cloth."""
     sh, nz = b.shoulder, b.at["Neck"][2]
     return lambda p: np.maximum(np.abs(p[..., 0]) - wide - .06 * (p[..., 1] - sh), (sh + .35 - back - (deep + .35 - back) * ease(p[..., 2], nz - .1, nz + .35)) - p[..., 1])
@@ -532,7 +532,7 @@ def kebaya_hitam(b):
 @outfit
 def blus_mustard(b):
     """Mustard top with a square neck and puffed sleeves, dark blue jeans, a small bag on a chain, white trainers, long wavy black hair."""
-    hem = b.hip + .05; r = tall_room(b, hem - .7, 6.0, .08, 2.9); ochre = np.array([.68, .50, .17]); neck = square_neck(b, .96, .80, .30)
+    hem = b.hip + .05; r = tall_room(b, hem - .7, 6.0, .08, 2.9); ochre = np.array([.68, .50, .17]); neck = square_neck(b, .96, .50, .30)
     S = shirt_field(b, r, .10, [(0, .14), (.25, .30), (.50, .36), (.66, .24), (.74, .09), (.9, .12), (1.2, .14)], [(hem - 1, .26), (hem, .22), (b.waist, .17), (b.shoulder - .6, .11)], folds=.06, loose=.55, square=2.2); jeans = ladies_jeans(b, (.215, .255, .345), b.waist + .1, (r, S, hem))
 
     S = drape(b, r, S)

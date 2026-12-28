@@ -52,7 +52,7 @@ base, base_uv, base_faces = load_obj(f"{MH}/3dobjs/base.obj")
 for t, a in who["targets"].items():
     apply_target(base, f"{MH}/targets/{t}.target", a)
 if any("female-" in t for t in who["targets"]) and not any(w in t for t in who["targets"] for w in ("-child", "-baby")):
-    plain_chest(base, base_faces, f"{MH}/targets/breast/nipple-size-decr.target")
+    plain_chest(base, base_faces, f"{MH}/targets/breast/nipple-size-decr.target", full=who.get("chest", .42))
 if "enlarge" in who:                                     # a baby is modelled with a head as big as the others', so that every seam and lash fits it
     k, eye_height = who["enlarge"]; ids = sorted({i for grp, vi, _ in base_faces if grp == "helper-l-eye" for i in vi})
     base[:, 1] -= base[ids, 1].mean(); base *= k; base[:, 1] += eye_height

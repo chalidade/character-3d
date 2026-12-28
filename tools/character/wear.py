@@ -1003,7 +1003,7 @@ def hijab_blus(b):
     back = lambda p: p[..., 1] - (b.shoulder - 1.75 + .95 * np.abs(p[..., 0]))
     side = lambda p: 1.98 - np.abs(p[..., 0])
     drape = lambda p: np.minimum(np.where(p[..., 2] > b.at["Neck"][2] + .05, front(p), back(p)), side(p))
-    fold = lambda p: np.maximum(np.hypot((np.abs(p[..., 0]) - 1.2) / .85, (p[..., 1] - b.shoulder + 1.4) / .95) - 1, np.where(p[..., 2] > .2, .20 - drape(p), 9))      # the arm would lift the blouse through the scarf here
+    fold = lambda p: np.maximum(np.hypot((np.abs(p[..., 0]) - 1.2) / .85, (p[..., 1] - b.shoulder + 1.4) / .95) - 1, np.where(p[..., 2] > .2, .27 - drape(p), 9))      # the arm would lift the blouse through the scarf here
     blouse(b, r, S, hem, print_, clips=[fold])
     x, y, z = np.moveaxis(r.x, -1, 0)                        # clear of the blouse where the arm folds it up
     hijab(b, r, S - .12 * bump(np.abs(x) - 1.2, .35) * bump(y - b.shoulder + 1.4, .6) * (z > 0), (.47, .55, .65), drape)
