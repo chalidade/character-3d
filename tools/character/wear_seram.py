@@ -229,7 +229,7 @@ def nun(b, kind):
     at = [1.90, 1.62, 1.55][kind]; b.add("Robe", r, S, 14000, dark_cloth(b, black, 91 + kind, .08, (.19, .15, .12) if kind == 1 else None, hem if kind == 1 else None, stains=[(.2, b.shoulder - 1.3, .3, 1), (-.9, b.knee - .1, .35, 1)] if kind == 1 else ()), [lambda p: b.neck + .1 - p[..., 1], hem_, torn_sleeves(b, at, [0, .26, .42][kind], 5, 9)], weigh=skirted(b, .75), size=2048, calm=8, hide=.55, crumbs=True)
     from wear import hijab
     dirt = lambda P, N: mix(np.broadcast_to([.80, .785, .74], P.shape) * (1 + .03 * waves(P, (.5,) * 3, 4))[..., None], (.36, .29, .22), np.clip([.10, .42, .30][kind] * ease(waves(P, (.6,) * 3, 6) + .4 * waves(P, (.2,) * 3, 7) + .6 * (b.neck - P[..., 1]), .2, 1.8), 0, .8))
-    bib = lambda p: p[..., 1] - (b.shoulder - .62 + .50 * ease(np.abs(p[..., 0]), .5, 1.5)) - (.10 * ragged(round_(p), 11, 4) if kind else 0); side = lambda p: np.minimum(np.where(p[..., 2] < zc + .55, 1.22, 1.62) - np.abs(p[..., 0]), np.where(p[..., 2] < zc - .05, p[..., 1] - b.shoulder - .35, 9))
+    bib = lambda p: p[..., 1] - (b.shoulder - .62 + .50 * ease(np.abs(p[..., 0]), .5, 1.5)) - (.10 * ragged(round_(p), 11, 4) if kind else 0); side = lambda p: np.minimum(np.interp(p[..., 2] - zc, [.1, .9], [1.22, 1.55]) - np.abs(p[..., 0]), np.where(p[..., 2] < zc - .05, p[..., 1] - b.shoulder - .35, 9))
     p, F = hijab(b, r, S, (.80, .785, .74), lambda q: np.minimum(bib(q), side(q)), folds=.35, tris=6000, name="Wimpel", over=.06, size=1024, wrap=False, paint=dirt, tall=.98)
     x, y, z = np.moveaxis(r.x, -1, 0); long_ = b.waist + [.3, -.1, -.6][kind]; back = smax(smax(np.abs(x) - (1.28 - .12 * ease(b.shoulder - y, 0, 2)), -(z + 1.0 + .10 * ease(b.shoulder - y, 0, 3)), .5), z - .1, .3); sh = smin(F, np.where(y < ch + .5, np.minimum(S, back), 9.), .35) - .09 - .10 * ease(y, ch + 1.0, top) - .05 * waves(r.x, (.32, .06, .32), 21) * ease(ch + .6 - y, 0, 1.2)
     sh = np.minimum(sh, F - .10)
@@ -375,8 +375,8 @@ def headless(b, kind):
     black = np.array([(.072, .070, .078), (.120, .105, .090), (.110, .130, .125)][kind]); hem = b.ground + [1.0, 1.9, 1.0][kind]; tear = [0, 1.1, 1.5][kind]; cut = min(b.neck + .42, b.chin[1] - .20); r = b.room([-6, hem - .9, -2.7], [6, cut + 1.6, 3.0], .085)
     S = shirt_field(b, r, .09, [(0, .11), (.5, .14), (1, .20), (1.5, .26), (2, [.28, .40, .42][kind])], [(hem - 1, .7), (b.hip, .16), (b.waist, .0), (b.shoulder - .6, .08)], neck=.07, folds=.05, square=2.2, skirt=dict(low=hem, hip=.08, flare=[.46, .55, .75][kind], depth=[.36, .42, .60][kind], top=.03))
     hem_ = (lambda p: p[..., 1] - hem) if not kind else (lambda p: p[..., 1] - hem - tear * ragged(round_(p), 15, 6 + kind) - .4 * tear * ragged(round_(p) + .03, 31, 9)); base_ = dark_cloth(b, black, 41 + kind, .10, [None, (.22, .16, .11), (.20, .34, .31)][kind], hem if kind else None)
+    from wear import button
     def cloth(P, N):
-        from wear import button
         a, h = base_(P, N); x, y = P[..., 0], P[..., 1]; front = (P[..., 2] > .1) & (np.abs(x) < 1.7)
         if kind != 1:
             h = h - .016 * bump(x - .16, .014) * front
@@ -387,11 +387,18 @@ def headless(b, kind):
     b.add("Robe", r, S, 13000, cloth, [lambda p: b.neck + .16 - p[..., 1], hem_, torn_sleeves(b, [1.92, 1.75, 1.72][kind], [0, .22, .26][kind], 5, 9)], weigh=skirted(b, .75), size=2048, calm=8, hide=.55, crumbs=True)
     x, y, z = np.moveaxis(r.x, -1, 0); C = S - .10 - [.04, .07, .06][kind] * waves(r.x, (.45, .12, .45), 13) * ease(b.shoulder + .1 - y, 0, 1.2); low = [b.shoulder - 1.15, b.shoulder - 1.1, b.shoulder - 1.2][kind]
     def cape(p):
-        o = np.where(p[..., 2] > .2, p[..., 1] - low - [.02, .9, .4][kind] * ragged(round_(p), 13, 4) - (.9 * ease(np.abs(p[..., 0]) * -1, -.9, 0) if kind == 1 else 0), p[..., 1] - low + [0, 1.9, .3][kind] - [0, 1.3, .4][kind] * ragged(round_(p), 11, 3))
+        o = np.where(p[..., 2] > .2, p[..., 1] - low - [.02, .45, .4][kind] * ragged(round_(p), 13, 4), p[..., 1] - low + [0, 1.0, .3][kind] - [0, .8, .4][kind] * ragged(round_(p), 11, 3))
         for s in ("Left", "Right"): t, q = b.arm(p, s); L = np.linalg.norm(b.at[s + "ForeArm"] - b.at[s + "Arm"]); o = np.where((q < 1.4) & (t > .3) & (np.sign(p[..., 0]) == (1 if s == "Left" else -1)), (.72 + [0, .10, .08][kind] * ragged(p[..., 2] * .4, 5, 2) - t) * L, o)
         return o
-    split = lambda p: np.where((p[..., 2] > .2), np.abs(p[..., 0]) - .03 - .10 * (b.neck - p[..., 1]), 9) if kind != 1 else np.full(len(p), 9.)
-    b.add("Mantel", r, C, 6500, dark_cloth(b, black * [.92, .80, .95][kind], 45 + kind, .08), [lambda p: b.neck + .12 - p[..., 1], cape, split], size=1024, hide=None, calm=12, thick=.045, turn=.07, crumbs=True)
+    plain_ = dark_cloth(b, black * [.92, .80, .95][kind], 45 + kind, .08)
+    def cape_cloth(P, N):
+        """Closed in front: an overlapping edge with small buttons."""
+        a, h = plain_(P, N); x, y = P[..., 0], P[..., 1]; front = (P[..., 2] > .1) & (np.abs(x) < 1.)
+        if kind == 1: return a, h
+        k = ease(x - .15, -.012, .012) * front; a = a * (1 - .45 * bump(x - .17, .022) * front)[..., None]; h = h - .02 * k
+        for i in range(4): m, u, _ = button(P, (0, b.neck - .30 - .33 * i), .055); m = m & front; a[m] = (.17, .165, .16); h = np.where(m, h + u, h)
+        return a, h
+    b.add("Mantel", r, C, 6500, cape_cloth, [lambda p: b.neck + .12 - p[..., 1], cape], size=1024, hide=None, calm=12, thick=.045, turn=.07, crumbs=True)
     n = b.at["Neck"]; q = b.room([-1.2, b.neck - .6, n[2] - 1.2], [1.2, cut + .5, n[2] + 1.5], .04, .10); top_ = cut - .07
     if kind != 1:
         tab = lambda P: (np.abs(P[..., 0]) < .16) * (P[..., 2] > n[2]) * 1.; b.add("Kerah", q, q.d - .12, 2200, lambda P, N: (mix(np.broadcast_to(black, P.shape), (.82, .81, .77), tab(P)), .012 * bump(P[..., 1] - top_ + .06, .02)), [lambda p: top_ - .08 * ease(p[..., 2], n[2], n[2] + .7) - p[..., 1], lambda p: p[..., 1] - b.neck + .22], hide=None, size=512, smooth=0, thick=.05, turn=.05)

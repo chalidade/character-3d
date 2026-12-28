@@ -42,10 +42,10 @@ class Buto(Makhluk):
                 for k in np.linspace(0, 1, 9): L.append(cone(self.on((s * (.09 + .42 * k), .60 + .05 * np.sin(k * 3), .84 - .28 * k * k)), (s * (.7 + .4 * k), .35 + .25 * k, .25), .17 * self.hs, .030 * self.hs, (0, -.2, 0), 6, 5))
         self.add("Rambut", L, None, self.loose, .62, paint=self.hair_paint(dark, light, L), size=1024)
 
-    def cloth(self, hem, colour, y1=None, gap=.34, flare=.7, folds=.16, seed=1, rough=.92):
+    def cloth(self, hem, colour, y1=None, gap=.34, flare=.7, folds=.16, seed=1, rough=.92, mat="Kain"):
         y1 = y1 or self["Hips"][1] + .45 * self.r["hip"][1]; v, f, uv = self.wrap(y1, hem, gap, flare, folds, seed); tree = cKDTree(v)
         def paint(P, N): d, i = tree.query(P.reshape(-1, 3), 3); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); t = uv[i]; th = np.arctan2((np.sin(t[..., 0]) * w).sum(1), (np.cos(t[..., 0]) * w).sum(1)); return colour(P, th.reshape(P.shape[:-1]), (t[..., 1] * w).sum(1).reshape(P.shape[:-1]))
-        self.add("Kain", (v, f), None, self.hang, rough, paint=paint, size=1024); return y1
+        self.add(mat, (v, f), None, self.hang, rough, paint=paint, size=1024); return y1
     def ragged(self, lo, hi, seed=3, front=None, sharp=1.):
         """A torn hem between two heights, with a longer flap in front."""
         g = np.random.default_rng(seed); ph = g.uniform(0, tau, 5)

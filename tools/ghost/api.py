@@ -41,13 +41,13 @@ class Setan(Buto):
     def light(self, P, N, a): return a * self.heat(P)
     def coat(self, P, N): a, h = super().coat(P, N); return a, h, self.light(P, N, a)
     def face_coat(self, P, N): a, h = super().face_coat(P, N); return a, h, self.light(P, N, a)
-    def fierce(self, w="Head", jaw="Jaw", horn=.95):
+    def fierce(self, w="Head", jaw="Jaw", horn=.95, tongue=((0, -.36, .55), (0, -.32, 1.02), (.03, -.52, 1.24), (.07, -.86, 1.20)), lick=None):
         up, lo, hs = [], [], self.hs
         for x in np.linspace(-.31, .31, 9): z = .98 - 1.15 * x * x; up.append(cone(self.on((x, -.055 + .25 * x * x, z - .03)), (0, -1, .04), .10 * hs, .040 * hs, blunt=.2, segs=7, n=6)); lo.append(cone(self.on((x * .96, -.375 + .25 * x * x, z - .10)), (0, 1, .05), .085 * hs, .036 * hs, blunt=.2, segs=7, n=6))
         for s in (1, -1): up += [cone(self.on((s * .27, -.045, .92)), (s * .10, -1, .12), .30 * hs, .062 * hs, (0, 0, -.1)), cone(self.on((s * .36, -.03, .80)), (s * .35, -1, .1), .22 * hs, .05 * hs)]; lo.append(cone(self.on((s * .33, -.36, .82)), (s * .42, 1, .42), .46 * hs, .078 * hs, (s * .10, .10, -.22), 11, 11))
         c = (.86, .76, .50); self.add("Teeth", up, c, w, .4); self.add("Teeth", lo, c, jaw, .4)
         if horn: H = [cone(self.on((s * .36, .90, .42)), (s * .75, .62, .35), horn * hs, .165 * hs, (-s * .30, .62, .10), 12, 16) for s in (1, -1)]; b = self.on((0, .9, .42)); self.add("Tanduk", H, None, w, .5, paint=lambda P, N: (lambda t: (mix(np.broadcast_to(hexa("7a3410"), P.shape), np.broadcast_to(hexa("f0c25a"), P.shape), ease(t, .05, .55)) * (1 - .22 * (np.sin(t * 46) > .55))[..., None], -.03 * (np.sin(t * 46) > .55)))(np.linalg.norm(mirror(P) - self.on((.36, .90, .42)), axis=-1) / (horn * hs * 1.15)), size=256)
-        t = np.linspace(0, 1, 16); c = A([self.on(q) for q in CubicSpline([0, .4, .7, 1.], A([(0, -.36, .55), (0, -.32, 1.02), (.03, -.52, 1.24), (.07, -.86, 1.20)]))(t)]); self.add("Lidah", [tube(c, .15 * hs * np.interp(t, [0, .6, .9, 1], [1, .95, .55, .04]), 10, flat=.34, out=np.cross(np.gradient(c, axis=0), X))], None, jaw, .35, paint=lambda P, N: (np.broadcast_to(hexa("c42414"), P.shape) * (1 - .4 * bump(P[..., 0], .0, .025 * hs))[..., None], 0 * P[..., 0]), size=256)
+        t = np.linspace(0, 1, 16); c = A([self.on(q) for q in CubicSpline(np.r_[0, np.linspace(.4, 1, len(tongue) - 1)], A(tongue))(t)]); self.add("Lidah", [tube(c, .15 * hs * np.interp(t, [0, .6, .9, 1], [1, .95, .55, .04]), 10, flat=.34, out=np.cross(np.gradient(c, axis=0), X))], None, jaw, .35, paint=lick or (lambda P, N: (np.broadcast_to(hexa("c42414"), P.shape) * (1 - .4 * bump(P[..., 0], .0, .025 * hs))[..., None], 0 * P[..., 0])), size=256)
 
     def mane_of_fire(self, n, l, r, drift, seed=5, beard=16, back=.6, cheeks=True):
         """Tongues of fire all round the face, over the crown and down the nape."""

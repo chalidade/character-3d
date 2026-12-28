@@ -178,7 +178,7 @@ test('a cat sits down where it stands and keeps its own pace', () => {
   assert.ok(Math.abs(c.speed - 0.7) < 0.02);
 });
 
-const OWN = { kuntilanak: ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'], wisudawati: ['Cheer'], 'manusia-silver': ['Salute'], 'tukang-parkir': ['Direct', 'Phone', 'Count'],
+const OWN = { kuntilanak: ['Float'], 'biarawati-retak': ['Float'], 'biarawati-cakar': ['Float'], 'biarawati-bayangan': ['Float'], 'jeruk-purut-jubah': ['Float'], 'jeruk-purut-penjaga': ['Float'], 'jeruk-purut-kabut': ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'], wisudawati: ['Cheer'], 'manusia-silver': ['Salute'], 'tukang-parkir': ['Direct', 'Phone', 'Count'],
   'bu-tini': ['Offer', 'Count'], 'bang-jek': ['Offer', 'Count'], 'bang-udin': ['Offer', 'Count'], 'mandor-gino': ['Direct', 'Phone'], 'pak-hansip': ['Salute', 'Direct'], dodi: ['Phone'], ibu: ['Greet', 'Sweep'], 'bapak-petani': ['Greet', 'Hoe'], 'om-gun': ['Scold', 'Count', 'Smoke'], pencopet: ['Phone', 'Count'], 'anak-sma': ['Phone'], 'ibu-belanja': ['Greet'],
   'bang-rompal': ['Scold', 'Count'],
   'mbak-jamu': ['Offer', 'Greet'], 'mbak-kebaya': ['Peace', 'Greet'],
