@@ -167,7 +167,7 @@ def bu_tini(b):
         return a * (1 - .5 * fold)[..., None], h - .022 * fold + .8 * cloth_height(P, N, b, 431) - .010 * bump(y - low - .10, .012)
     b.add("Robe", r, skirt, 6000, wrap, [lambda p: p[..., 1] - low, lambda p: hem + .6 - p[..., 1], lambda p: np.maximum(b.ground + 4.5 - p[..., 1], mid + .1 - p[..., 2])], weigh=lap(b), size=1024, hide=.3, calm=8)
     S = shirt_field(b, r, .13, [(0, .10), (.5, .14), (1, .20), (1.22, .23), (1.36, .24), (2, .3)],
-                    [(hem - 1, .40), (b.hip, .20), (b.waist, .16), (b.shoulder - .6, .13)], folds=.055, square=2.1, loose=.7)
+                    [(hem - 1, .24), (b.hip, .13), (b.waist, .12), (b.shoulder - .6, .13)], folds=.045, square=2.1, loose=.35)
     print_ = flower_cloth((.86, .79, .69), [(.86, .52, .42), (.83, .60, .47), (.78, .42, .37)], [(.60, .64, .47), (.66, .66, .52)], 1.5, count=26, reach=.068, seed=7)
 
     def cotton(P, N, low_):
@@ -194,6 +194,7 @@ def bu_tini(b):
     # an order book and a pen in the pocket
     for nm, xs, half, up, c, tilt in (("Notebook", .72, (.30, .30, .035), .16, (.93, .93, .90), .06), ("Pen", -.72, (.030, .26, .030), .14, (.13, .20, .55), 0)):
         pos, nn, w = b.drop(np.array([[xs, mouth + .02, 4.0]]), Z[None], [ap], 4)
+        near = b.drop(np.array([[xs + i * half[0], mouth + .02 + j, 4.0] for i in (-1, 0, 1) for j in (-.10, .15, .40)]), np.tile(Z, (9, 1)), [ap], 4)[0]; pos[0][2] = np.nanmax(near[:, 2])      # clear of the round belly
         v, f = block([0, 0, 0], half, 8 if nm == "Notebook" else 2, 16, 8); v = v @ np.array([[np.cos(tilt), np.sin(tilt), 0], [-np.sin(tilt), np.cos(tilt), 0], [0, 0, 1]])
         b.solid(nm, v + pos[0] + [0, up, .02], f, w[0], c, .7)
         if nm == "Notebook":
@@ -219,6 +220,7 @@ def sarong(b, r, S, cloth, top, low, side=.0, roll=.15, room=.42):
     mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2
     F = b.trunk(r.x, curve([(low - 1, room * .7), (b.knee, room * .45), (b.hip - .3, .12), (top, .08)]), square=2.25, loose=lambda y: ease(-y, -b.hip, -b.knee))
     y = r.x[..., 1]; F = F - .05 * waves(r.x, (.9, .12, .9), 441) * ease(b.hip - y, 0, 2)
+    F = F + .40 * ease(y, b.hip + .2, top) * (top > b.hip + .3)      # at the top it lies against the shirt
     S = S + 9 * ease(np.abs(r.x[..., 0]), 2.2, 2.7)          # not the sleeves
     F = smin(F, S - .05 + 3 * ease(b.hip + .3 - y, 0, .5), .12)
     paint = lambda P: cloth(1.9 * np.arctan2(P[..., 0], P[..., 2] - mid), P[..., 1])

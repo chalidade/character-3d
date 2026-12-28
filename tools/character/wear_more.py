@@ -663,16 +663,17 @@ def sekolah(b):
         x = rs.x; u = np.arctan2(x[..., 0], x[..., 2] - .1)
         fall = ease(y - x[..., 1], .15, 1.2)
         pleat = np.abs((u * 24 / (2 * np.pi)) % 1 - .5) * 2
-        F = b.skirt(x, low, hip=.09, flare=.62, depth=.40, top=.05) + (.03 + .10 * ease(b.hip - x[..., 1], 0, 1.8)) * fall * (pleat - .4)
+        F = b.skirt(x, low, hip=.13, flare=.70, depth=.40, top=.05) + (.03 + .10 * ease(b.hip - x[..., 1], 0, 1.8)) * fall * (pleat - .4)
 
+        F = np.minimum(F, np.where(np.abs(x[..., 0]) < 2.15, rs.d - .04 - .13 * ease(y - x[..., 1], .1, .7), 9))      # always outside the shorts
         near = r.at(S, x.reshape(-1, 3)).reshape(F.shape)
-        F = np.minimum(F, near - .06 + 2 * ease(np.abs(x[..., 1] - y), .30, .7))      # the waistband goes round the tucked shirt
+        F = smin(F, near - .03 + 2 * ease(np.abs(x[..., 1] - y), .12, 1.3), .30)      # the waistband goes round the tucked shirt
 
         def wool(P, N):
             u = np.arctan2(P[..., 0], P[..., 2] - .1); k = (u * 24 / (2 * np.pi)) % 1; e = y - P[..., 1]
             edge = bump(np.minimum(k, 1 - k), .05) * ease(e, .26, .5)
             return red * (1 - .16 * edge - .04 * (k > .5))[..., None], -.02 * edge - .014 * bump(e - .14, .014) - .009 * bump(P[..., 1] - low - .12, .012)
-        trousers(b, red, [(0, .04), (.4, .05), (1, .07)], b.knee - b.ground + .75, y - .1, folds=.01, tris=3000, size=256)      # shorts underneath
+        trousers(b, red, [(0, .03), (.4, .02), (1, .02)], b.knee - b.ground + 1.25, y - .1, folds=.0, tris=3000, size=256)      # shorts underneath
         b.add("Skirt", rs, F, 9000, wool, [lambda p: p[..., 1] - low, lambda p: y + .16 - p[..., 1]], weigh=lap(b), size=1024, hide=None, calm=6)
     else:
         trousers(b, red, [(0, .09), (.4, .10), (.8, .07), (1.1, .05)], b.knee - b.ground + .22, y + .14, rise=.08, crease=.012, folds=.03, tris=7000)
