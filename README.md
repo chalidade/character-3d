@@ -20,6 +20,7 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `assets/warung-bu-tini.glb`: warung makan yang bisa dimasuki. `use()` membuka dan menutup pintunya, `seats` memberi tempat duduk di bangku dan mejanya untuk `character.sit()`.
 - `assets/kipas-angin.glb`, `kasur-busa.glb`, `pintu-kayu.glb`, `rice-cooker.glb`, `bangku-kayu.glb`, `kursi-kayu.glb`: perabot, dikendalikan lewat `src/furniture.js`: `use()` menyalakan kipas atau membuka pintu dan tutup panci, `seats` memberi tempat duduk untuk `character.sit()`.
 - `assets/ringan/`: salinan ringan semua karakter untuk adegan ramai: satu mesh, satu gambar, sekitar 10 ribu segitiga, 0,4 sampai 0,8 MB. Gerakannya dipinjam dari karakter pertama: `Character.load(url, { clips: pemuda })`. Dibuat ulang dengan `python3 tools/ringan.py assets assets/ringan`.
+- `assets/film/`: salinan untuk dilihat dari dekat, misalnya di adegan cerita. Bentuk, relief kain, dan semua ekspresinya utuh, hanya penyimpanannya dirapatkan: sekitar 2 MB. Dibuat dengan `python3 tools/film.py assets assets/film mbak-bergo`; jalankan lagi kalau karakternya berubah.
 - `tools/character/`, `tools/vehicle/`, `tools/building/`, `tools/furniture/`, `tools/ghost/`, dan `tools/animal/`: skrip Python yang membuat file GLB.
 
 ## Coba demo
