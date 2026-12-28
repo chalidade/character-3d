@@ -553,7 +553,7 @@ def kaus_hitam(b):
 
     def jersey(P, N, low):
         e = collar(P); return black * (1 + .10 * bump(e, .10))[..., None], cloth_height(P, N, b, 791) - .012 * bump(e - .13, .013) - .010 * arm_line(b, P, .70, .03) - .010 * armhole(b, P, 1.60) - .010 * bump(low(P) - .12, .013)
-    blouse(b, r, S, hem, jersey, top=collar, clips=[sleeve_end(b, .76, .4)], cuff=.80, tris=9000, curve_=.05); neck_chain(b, r, np.minimum(S, r.d - .01), (.80, .62, .28), drop=.42); trainers(b); bracelet(b, "Right"); earrings(b, hoop=.09)
+    blouse(b, r, S, hem, jersey, top=collar, clips=[sleeve_end(b, .76, .4)], cuff=.80, tris=9000, curve_=.05); neck_chain(b, r, np.minimum(S, r.d - .01), (.80, .62, .28), drop=.18); trainers(b); bracelet(b, "Right"); earrings(b, hoop=.09)
     ch, tp, zc, v = head_of(b); knot = np.array([0, ch + 2.35, zc - .92]); combed(b, r, S, DARK, [knot], part=0., front=2.08)
     tail(b, r, S, DARK, [knot + [0, -.02, .08], knot + [0, .14, -.22], knot + [.02, -.10, -.55], knot + [.05, -.95, -.72], knot + [.04, -1.9, -.62], knot + [.08, -2.7, -.50]], [(0, .13), (.12, .18), (.4, .31), (.75, .25), (1, .08)], n=9, wave=.10, seed=9); tie(b, knot + [0, .04, -.04], (0, .5, -1), np.array(DARK) * .7, .20, .07)
     fringe(b, r, DARK, 1.50, .72, .12, .62, 7, gap=.26); phone(b)
