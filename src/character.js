@@ -121,7 +121,7 @@ export class Character extends THREE.EventDispatcher {
       action.setEffectiveWeight(clip.name === 'Idle' ? 1 : 0);
       this.actions[clip.name] = action;
     }
-    const own = this.info.SitIdle?.floor || this.info.Crawl; // cats and babies have their own pace
+    const own = this.info.SitIdle?.floor || this.info.Crawl || this.info.Walk?.own; // cats and babies have their own pace
     this.pace = own ? { walk: this.info.Walk.speed, run: this.info.Run.speed } : { walk: WALK_SPEED, run: RUN_SPEED };
     gltf.scene.updateMatrixWorld(true);
     this.height = gltf.scene.getObjectByName('Head')?.getWorldPosition(new THREE.Vector3()).y ?? 1.5; // of the head's joint, for cameras
