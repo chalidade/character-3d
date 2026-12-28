@@ -256,6 +256,15 @@ for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'Rid
       const hand = c.object.getObjectByName('LeftHand').getWorldPosition(new THREE.Vector3());
       assert.ok(turned > 0.1 && hand.distanceTo(bar.localToWorld(grip)) < 0.11);
     }
+    if (v.info.kind === 'motorbike') { // the reach starts from the clip's pose every time, so the legs do not drift; the hands stay when he leans
+      v.speed = 0; const knee = () => c.object.worldToLocal(c.object.getObjectByName('LeftLeg').getWorldPosition(new THREE.Vector3())), k = knee();
+      const hand = () => c.object.worldToLocal(c.object.getObjectByName('LeftHand').getWorldPosition(new THREE.Vector3())), h = hand();
+      for (let i = 0; i < 200; i++) c.update(1 / 60);
+      assert.ok(knee().distanceTo(k) < 0.02);
+      c.sway.pitch = 0.2; c.sway.roll = 0.1; c.update(1 / 60);
+      assert.ok(hand().distanceTo(h) < 0.03);
+      c.sway.pitch = c.sway.roll = 0;
+    }
     v.speed = 0; v.steer = 0;
     assert.ok(c.leave());
     assert.equal(c.object.parent, world);
