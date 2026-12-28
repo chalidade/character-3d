@@ -89,6 +89,7 @@ def weave(size=(512, 512), rows=18, cols=26, seed=3):
 def plate(text, size=(480, 190)):
     """Old black number plate with white characters."""
     f = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", 90)
+    f = f.font_variant(size=min(90, 90 * (size[0] - 64) / f.getlength(text)))
     im = Image.new("RGB", size, (20, 20, 22)); d = ImageDraw.Draw(im)
     d.rounded_rectangle((7, 7, size[0] - 8, size[1] - 8), 16, outline=(212, 212, 206), width=5)
     d.text((size[0] / 2, size[1] / 2 - 14), text, font=f, fill=(226, 226, 220), anchor="mm")

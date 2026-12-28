@@ -89,3 +89,37 @@ def cables(*paths, r=3):
     for o in m[1:]:
         out = out + o
     return out
+
+
+def cast(c, r, width, n=5, hub=34, twin=0):
+    """Cast wheel: rim of outer radius r, hub and n spokes. twin: gap between paired spokes at the rim."""
+    c = np.array(c, float)
+    out = rim_ring(c, r, width * .84, 26) + lathe([(-width * .5, 0), (-width * .5, hub * .7), (-width * .3, hub), (width * .3, hub), (width * .5, hub * .7), (width * .5, 0)], c, seg=32)
+    for i in range(n):
+        a = i * 2 * np.pi / n + .3
+        d = np.array([np.cos(a), np.sin(a), 0]); side = np.array([-d[1], d[0], 0])
+        for s in (1, -1) if twin else (0,):
+            out = out + tube([c + d * hub * .8, c + d * r * .5 + side * s * twin * .4, c + d * (r - 18) + side * s * twin], [r * .085, r * .06, r * .075], 10, 1.5, up=(0, 0, 1))
+    return out
+
+
+def spokes(c, hub, r, n=32, wide=27, wire=2):
+    """Crossed wire spokes from both sides of a hub to the middle of the rim."""
+    c = np.array(c, float); out = None
+    for i in range(n):
+        a = 2 * np.pi * i / n; s = 1 if i % 2 else -1; b = a + (.5 if (i // 2) % 2 else -.5); m = (a + b) / 2
+        t = tube([c + [hub * np.cos(a), hub * np.sin(a), s * wide], c + [r * np.cos(m), r * np.sin(m), s * 4]], wire, 5, cap=False)
+        out = t if out is None else out + t
+    return out
+
+
+def grip(a, b, r=19):
+    """Ribbed rubber grip from a to b."""
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); n = int(L / 9) - 3
+    return lathe([(0, r * .55), (0, r * 1.2), (6, r * 1.25)] + [q for i in range(n) for q in ((11 + i * 9, r), (15 + i * 9, r), (16 + i * 9, r * .88), (19 + i * 9, r * .88))] + [(L - 8, r), (L - 4, r * 1.2), (L, r * 1.1), (L + 1, r * .4)], a, b - a, 20, 20)
+
+
+def lever(a, b, r=7):
+    """Brake or clutch lever: from its joint a, forward and along the grip, to the ball at b."""
+    a, b = np.array(a, float), np.array(b, float)
+    return tube([a, a + (b - a) * [-.2, .4, .25] + [-22, 3, 0], a + (b - a) * [.35, .7, .7] + [-12, 0, 0], b], [r, r, r * .85, r * .7], 10, .6, up=(0, 1, 0)) + rod(b - [0, 0, 5], b + [0, 0, 5], r * 1.3)

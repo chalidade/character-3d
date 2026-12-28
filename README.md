@@ -5,6 +5,7 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `assets/character.glb` (pemuda) dan `assets/penjaga-safari.glb`: model, rangka 52 tulang, 21 animasi, dan 13 bentuk wajah dalam satu file (sekitar 5 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
 - `assets/motor-matic.glb`, `motor-trail.glb`, `becak.glb`, `mobil-hatchback.glb`, `mobil-keluarga.glb`: kendaraan dengan roda, setang, pintu, dan standar yang bergerak.
 - `assets/motor-bebek-standar.glb`, `motor-bebek-pedagang.glb`, `motor-bebek-harian.glb`: motor bebek tua, polos, dengan dua bronjong bambu, dan untuk harian atau ojek kampung.
+- `assets/motor-matic-ramping.glb`, `motor-anti-banjir.glb`, `motor-ojek-paket.glb`: matic ramping untuk macet, bebek trail anti banjir, dan motor ojek dengan tas kirim.
 - `src/character.js`: kontrol siap pakai untuk three.js.
 - `assets/motor-polisi.glb`: motor polisi. `use()` menyalakan lampu biru dan merah bergantian; bunyi sirene di demo ada di `demo/sirene.js`.
 - `assets/sound-horeg.glb`: pikap yang menarik gandengan sound horeg. `use()` menyalakan pertunjukan lampu dan layar, `tempo` mengatur ketukannya, `beat` bisa disamakan dengan musik, dan gandengan ikut berbelok lewat node `Trailer`.
