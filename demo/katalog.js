@@ -179,6 +179,9 @@ export const KATALOG = [
   { id: 'gapura-makam', nama: 'Gapura makam', jenis: 'bangunan', file: 'gapura-makam.glb' },
   { id: 'makam-beratap', nama: 'Makam beratap', jenis: 'bangunan', file: 'makam-beratap.glb' },
   { id: 'makam-cungkup', nama: 'Makam cungkup semen', jenis: 'bangunan', file: 'makam-cungkup.glb' },
+  { id: 'rumah-angker-belanda', nama: 'Rumah Belanda angker', jenis: 'bangunan', file: 'rumah-angker-belanda.glb' },
+  { id: 'rumah-angker-kampung', nama: 'Rumah kampung angker', jenis: 'bangunan', file: 'rumah-angker-kampung.glb' },
+  { id: 'rumah-angker-kota', nama: 'Rumah kota tua angker', jenis: 'bangunan', file: 'rumah-angker-kota.glb' },
   { id: 'lampu-merah', nama: 'Lampu merah', jenis: 'properti', file: 'lampu-merah.glb' },
   { id: 'tiang-listrik', nama: 'Tiang listrik', jenis: 'properti', file: 'tiang-listrik.glb' },
   { id: 'angsana', nama: 'Pohon angsana', jenis: 'properti', file: 'angsana.glb' },
@@ -214,5 +217,9 @@ export const KATALOG = [
   { id: 'kijing-putih', nama: 'Kijing putih', jenis: 'properti', file: 'kijing-putih.glb' },
   { id: 'nisan-kayu', nama: 'Makam nisan kayu', jenis: 'properti', file: 'nisan-kayu.glb' },
   { id: 'pohon-kamboja', nama: 'Pohon kamboja', jenis: 'properti', file: 'pohon-kamboja.glb' },
+  { id: 'kursi-goyang', nama: 'Kursi goyang tua', jenis: 'properti', file: 'kursi-goyang.glb' },
+  { id: 'lentera-tua', nama: 'Lentera tua', jenis: 'properti', file: 'lentera-tua.glb' },
+  { id: 'gembok-tua', nama: 'Gembok tua', jenis: 'properti', file: 'gembok-tua.glb' },
+  { id: 'pintu-lapuk', nama: 'Pintu kayu lapuk', jenis: 'properti', file: 'pintu-lapuk.glb' },
 ];
 export const JENIS = { karakter: 'Karakter', baju: 'Lemari baju Pemuda', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot', properti: 'Properti' };

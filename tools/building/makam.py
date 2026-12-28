@@ -222,7 +222,7 @@ def solo():
 
 def complex_():
     """The whole cemetery: 17 by 13 metres, its gate towards +z."""
-    H = Grave(23); H.coarse = .6; M = H.M; W, D = 8.6, 6.6; M("Biru tua", image=weathered((66, 112, 142), 0, .5, 0, 8, 256), rough=.8)
+    H = Grave(23); H.coarse = .6; M = H.M; W, D = 8.6, 6.6; M("Biru tua", image=weathered((44, 80, 106), 0, .5, 0, 8, 256), rough=.8)
     n = 1024; y, x = np.mgrid[:n, :n] / n; grass_ = np.asarray(image((98, 112, 62), noise(n, (60, .10), (12, .10), (2, .12), (1, .10), seed=8)), float); soil = np.asarray(image((142, 118, 86), noise(n, (40, .08), (5, .08), (1, .08), seed=9)), float); u, v = (x - .5) * 2 * W, (.5 - y) * -2 * D; wob = noise(n, (30, .22), (8, .10), seed=4)
     path = np.minimum.reduce([np.where(v > -1.2, np.abs(u + 3.4) - .85, 9), np.where(np.abs(u) < 7.4, np.abs(v - .55) - .80, 9), np.where((v < .6) & (v > -5), np.abs(u - .6 + .0 * v) - .75, 9)]); k = np.clip(.5 - (path + wob) / .35, 0, 1); k = np.maximum(k, np.clip(noise(n, (34, 1), (9, .5), seed=12) - 1.5, 0, .55)); M("Tanah makam", image=Image.fromarray((grass_ * (1 - k[..., None]) + soil * k[..., None]).clip(0, 255).astype(np.uint8)), rough=1); H.quiet += ["Tanah makam"]
     p = lambda a, b: (a, .03, b); H.put("Tanah makam", turn_in([p(-W, D), p(W, D), p(W, -D), p(-W, -D)], [(0, 1, 2), (0, 2, 3)], np.tile(UPv, (4, 1)), [(0, 0), (1, 0), (1, 1), (0, 1)])); [H.quad("Tanah", *q, 1.) for q in (((-W, -.02, D), (W, -.02, D), (W, .03, D), (-W, .03, D)), ((W, -.02, D), (W, -.02, -D), (W, .03, -D), (W, .03, D)), ((-W, -.02, -D), (-W, -.02, D), (-W, .03, D), (-W, .03, -D)))]; H.floor(-W, W, -D, D, .03); y0 = .03; a, b = W - .3, D - .3; gx = -3.4
