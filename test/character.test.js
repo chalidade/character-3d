@@ -24,6 +24,12 @@ function make() {
   head.morphTargetInfluences = names.map(() => 0);
   return new Character({ scene: new THREE.Group().add(head), animations });
 }
+/** Give him his skeleton, standing; the clips above carry no movement. */
+function skeleton(c) {
+  const bones = json.nodes.map((n) => Object.assign(new THREE.Bone(), { name: n.name }));
+  json.nodes.forEach((n, i) => { if (n.translation) bones[i].position.fromArray(n.translation); n.children?.forEach((k) => bones[i].add(bones[k])); });
+  c.object.add(bones.find((b) => b.name === 'Hips'));
+}
 const run = (c, seconds) => { for (let i = 0; i < seconds * 60; i++) c.update(1 / 60); };
 
 test('punches while walking and in the middle of a kick', () => {
@@ -215,7 +221,7 @@ test('falls, stays down, gets up again', () => {
   assert.equal(c.activity, 'Idle');
 });
 
-for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'RideTrail'], ['becak', 'Pedal'], ['mobil-hatchback', 'Drive'], ['mobil-keluarga', 'Drive']]) {
+for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'RideTrail'], ['motor-bebek-pedagang', 'RideTrail'], ['becak', 'Pedal'], ['mobil-hatchback', 'Drive'], ['mobil-keluarga', 'Drive']]) {
   test(`${name} drives off with him on it`, async () => {
     const b = await readFile(new URL(`../assets/${name}.glb`, import.meta.url));
     const { nodes } = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
@@ -223,7 +229,7 @@ for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'Rid
     nodes.forEach((n, i) => n.children?.forEach((k) => all[i].add(all[k])));
     const v = new Vehicle(new THREE.Group().add(all[0]));
     const world = new THREE.Group().add(v.object);
-    const c = make();
+    const c = make(); skeleton(c);
     world.add(c.object);
     assert.ok(c.ride(v.body, clip, v.info.seat));
     v.parked = false; v.speed = 5;
@@ -235,6 +241,15 @@ for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'Rid
     v.steer = 1; for (let i = 0; i < 60; i++) v.update(1 / 60);
     assert.ok(v.heading > 0.3 && v.position.x > 0.3); // left is +x
     if (v.info.kind === 'car') { v.door('DoorFR'); for (let i = 0; i < 120; i++) v.update(1 / 60); assert.ok(v.parts.DoorFR.rotation.y > 1); }
+    if (v.info.kind === 'motorbike') { // the hand goes along with the turned handlebar
+      const bar = v.parts.Steer, turned = bar.rotation.y;
+      c.update(1 / 60); world.updateMatrixWorld(true);
+      bar.rotation.y = 0; bar.updateWorldMatrix(true, true);
+      const grip = bar.worldToLocal(v.body.localToWorld(new THREE.Vector3().fromArray(v.info.grips[0])));
+      bar.rotation.y = turned; bar.updateWorldMatrix(true, true);
+      const hand = c.object.getObjectByName('LeftHand').getWorldPosition(new THREE.Vector3());
+      assert.ok(turned > 0.1 && hand.distanceTo(bar.localToWorld(grip)) < 0.11);
+    }
     v.speed = 0; v.steer = 0;
     assert.ok(c.leave());
     assert.equal(c.object.parent, world);

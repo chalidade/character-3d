@@ -11,6 +11,7 @@ python3 motor-matic.py ../../assets/motor-matic.glb
 | --- | --- |
 | `motor-matic.py` | skuter matic abu-abu |
 | `motor-trail.py` | motor trail merah |
+| `motor-bebek.py` | motor bebek tua, tiga varian: `standar`, `pedagang`, `harian` (tulis setelah nama berkas) |
 | `becak.py` | becak, kabin penumpang di depan ikut berbelok |
 | `mobil-hatchback.py` | mobil hatchback kuning, lima pintu |
 | `mobil-keluarga.py` | mobil keluarga merah, tujuh kursi |

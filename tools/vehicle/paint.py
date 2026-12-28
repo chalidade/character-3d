@@ -1,6 +1,6 @@
 """Pictures drawn for the vehicles: batik cloth and wood."""
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter
 
 
@@ -48,3 +48,49 @@ def batik(size=(1024, 512), seed=4):
     l = a.mean(-1, keepdims=True) / 110
     a = a * (1 - .85 * rim) + np.clip(np.array([176, 44, 52]) * (.55 + .55 * l), 0, 255) * .85 * rim
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def srgb(c):
+    c = np.clip(np.asarray(c, float), 0, 1)
+    return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+
+
+def worn(colour, dirt=.5, rust=.5, size=(1024, 512), seed=1):
+    """Old paint: `colour` (linear) dulled by dust, with chips that show rust and streaks running down from them."""
+    w, h = size
+    r = np.random.default_rng(seed)
+    n = lambda s: (lambda a: a / a.std())(gaussian_filter(r.normal(size=(h, w)), s, mode="wrap"))
+    a = np.ones((h, w, 3)) * srgb(colour)
+    lay = lambda a, m, c: a * (1 - m[..., None]) + np.array(c) * m[..., None]
+    a = a * (1 + .035 * n(30) + .015 * n(1))[..., None]
+    a = lay(a, np.clip(.10 + .13 * n((26, 10)), 0, .5) * dirt, (.47, .40, .32))
+    chips = np.clip((n(3.2) + .9 * n(38) - (4.1 - 1.5 * rust)) * 2.2, 0, 1)
+    streak = np.clip(gaussian_filter(np.roll(chips, 9, 0), (13, 1.6)) * 1.9, 0, .55)
+    a = lay(a, streak * rust, (.45, .25, .13)); a = lay(a, chips * .92, (.36, .19, .11)); a = lay(a, np.clip(chips * 2 - 1.2, 0, 1) * .5, (.20, .11, .08))
+    thin = np.clip((n((.8, 7)) + .7 * n(30) - 3.5) * 2, 0, 1); a = lay(a, thin * .5 * dirt, (.62, .57, .50))
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+
+
+def weave(size=(512, 512), rows=18, cols=26, seed=3):
+    """Split bamboo woven over and under, for baskets."""
+    w, h = size
+    r = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w]
+    i, j = (y * rows // h), (x * cols // w)
+    fy, fx = y * rows / h % 1, x * cols / w % 1
+    over = (i + j // 2) % 2 == 0
+    tone = np.where(over, r.uniform(.86, 1.08, (rows, cols))[i, j], r.uniform(.72, .90, (rows, cols))[i, j])
+    edge = np.where(over, np.clip(np.minimum(fy, 1 - fy) * 7, .45, 1), np.clip(np.minimum(fx, 1 - fx) * 6, .35, 1) * np.clip(np.minimum(fy, 1 - fy) * 9, .5, 1))
+    g = gaussian_filter(r.normal(size=(h, w)), (.7, 9)); g /= g.std()
+    c = np.array([.76, .58, .33]) * (tone * edge * (1 + .05 * g))[..., None]
+    return Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8))
+
+
+def plate(text, size=(480, 190)):
+    """Old black number plate with white characters."""
+    f = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", 90)
+    im = Image.new("RGB", size, (20, 20, 22)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((7, 7, size[0] - 8, size[1] - 8), 16, outline=(212, 212, 206), width=5)
+    d.text((size[0] / 2, size[1] / 2 - 14), text, font=f, fill=(226, 226, 220), anchor="mm")
+    d.text((size[0] / 2, size[1] - 34), "05 . 31", font=f.font_variant(size=32), fill=(206, 206, 200), anchor="mm")
+    return im
