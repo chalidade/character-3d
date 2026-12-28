@@ -12,12 +12,12 @@ import { SUN, buildWorld, softSpot } from './world.js';
 const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri',
-  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
+  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Greet: 'Memberi salam', Sweep: 'Menyapu', Hoe: 'Mencangkul', Smoke: 'Merokok', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
 
 const TYPE = { karakter: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture, properti: Furniture };
 const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch',
-  scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count', offer: 'Offer', crawl: 'Crawl', floor: 'SitFloor' }; // what a button needs from the model
+  scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count', offer: 'Offer', greet: 'Greet', sweep: 'Sweep', hoe: 'Hoe', smoke: 'Smoke', crawl: 'Crawl', floor: 'SitFloor' }; // what a button needs from the model
 
 const item = (id) => KATALOG.find((k) => k.id === id);
 
@@ -133,7 +133,7 @@ async function start() {
     fall: () => (hero.state === 'down' ? hero.getUp() : hero.fall()),
     hands: () => hero.handsUp(hero.state !== 'pose'),
     stretch: () => hero.stretch(),
-    scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'), offer: () => hero.act('Offer'),
+    scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'), offer: () => hero.act('Offer'), greet: () => hero.act('Greet'), sweep: () => hero.act('Sweep'), hoe: () => hero.act('Hoe'), smoke: () => hero.act('Smoke'),
     use: () => { usable()?.use(); play(); showUse(); },
     float: () => hero.float(!hero.floating),
     crawl: () => hero.crawl(!hero.crawling),
@@ -185,7 +185,7 @@ async function start() {
   for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
+    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
@@ -203,7 +203,7 @@ async function start() {
   const usable = () => [thing, car, house].find((o) => o?.label);
   const showUse = () => { for (const s of document.querySelectorAll('[data-do=use] span')) s.textContent = usable()?.label ?? ''; };
   const needs = { use: () => usable(), ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
-  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count', 'offer', 'crawl', 'floor'];
+  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count', 'offer', 'greet', 'sweep', 'hoe', 'smoke', 'crawl', 'floor'];
   const run = (name) => {
     if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;
     if (riding() && onFoot.includes(name)) getOff();

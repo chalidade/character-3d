@@ -145,6 +145,31 @@ def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False
             return K(handL=(.095, chest - .16, .285), poleL=(.8, -.8, -.4), pointL=(-.55, .25, .85), palmL=(-.35, .90, -.2), handR=(-.085 - .05 * j, chest - .115 + .03 * j, .335), poleR=(-.8, -.8, -.4), pointR=(.65, .0, .75), palmR=(.40, -.85, .1),
                      head=(.42, 0, 0), chest=(.06, 0, 0), curl=(.35, .30 + .25 * j))
         once("Count", T(34, f, (.6, 3.9)) + [(4.5, K())], 4.5, prop="Money")
+    rod = lambda up, palm: tuple(np.cross(palm, up))        # which way the fingers point when the hand closes round a rod
+    if "Greet" in extra:                                     # hands together at the chest, with a small bow
+        def f(t):
+            j = np.sin(np.clip((t - .5) / 1.7, 0, 1) * np.pi)
+            return K(handL=(.026, chest - .035, .225 + .02 * j), handR=(-.026, chest - .035, .225 + .02 * j), poleL=(1, -.55, -.35), poleR=(-1, -.55, -.35), pointL=(-.10, .92, .38), pointR=(.10, .92, .38), palmL=(-1, -.05, 0), palmR=(1, -.05, 0),
+                     chest=(.10 * j, 0, 0), turn=(.05 * j, 0, 0), head=(.22 * j, 0, 0), curl=(.04, .04))
+        once("Greet", T(9, f, (.5, 2.3)) + [(2.9, K())], 2.9)
+    if "Sweep" in extra:                                     # both hands on the broom, strokes across the ground in front
+        def f(t):
+            j = np.sin((t - .6) * 3.9); up_ = v([.10 - .26 * j, .80, -.46]); up_ /= np.linalg.norm(up_); h = v([-.13 - .05 * j, hip - .085, .34 + .02 * j]); g = h + up_ * .30
+            palm = v([.9, .0, .42]); palm -= up_ * (palm @ up_); palm /= np.linalg.norm(palm)
+            return K(handR=h, poleR=(-1, -.5, -.6), pointR=rod(up_, palm), palmR=palm, handL=g + palm * .05, poleL=(1, -.6, -.3), pointL=rod(up_, palm), palmL=-palm, chest=(.26, -.10 * j, 0), turn=(.10, -.06 * j, 0), head=(.30, .10 * j, 0),
+                     hips=(.012 * j, -.018, -.01), curl=(.62, .62))
+        once("Sweep", T(40, f, (.6, 4.6)) + [(5.3, K())], 5.3, prop="Broom")
+    if "Hoe" in extra:                                       # up over the shoulder and down into the soil
+        def f(t):
+            c = ((t - .7) / 1.45) % 1; k = np.interp(c, [0, .45, .55, .70, .80, 1], [0, 1, 1, 0, 0, 0]); k = k * k * (3 - 2 * k)      # 1: raised
+            aim = v([0, -.42 + 1.30 * k, .90 - .42 * k]); aim /= np.linalg.norm(aim); h = v([-.10, .60 + .62 * k, .50 - .20 * k]) * [1, hip / .92, 1]; g = h - aim * .34; pr = v([1., 0, 0])
+            return K(handR=h, poleR=(-1, -.3, -.5), pointR=rod(aim, pr), palmR=pr, handL=g + [.05, 0, 0], poleL=(1, -.3, -.5), pointL=rod(aim, pr), palmL=-pr, chest=(.62 - .55 * k, 0, 0), turn=(.42 - .36 * k, 0, 0), head=(.30 - .15 * k, 0, 0),
+                     hips=(0, -.10 + .07 * k, -.10 + .07 * k), footL=fL + [.03, 0, .16], footR=fR + [-.03, 0, -.14], toeR=(.10, -.35, 0), curl=(.68, .68))
+        once("Hoe", T(66, f, (.7, 5.05)) + [(5.7, K())], 5.7, prop="Hoe")
+    if "Smoke" in extra:                                     # a slow draw, the hand comes down, and the smoke goes up
+        low = dict(handR=(-.20, chest - .16, .30), poleR=(-.8, -1, -.2), pointR=(.42, .55, .72), palmR=(.72, -.62, .10)); lips = dict(handR=(-.095, b - .035, .175), poleR=(-.8, -1, .1), pointR=(.62, .78, .05), palmR=(.10, .05, -1))
+        rest = dict(curl=(.25, .30))
+        once("Smoke", [(0, K()), (.7, K(**low, **rest)), (1.4, K(**lips, **rest, head=(.03, -.03, 0))), (2.5, K(**lips, **rest, head=(.0, -.03, 0), chest=(-.05, 0, 0))), (3.3, K(**low, **rest, head=(-.16, .10, 0), chest=(-.04, 0, 0))), (4.6, K(**low, **rest, head=(-.05, .16, 0))), (5.3, K())], 5.3, prop="Cigarette")
     if "Baby" in extra:
         far = lambda a, c: np.linalg.norm(P[J[a]] - P[J[c]])
         thigh, shank, arm = far("LeftUpLeg", "LeftLeg"), far("LeftLeg", "LeftFoot"), far("LeftArm", "LeftForeArm") + far("LeftForeArm", "LeftHand"); trunk = P[J["LeftArm"]][1] - P[J["LeftUpLeg"]][1]; wide = abs(P[J["LeftUpLeg"]][0]); broad = abs(P[J["LeftArm"]][0])

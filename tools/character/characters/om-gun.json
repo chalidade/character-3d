@@ -1,0 +1,151 @@
+{
+ "name": "om-gun",
+ "about": "Om Gun, bos preman terminal, dari model sheet: kemeja batik merah marun, kalung dan jam emas, cincin, tas pinggang, rambut klimis, kumis dan janggut. Bisa merokok.",
+ "scale": 1.08,
+ "head": 1.13,
+ "face_width": [0.03, 0.02],
+ "targets": {
+  "macrodetails/asian-male-young": 0.7,
+  "macrodetails/asian-male-old": 0.3,
+  "macrodetails/universal-male-young-averagemuscle-averageweight": 0.7,
+  "macrodetails/universal-male-old-averagemuscle-averageweight": 0.3,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "expression/units/asian/eye-left-opened-up": 0.35,
+  "expression/units/asian/eye-right-opened-up": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
+  "expression/units/asian/mouth-corner-puller": 0.12
+ },
+ "slim": {
+  "trunk_depth": 0.12,
+  "belly_depth": 0.09,
+  "chest_width": 0.02,
+  "belly_width": 0.12
+ },
+ "arms": {
+  "girth": [1.1, 1.1, 1.32],
+  "length": [0.07, -0.055],
+  "hand": -0.06
+ },
+ "legs": {
+  "girth": [1.08, 1.13, 1.0]
+ },
+ "eyes": {
+  "iris": [1.75, 1.3, 0.98]
+ },
+ "portrait": {
+  "corner": [2321.6, 258.3],
+  "zoom": 4.5643,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [202, 484]],
+   [63, [308, 492]],
+   [6804, [540, 484]],
+   [6847, [434, 492]],
+   [3, [261, 456]],
+   [6787, [481, 456]],
+   [1069, [261, 492]],
+   [7761, [481, 492]],
+   [5055, [298, 614]],
+   [11672, [444, 614]],
+   [302, [371, 642]],
+   [407, [278, 718]],
+   [7167, [464, 718]],
+   [362, [371, 702]],
+   [468, [371, 718]],
+   [591, [371, 744]],
+   [5225, [371, 884]],
+   [5177, [143, 600]],
+   [11789, [599, 600]],
+   [5264, [134, 475]],
+   [11872, [608, 475]]
+  ],
+  "jaw": [
+   [600, 228],
+   [620, 224],
+   [640, 221],
+   [660, 217],
+   [680, 212],
+   [700, 208],
+   [720, 201],
+   [740, 194],
+   [760, 185],
+   [780, 174],
+   [800, 163],
+   [820, 139],
+   [840, 115],
+   [855, 95],
+   [868, 74],
+   [884, 48]
+  ],
+  "skin_area": [
+   [140, 420],
+   [165, 340],
+   [168, 268],
+   [215, 244],
+   [371, 238],
+   [530, 244],
+   [574, 268],
+   [577, 340],
+   [600, 420],
+   [588, 520],
+   [583, 600],
+   [572, 660],
+   [556, 720],
+   [530, 770],
+   [441, 858],
+   [371, 874],
+   [300, 858],
+   [211, 770],
+   [185, 720],
+   [169, 660],
+   [159, 600],
+   [153, 520]
+  ],
+  "ink": 0.6,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.4,
+  "teeth_back": 0.09,
+  "lid": [440, 450],
+  "mouth": 718,
+  "plain": {
+   "area": [[200, 650], [262, 632], [371, 634], [480, 632], [545, 650], [570, 760], [545, 900], [371, 958], [200, 900], [170, 760]],
+   "keep": [[280, 718], [371, 702], [462, 718], [425, 744], [371, 756], [317, 744]]
+  }
+ },
+ "hair": {
+  "style": "swept",
+  "line": 232,
+  "crop": 0.05,
+  "colour": [0.62, 0.6, 0.6]
+ },
+ "wear": "om_gun",
+ "clips": ["Smoke", "Scold", "Count"],
+ "beard": {
+  "colour": [0.09, 0.08, 0.075],
+  "areas": [
+   {
+    "density": 0.98,
+    "poly": [[0, 662], [20, 652], [60, 654], [100, 678], [120, 722], [116, 738], [98, 724], [78, 700], [30, 690], [0, 694]]
+   },
+   {
+    "density": 0.85,
+    "poly": [[0, 756], [26, 758], [14, 782], [0, 786]]
+   },
+   {
+    "density": 0.95,
+    "poly": [[0, 790], [14, 792], [28, 816], [60, 824], [92, 808], [116, 788], [122, 806], [105, 844], [60, 884], [0, 904]]
+   }
+  ]
+ }
+}

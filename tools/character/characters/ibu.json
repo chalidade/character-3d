@@ -1,0 +1,133 @@
+{
+ "name": "ibu",
+ "about": "Ibu (50-an) dari model sheet: jilbab hijau sage, daster bunga krem, jam tangan, sandal cokelat. Bisa menyapu dan memberi salam.",
+ "scale": 1.0,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 0.3,
+  "macrodetails/asian-female-old": 0.7,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 0.203,
+  "macrodetails/universal-female-old-averagemuscle-averageweight": 0.248,
+  "macrodetails/universal-female-young-averagemuscle-maxweight": 0.248,
+  "macrodetails/universal-female-old-averagemuscle-maxweight": 0.303,
+  "expression/units/asian/mouth-corner-puller": 0.1,
+  "armslegs/l-upperarm-fat-incr": 0.5,
+  "armslegs/r-upperarm-fat-incr": 0.5,
+  "armslegs/l-lowerarm-fat-incr": 0.25,
+  "armslegs/r-lowerarm-fat-incr": 0.25,
+  "stomach/stomach-pregnant-incr": 0.2,
+  "buttocks/buttocks-volume-incr": 0.3,
+  "head/head-fat-incr": 0.7,
+  "neck/neck-double-incr": 0.4,
+  "chin/chin-width-incr": 0.5,
+  "cheek/l-cheek-volume-incr": 0.5,
+  "cheek/r-cheek-volume-incr": 0.5
+ },
+ "skin": "middleage_asian_female/middleage_lightskinned_female_diffuse2",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2320.3, 284.0],
+  "zoom": 4.7312,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [200, 484]],
+   [63, [308, 488]],
+   [6804, [542, 484]],
+   [6847, [434, 488]],
+   [3, [261, 456]],
+   [6787, [481, 456]],
+   [1069, [261, 497]],
+   [7761, [481, 497]],
+   [5055, [303, 614]],
+   [11672, [439, 614]],
+   [302, [371, 634]],
+   [407, [268, 682]],
+   [7167, [474, 682]],
+   [362, [371, 672]],
+   [468, [371, 688]],
+   [591, [371, 736]],
+   [5225, [371, 844]],
+   [5177, [142, 600]],
+   [11789, [600, 600]],
+   [5264, [138, 475]],
+   [11872, [604, 475]]
+  ],
+  "jaw": [
+   [600, 229],
+   [620, 225],
+   [640, 221],
+   [660, 213],
+   [680, 202],
+   [700, 192],
+   [720, 176],
+   [740, 160],
+   [760, 140],
+   [780, 118],
+   [800, 96],
+   [820, 73],
+   [840, 50],
+   [844, 46]
+  ],
+  "skin_area": [
+   [155, 440],
+   [185, 350],
+   [222, 296],
+   [275, 254],
+   [371, 236],
+   [467, 254],
+   [520, 296],
+   [557, 350],
+   [587, 440],
+   [586, 520],
+   [584, 600],
+   [568, 660],
+   [531, 720],
+   [480, 770],
+   [426, 818],
+   [371, 834],
+   [315, 818],
+   [261, 770],
+   [211, 720],
+   [173, 660],
+   [158, 600],
+   [155, 520]
+  ],
+  "ink": 0.45,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.3,
+  "lower_lash": 0.6,
+  "teeth_back": 0.09,
+  "lid": [436, 446],
+  "mouth": 688,
+  "jaw_base": [4.72, 4.92],
+  "soft": 0.45
+ },
+ "stout": [0.16, 0.05],
+ "face_width": [0.04, 0.08],
+ "wear": "ibu",
+ "clips": ["Greet", "Sweep"]
+}

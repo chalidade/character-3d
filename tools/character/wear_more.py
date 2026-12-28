@@ -588,11 +588,11 @@ def tidy_hair(b, r, S, style, colour=(.125, .10, .09)):
         b.solid("HairTie", *tube(at + (e1 * np.cos(q)[:, None] + e2 * np.sin(q)[:, None]) * .19, .055, 8, 1, np.tile(ax, (20, 1)), closed=True), w, (.72, .13, .15), .7)
 
 
-def school_bag(b, top, r, F, colour):
+def school_bag(b, top, r, F, colour, size=(1.02, 1.22, .50), drop=1.05):
     """A backpack with a front pocket and two padded straps."""
     c = np.array(colour); sh = b.shoulder
     back = top.outer[0]; back = back[np.abs(back[:, 0]) < .9]
-    half = np.array([1.02, 1.22, .50]); y = sh - 1.05
+    half = np.array(size); y = sh - drop
     z = back[np.abs(back[:, 1] - y) < 1.0][:, 2].min() - half[2] + .06
     v, f = block([0, y, z], half, 5, 32, 16)
     v[:, 2] -= .16 * np.cos((v[:, 1] - y) / half[1] * 1.3) * (v[:, 2] < z)

@@ -1,0 +1,144 @@
+{
+ "name": "pemulung",
+ "about": "Pemulung dari model sheet: topi rimba, kemeja cokelat lusuh, celana bertambal digulung, sandal, karung botol di punggung, pengait besi.",
+ "scale": 1.05,
+ "head": 1.13,
+ "face_width": [0.03, 0.02],
+ "targets": {
+  "macrodetails/asian-male-young": 0.55,
+  "macrodetails/asian-male-old": 0.45,
+  "macrodetails/universal-male-young-averagemuscle-averageweight": 0.55,
+  "macrodetails/universal-male-old-averagemuscle-averageweight": 0.45,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "expression/units/asian/eye-left-opened-up": 0.35,
+  "expression/units/asian/eye-right-opened-up": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
+  "expression/units/asian/mouth-corner-puller": 0.12
+ },
+ "slim": {
+  "trunk_depth": 0.12,
+  "belly_depth": 0.09,
+  "chest_width": 0.02,
+  "belly_width": 0.12
+ },
+ "arms": {
+  "girth": [1.1, 1.1, 1.32],
+  "length": [0.07, -0.055],
+  "hand": -0.06
+ },
+ "legs": {
+  "girth": [1.08, 1.13, 1.0]
+ },
+ "eyes": {
+  "iris": [1.75, 1.3, 0.98]
+ },
+ "portrait": {
+  "corner": [2071.1, 424.5],
+  "zoom": 8.1784,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [200, 484]],
+   [63, [310, 490]],
+   [6804, [542, 484]],
+   [6847, [432, 490]],
+   [3, [261, 457]],
+   [6787, [481, 457]],
+   [1069, [261, 495]],
+   [7761, [481, 495]],
+   [5055, [299, 614]],
+   [11672, [443, 614]],
+   [302, [371, 642]],
+   [407, [272, 716]],
+   [7167, [470, 716]],
+   [362, [371, 698]],
+   [468, [371, 716]],
+   [591, [371, 744]],
+   [5225, [371, 872]],
+   [5177, [151, 600]],
+   [11789, [591, 600]],
+   [5264, [139, 475]],
+   [11872, [603, 475]]
+  ],
+  "jaw": [
+   [600, 220],
+   [620, 216],
+   [640, 213],
+   [660, 208],
+   [680, 202],
+   [700, 196],
+   [720, 185],
+   [740, 175],
+   [760, 163],
+   [780, 149],
+   [800, 136],
+   [820, 112],
+   [840, 88],
+   [855, 69],
+   [868, 50],
+   [870, 48]
+  ],
+  "skin_area": [
+   [150, 430],
+   [165, 382],
+   [250, 362],
+   [371, 352],
+   [490, 362],
+   [578, 382],
+   [592, 430],
+   [582, 520],
+   [575, 600],
+   [563, 660],
+   [540, 720],
+   [507, 770],
+   [434, 844],
+   [371, 860],
+   [307, 844],
+   [234, 770],
+   [201, 720],
+   [178, 660],
+   [167, 600],
+   [159, 520]
+  ],
+  "ink": 0.5,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.4,
+  "lower_lash": 0.4,
+  "teeth_back": 0.09,
+  "lid": [440, 450],
+  "mouth": 716,
+  "plain": {
+   "area": [[210, 655], [262, 638], [371, 642], [480, 638], [532, 655], [532, 728], [480, 756], [262, 756], [210, 728]],
+   "keep": [[272, 714], [371, 702], [470, 714], [425, 742], [371, 754], [317, 742]]
+  }
+ },
+ "skin": "middleage_asian_male/middleage_lightskinned_male_diffuse2",
+ "hair": {
+  "style": null,
+  "line": 232,
+  "crop": 0.05
+ },
+ "wear": "pemulung",
+ "beard": {
+  "colour": [0.2, 0.17, 0.15],
+  "areas": [
+   {
+    "density": 0.55,
+    "poly": [[0, 666], [30, 658], [60, 664], [98, 694], [110, 712], [92, 706], [60, 696], [0, 698]]
+   },
+   {
+    "density": 0.14,
+    "poly": [[0, 790], [80, 776], [66, 856], [0, 868]]
+   }
+  ]
+ }
+}

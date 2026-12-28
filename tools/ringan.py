@@ -28,7 +28,8 @@ SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
 CARE = {"ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
-        "adik": dict(budget=26000, shape=adik), "pemain-ojol": dict(budget=22000), "kakek-darmo": dict(budget=8500)}
+        "adik": dict(budget=26000, shape=adik), "pemain-ojol": dict(budget=22000), "kakek-darmo": dict(budget=8500),
+        "bapak-petani": dict(budget=13500), "anak-sma": dict(budget=14000), "pemulung": dict(budget=14000)}
 # further light copies with some parts left out: the copy's name -> (whose, without)
 ALSO = {"adik": ("anak-sd-bob", {"Backpack", "BagStrap"}), "pemain-ojol": ("pengemudi-ojol", set())}
 

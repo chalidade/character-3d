@@ -1,0 +1,145 @@
+{
+ "name": "bapak-kuli",
+ "about": "Bapak kuli dari model sheet: kemeja krem terbuka, kaus gelap, handuk di leher, topi jerami di punggung, jins digulung, sandal, karung.",
+ "scale": 1.05,
+ "head": 1.13,
+ "face_width": [0.03, 0.02],
+ "targets": {
+  "macrodetails/asian-male-young": 0.65,
+  "macrodetails/asian-male-old": 0.35,
+  "macrodetails/universal-male-young-averagemuscle-averageweight": 0.65,
+  "macrodetails/universal-male-old-averagemuscle-averageweight": 0.35,
+  "measure/measure-shoulder-dist-incr": 0.4,
+  "torso/torso-vshape-incr": 0.4,
+  "hip/hip-scale-horiz-incr": 0.35,
+  "expression/units/asian/eye-left-opened-up": 0.35,
+  "expression/units/asian/eye-right-opened-up": 0.35,
+  "armslegs/l-upperarm-shoulder-muscle-decr": 0.5,
+  "armslegs/r-upperarm-shoulder-muscle-decr": 0.5,
+  "expression/units/asian/mouth-corner-puller": 0.12
+ },
+ "slim": {
+  "trunk_depth": 0.12,
+  "belly_depth": 0.09,
+  "chest_width": 0.02,
+  "belly_width": 0.12
+ },
+ "arms": {
+  "girth": [1.1, 1.1, 1.32],
+  "length": [0.07, -0.055],
+  "hand": -0.06
+ },
+ "legs": {
+  "girth": [1.08, 1.13, 1.0]
+ },
+ "eyes": {
+  "iris": [1.75, 1.3, 0.98]
+ },
+ "portrait": {
+  "corner": [1434.9, 415.3],
+  "zoom": 8.0,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [199, 484]],
+   [63, [309, 492]],
+   [6804, [543, 484]],
+   [6847, [433, 492]],
+   [3, [261, 456]],
+   [6787, [481, 456]],
+   [1069, [261, 496]],
+   [7761, [481, 496]],
+   [5055, [300, 614]],
+   [11672, [442, 614]],
+   [302, [371, 638]],
+   [407, [272, 708]],
+   [7167, [470, 708]],
+   [362, [371, 694]],
+   [468, [371, 710]],
+   [591, [371, 740]],
+   [5225, [371, 864]],
+   [5177, [151, 600]],
+   [11789, [591, 600]],
+   [5264, [139, 475]],
+   [11872, [603, 475]]
+  ],
+  "jaw": [
+   [600, 220],
+   [620, 216],
+   [640, 213],
+   [660, 208],
+   [680, 201],
+   [700, 194],
+   [720, 182],
+   [740, 171],
+   [760, 158],
+   [780, 142],
+   [800, 127],
+   [820, 99],
+   [840, 71],
+   [855, 53],
+   [864, 46]
+  ],
+  "skin_area": [
+   [140, 430],
+   [158, 345],
+   [165, 268],
+   [210, 246],
+   [371, 240],
+   [520, 240],
+   [572, 268],
+   [585, 345],
+   [604, 430],
+   [582, 520],
+   [575, 600],
+   [563, 660],
+   [537, 720],
+   [501, 770],
+   [425, 838],
+   [371, 854],
+   [316, 838],
+   [240, 770],
+   [204, 720],
+   [178, 660],
+   [167, 600],
+   [159, 520]
+  ],
+  "ink": 0.5,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.4,
+  "lower_lash": 0.4,
+  "teeth_back": 0.09,
+  "lid": [440, 450],
+  "mouth": 710,
+  "plain": {
+   "area": [[210, 655], [262, 638], [371, 642], [480, 638], [532, 655], [532, 728], [480, 756], [262, 756], [210, 728]],
+   "keep": [[272, 708], [371, 698], [470, 708], [425, 736], [371, 748], [317, 736]]
+  }
+ },
+ "skin": "middleage_asian_male/middleage_lightskinned_male_diffuse2",
+ "hair": {
+  "style": "style",
+  "line": 232,
+  "crop": 0.05
+ },
+ "wear": "bapak_kuli",
+ "beard": {
+  "colour": [0.17, 0.14, 0.12],
+  "areas": [
+   {
+    "density": 0.6,
+    "poly": [[0, 662], [30, 654], [60, 660], [98, 690], [108, 704], [92, 700], [60, 690], [0, 692]]
+   },
+   {
+    "density": 0.1,
+    "poly": [[0, 790], [70, 780], [60, 850], [0, 860]]
+   }
+  ]
+ }
+}

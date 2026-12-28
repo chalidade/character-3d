@@ -19,6 +19,7 @@ import wear_bayi  # noqa: F401  registers the baby's clothes
 import wear_more  # noqa: F401  more outfits
 import wear_tokoh  # noqa: F401  and the story's own people
 import wear_warga  # noqa: F401  the working men among them
+import wear_keluarga  # noqa: F401  the parents, the station boss, passers-by
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()

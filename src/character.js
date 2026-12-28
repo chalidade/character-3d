@@ -22,6 +22,7 @@ export const EXPRESSIONS = {
   thinking: { browDown: 0.35, browInnerUp: 0.3, pucker: 0.35, squint: 0.3 },
 };
 const ACTIVITY_FACE = { Wave: 'happy', Dance: 'happy', Punch: 'angry', Kick: 'angry', HitReact: 'surprised', Fall: 'surprised', Lying: 'sad', HandsUp: 'surprised', Scold: 'angry', Cheer: 'happy', Offer: 'happy' };
+const HANDS = /^(Ride|Drive|Pedal|HandsUp)/; // no hand left for a bag
 const ROUGH = /^(Punch|Kick|HitReact|Fall|Lying|GetUp|Ride|Drive|Pedal)/; // not lent to children
 
 /**
@@ -60,7 +61,8 @@ export class Character extends THREE.EventDispatcher {
     });
     refineMaterials(gltf.scene);
     this.props = []; // things held only during some clips
-    gltf.scene.traverse((o) => { if (o.name.startsWith('Prop_')) { o.visible = false; this.props.push(o); } });
+    this.bags = []; // things carried all the time, put away while both hands are needed
+    gltf.scene.traverse((o) => { if (o.name.startsWith('Prop_')) { o.visible = false; this.props.push(o); } if (o.name.startsWith('Bawaan_')) this.bags.push(o); });
     this.faces = []; // meshes that carry face shapes
     gltf.scene.traverse((o) => o.morphTargetDictionary && this.faces.push(o));
     this.face = {}; // current weight of every face shape
@@ -174,7 +176,7 @@ export class Character extends THREE.EventDispatcher {
   wave() { return this.#play('Wave'); }
   dance() { return this.#play('Dance'); }
   /**
-   * A gesture only some models have, by the name of its clip: 'Scold', 'Cheer', 'Salute', 'Direct', 'Phone', 'Count' or 'Offer'.
+   * A gesture only some models have, by the name of its clip: 'Scold', 'Cheer', 'Salute', 'Direct', 'Phone', 'Count', 'Offer', 'Greet', 'Sweep', 'Hoe' or 'Smoke'.
    * What it needs in the hand (`info[name].prop`) shows up while it lasts.
    */
   act(name) { return this.#play(name); }
@@ -430,6 +432,7 @@ export class Character extends THREE.EventDispatcher {
       this.reported = activity;
       const prop = (this.info[activity] ?? this.info.Idle)?.prop; // turning on the spot has no clip of its own
       for (const o of this.props) o.visible = !!prop && o.name.startsWith(`Prop_${prop}`);
+      for (const o of this.bags) o.visible = !HANDS.test(activity);
       this.dispatchEvent({ type: 'activity', activity });
     }
   }
