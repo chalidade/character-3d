@@ -2,19 +2,23 @@
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { KATALOG } from '../demo/katalog.js';
+import { pack } from './pak.mjs';
 
 const root = new URL('..', import.meta.url);
 const js = await build({ entryPoints: [new URL('demo/main.js', root).pathname], bundle: true, minify: true, format: 'esm', write: false });
+const models = [...new Set(KATALOG.map((k) => k.file).filter(Boolean))];
+const pak = await pack(models, new URL('assets/', root), new URL('dist/assets/', root)); // the originals are over the 1 GB a page may hold
 const html = (await readFile(new URL('demo/index.html', root), 'utf8'))
   .replace('data-assets="../assets/"', 'data-assets="./assets/"')
   .replace('<script type="module" src="./main.js"></script>',
-    () => `<script type="module">${js.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
+    () => `<script>window.PAK=${JSON.stringify(pak)}</script><script type="module">${js.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
 await mkdir(new URL('dist/', root), { recursive: true });
 await writeFile(new URL('dist/index.html', root), html);
 await Promise.all([
   cp(new URL('demo/park.hdr.jpg', root), new URL('dist/park.hdr.jpg', root)),
   cp(new URL('demo/pindah.html', root), new URL('dist/pindah.html', root)),      // simpanan game dari alamat lama
-  ...KATALOG.filter((k) => k.file).map((k) => cp(new URL(`assets/${k.file}`, root), new URL(`dist/assets/${k.file}`, root))),
   ...KATALOG.map((k) => cp(new URL(`demo/gambar/${k.id}.jpg`, root), new URL(`dist/gambar/${k.id}.jpg`, root))),
 ]);
-console.log(`dist/index.html dan ${KATALOG.length} model`);
+const shared = new Map(Object.values(pak).flatMap(([, ...parts]) => parts.map(([, name, size]) => [name, size])));
+const size = Object.values(pak).reduce((n, [own]) => n + own, 0) + [...shared.values()].reduce((n, s) => n + s, 0);
+console.log(`dist/index.html dan ${KATALOG.length} model, ${Math.round(size / 1e6)} MB (batas GitHub Pages 1000 MB)`);

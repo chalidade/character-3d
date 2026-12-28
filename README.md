@@ -145,3 +145,7 @@ Lihat [tools/character/README.md](tools/character/README.md). Sumber data dan li
 ## Lisensi
 
 Gratis untuk pemakaian nonkomersial dengan kredit ke chalidade. Kalau dijual atau dipakai secara komersial, perlu izin tertulis, kredit, dan royalti yang disepakati. Lengkapnya di [LICENSE.md](LICENSE.md).
+
+## Ukuran halaman demo
+
+Halaman GitHub Pages paling besar 1 GB. Karena itu `npm run build` menaruh model di `dist/` dalam bentuk `.pak` (`tools/pak.mjs`): bagian yang dipakai beberapa model disimpan sekali saja, sisanya dikompres. `demo/pak.js` menyusunnya kembali persis seperti file aslinya. File `.glb` di `assets/` tidak berubah, jadi game dan proyek lain tetap memakainya seperti biasa.

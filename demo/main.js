@@ -7,6 +7,7 @@ import { Horeg } from './horeg.js';
 import { Sirene } from './sirene.js';
 import { Furniture } from '../src/furniture.js';
 import { JENIS, KATALOG } from './katalog.js';
+import { bytes, model } from './pak.js';
 import { SUN, buildWorld, softSpot } from './world.js';
 
 const $ = (s) => document.querySelector(s);
@@ -79,22 +80,9 @@ function skyLight({ image }) {
 }
 
 async function start() {
-  const bytes = async (url, note) => {
-    const res = await fetch(new URL(url, document.baseURI));
-    if (!res.ok) throw new Error(`${url}: ${res.status}`);
-    const parts = [];
-    let size = 0;
-    const total = Number(res.headers.get('content-encoding') ? 0 : res.headers.get('content-length')) / 1e6;
-    for (const reader = res.body.getReader(); ;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value); size += value.length;
-      note?.(size / 1e6, total ? size / 1e6 / total : 0);
-    }
-    return new Blob(parts).arrayBuffer();
-  };
+  const { dataset } = document.documentElement;
   const loaded = {}; // promises, by id
-  const load = (id) => loaded[id] ??= bytes(document.documentElement.dataset.assets + item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
+  const load = (id) => loaded[id] ??= model(dataset.assets, item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
     .then(async (b) => TYPE[item(id).jenis].load(b, item(id).jenis === 'baju' ? { clips: await wearer() } : {})).catch((e) => { delete loaded[id]; throw e; });
   let owner; // the wardrobe is Pemuda's: his clothes come without movements and borrow them from him
   const wearer = () => owner ??= load('pemuda');
