@@ -73,7 +73,7 @@ def pleated(b, r, S, colour, low, top, hem, pleats=22):
     """A short pleated skirt with shorts of the same colour underneath. S, hem: the top that hangs over its waistband."""
     c = np.array(colour); rs = b.room([-3.3, low - .4, -3.0], [3.3, top + .5, 3.1], .07); x = rs.x; y = x[..., 1]; u = np.arctan2(x[..., 0], x[..., 2] - .1)
     fall = ease(top - y, .35, 1.6); pleat = np.abs((u * pleats / (2 * np.pi)) % 1 - .5) * 2
-    F = b.trunk(x, curve([(low - 1, .78), (low, .62), (b.hip, .27), (top - .5, .10), (top, .06)]), square=2.1, loose=lambda y_: ease(top - y_, .3, 1.5)) + .12 * fall * pleat - .20 * fall * ease(x[..., 2], .2, 1.2)
+    F = b.trunk(x, curve([(low - 1, .78), (low, .62), (b.hip, .27), (top - .5, .10), (top, .06)]), square=2.1, loose=lambda y_: ease(top - y_, .3, 1.5)) + .12 * fall * pleat - .40 * fall * ease(x[..., 2], .2, 1.2)      # little flare in front, where it lies on the thighs of someone sitting
     F = np.minimum(F, np.where(np.abs(x[..., 0]) < 1.95, rs.d - .13 * ease(top - y, .2, .8) - .03, 9)); F = np.maximum(F, np.where(y > hem - .05, r.at(S, x.reshape(-1, 3)).reshape(F.shape) + .10, -9))
     trousers(b, c * .92, [(0, .03), (.4, .05), (1, .06)], low - b.ground + .30, top - .15, folds=.01, tris=3000, size=256, under=(r, S, hem))
 

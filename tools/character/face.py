@@ -200,7 +200,7 @@ class Face:
         rx, ry = (P[..., 0] - lip[0]) / .36, (P[..., 1] - lip[1]) / .28
         front = pos[(np.abs(pos[:, 0] - lip[0]) < .03) & (np.abs(pos[:, 1] - lip[1]) < .12), 2].max()
         depth = smooth(front - P[..., 2] - .10 * np.abs(rx) ** 2, .10, .22) * (1 - visible(P, C, self.k)) * (np.hypot(rx, ry) < 1) * (P[..., 2] > front - 1.1) * C
-        depth = depth * ~((P[..., 1] < lip[1] - .10) & ((N[..., 1] < -.1) | (N[..., 0] * np.sign(P[..., 0] - lip[0]) > .3)))      # not the underside of the jaw
+        depth = depth * ~((P[..., 1] < lip[1] - .10) & ((N[..., 1] < -.1) | (N[..., 0] * np.sign(P[..., 0] - lip[0]) > .05)))      # not the underside of the jaw
         depth = gaussian_filter(depth, .8)[..., None]
         out = out * (1 - depth) + np.array([.30, .085, .08]) * depth
         return np.clip(out, 0, 1), tone
