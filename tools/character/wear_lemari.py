@@ -1,5 +1,6 @@
 """The wardrobe: sets of clothes for the main character. Each is a settings file that says "like": "pemuda", so that face and body stay his."""
 import numpy as np
+from PIL import Image
 from scipy.ndimage import gaussian_filter
 from tailor import join, tube, unit, waves
 from wear import (SLACKS, TAPERED, X, Y, Z, arm_line, batik_cloth, belt, block, box, bump, button, canvas_shoes, cloth_height, curve, ease, flap_pocket, head_room, helmet, kemeja, lanyard, on_head, outfit, OUTFITS, peci,
@@ -157,7 +158,11 @@ def beret(b, colour):
 @outfit
 def pns(b):
     """Civil servant's khaki uniform with a pass on a ribbon."""
-    OUTFITS["seragam"](b); drop_pieces(b, "Glass", "Lens", "Frame", "Temple"); shirt = last(b, "Shirt"); r = tall_room(b, b.waist - .9, 5.0, .085); S = shirt_field(b, r, .11, [(0, .08), (1, .1)], [(b.waist, .06), (b.shoulder - .5, .11)], folds=0, loose=.5)
+    OUTFITS["seragam"](b); drop_pieces(b, "Glass", "Lens", "Frame", "Temple"); shirt = last(b, "Shirt")
+    for p in b.pieces:                                      # a paler khaki than the other uniform
+        if p.name.startswith(("Shirt", "Trousers", "Collar", "Epaulette")) and p.pic:
+            p.pic = Image.fromarray(np.clip(np.asarray(p.pic) * np.array([1.02, 1.09, 1.26]), 0, 255).astype(np.uint8))
+    r = tall_room(b, b.waist - .9, 5.0, .085); S = shirt_field(b, r, .11, [(0, .08), (1, .1)], [(b.waist, .06), (b.shoulder - .5, .11)], folds=0, loose=.5)
     lanyard(b, [shirt], r, np.minimum(S, r.d - .02), (.10, .15, .30), b.shoulder - 1.75, card=True, width=.055, half=.50)
 
 
@@ -254,7 +259,7 @@ def pedagang(b):
 
     def pocket(P, N, a, h):
         x, y = P[..., 0], P[..., 1]; e = np.maximum(np.abs(x) - .78, np.abs(y - w + .62) - .36); front = N[..., 2] > 0; return dirt(P, a, (.40, .30, .19), .6, 863), h + front * (.014 * (e < 0) - .018 * bump(e, .015) - .014 * bump(x, .014) * (e < 0))
-    pinny, A, _ = apron(b, r, T, (.72, .58, .40), w + .22, w - 1.45, w, bib=.95, wide=.18, paint=pocket, tie=False); drop_pieces(b, "ApronStraps"); inner = np.where(r.x[..., 1] < w + .3, np.minimum(T, A), T); gap = lambda y: np.interp(y, [hem, b.waist, b.shoulder - .8, b.neck + .2], [.92, .84, .68, .62])
+    pinny, A, _ = apron(b, r, T, (.72, .58, .40), w + .22, max(w - 1.45, hem + .42), w, bib=.95, wide=.18, paint=pocket, tie=False); drop_pieces(b, "ApronStraps"); inner = np.where(r.x[..., 1] < w + .3, np.minimum(T, A), T); gap = lambda y: np.interp(y, [hem, b.waist, b.shoulder - .8, b.neck + .2], [.92, .84, .68, .62])
     weave = plaid((.50, .40, .34), [(.25, .20, (.16, .135, .13), .72), (.75, .035, (.86, .77, .68), .75), (.62, .02, (.86, .77, .68), .55), (.88, .02, (.86, .77, .68), .55)], .82); shirt, S = open_shirt(b, r, (.4, .33, .29), hem - .05, inner, lambda P, N, a, h: (weave(b, P), h), gap); shirt_collar(b, r, S, (.4, .33, .29), .30, tip=.30, paint=lambda P, N: checks(P[..., 0], P[..., 1] - P[..., 2] * .5, (.50, .40, .34), [(.25, .20, (.16, .135, .13), .72), (.75, .035, (.86, .77, .68), .75)], .82))
     G = np.minimum(S, r.d - .05) - .06; towel(b, [shirt, tee, last(b, "Collar")], r, G, (.86, .82, .74), (.78, .70, .58), ends=(b.shoulder - 1.6, b.shoulder - 1.75)); flipflops(b, (.17, .20, .25), (.60, .48, .35))
 

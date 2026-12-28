@@ -194,7 +194,7 @@ def light(src, out, lent):
         m["weights"] = [0] * len(morph); m["extras"] = dict(targetNames=list(morph))
     o.g["meshes"].append(m); o.g["nodes"].append(dict(name="Body", mesh=0, skin=0)); o.g["scenes"][0]["nodes"].append(len(o.g["nodes"]) - 1)
     o.g["extensionsUsed"] = o.g["extensionsRequired"] = ["KHR_mesh_quantization"]
-    for a in g["animations"]:
+    for a in g.get("animations", []):
         if a["name"] not in lent:
             seen = {}; n = dict(name=a["name"], samplers=[], channels=[], **({"extras": a["extras"]} if "extras" in a else {}))
             for ch in a["channels"]:
@@ -205,18 +205,18 @@ def light(src, out, lent):
                         seen[s[k]] = o.acc(raw, q["type"], bounds=k == "input", normalized=q.get("normalized", False))
                     ids.append(seen[s[k]])
                 n["samplers"].append(dict(input=ids[0], output=ids[1], interpolation="LINEAR")); n["channels"].append(dict(sampler=len(n["samplers"]) - 1, target=dict(node=new[ch["target"]["node"]], path=ch["target"]["path"])))
-            o.g["animations"].append(n)
+            o.g.setdefault("animations", []).append(n)
     o.save(out)
     print(f"{Path(out).stem:22s} {Path(out).stat().st_size // 1024:5d} KB  {len(idx) // 3} dari {total:.0f} segitiga  gambar {used[0]}x{used[1]} {len(b.getvalue()) // 1024} KB  selisih {hi * 1000:.1f} mm", flush=True)
 
 
 if __name__ == "__main__":
     src, out, *names = sys.argv[1:]; Path(out).mkdir(parents=True, exist_ok=True)
-    him = File(f"{src}/character.glb").g; bones = lambda g: [g["nodes"][j]["name"] for j in g["skins"][0]["joints"]]; clips = {a["name"] for a in him["animations"]}
+    him = File(f"{src}/character.glb").g; bones = lambda g: [g["nodes"][j]["name"] for j in g["skins"][0]["joints"]]; clips = {a["name"] for a in him.get("animations", [])}
     for p in sorted(Path(src).glob("*.glb")):
         f = File(p)
         if "skins" not in f.g: continue
-        child = any(a["name"] == "Idle" and a.get("extras", {}).get("peaceful") for a in f.g["animations"])       # shorter: sits in his own way
-        staff = {a["name"] for a in f.g["animations"] if a.get("extras", {}).get("prop") == "Cane"}       # he walks and sits leaning on it
+        child = any(a["name"] == "Idle" and a.get("extras", {}).get("peaceful") for a in f.g.get("animations", []))       # shorter: sits in his own way
+        staff = {a["name"] for a in f.g.get("animations", []) if a.get("extras", {}).get("prop") == "Cane"}       # he walks and sits leaning on it
         for name in (p.stem, *(k for k, (of, _) in ALSO.items() if of == p.stem)):
             if not names or name in names: light(p, f"{out}/{name}.glb", set() if bones(f.g) != bones(him) else clips - {"Idle", "SitDown", "SitIdle", "StandUp"} if child else clips - staff)

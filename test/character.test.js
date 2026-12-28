@@ -155,9 +155,13 @@ test('a ghost floats, others refuse, and missing clips are refused too', async (
 
 test('every character file has what the controller cannot do without', async () => {
   const { KATALOG } = await import('../demo/katalog.js');
-  for (const k of KATALOG.filter((k) => ['karakter', 'hantu', 'hewan'].includes(k.jenis))) {
+  for (const k of KATALOG.filter((k) => ['karakter', 'baju', 'hantu', 'hewan'].includes(k.jenis))) {
     const b = await readFile(new URL(`../assets/${k.file}`, import.meta.url));
     const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+    if (k.jenis === 'baju') { // the first character in other clothes, who moves with his movements
+      assert.ok(!g.animations && g.skins[0].joints.map((j) => g.nodes[j].name).join() === json.skins[0].joints.map((j) => json.nodes[j].name).join(), k.id);
+      continue;
+    }
     const clips = Object.fromEntries(g.animations.map((a) => [a.name, a.extras]));
     assert.ok(clips.Idle.loop && clips.Walk.speed > 0 && clips.Run.speed > clips.Walk.speed, k.id);
     assert.ok(g.nodes.some((n) => n.name === 'Head'), k.id);
@@ -178,14 +182,14 @@ const OWN = { kuntilanak: ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'],
   'bu-tini': ['Offer', 'Count'], 'bang-jek': ['Offer', 'Count'], 'bang-udin': ['Offer', 'Count'], 'mandor-gino': ['Direct', 'Phone'], 'pak-hansip': ['Salute', 'Direct'], dodi: ['Phone'], ibu: ['Greet', 'Sweep'], 'bapak-petani': ['Greet', 'Hoe'], 'om-gun': ['Scold', 'Count', 'Smoke'], pencopet: ['Phone', 'Count'], 'anak-sma': ['Phone'], 'ibu-belanja': ['Greet'],
   'bang-rompal': ['Scold', 'Count'],
   'mbak-kebaya': ['Peace', 'Greet'],
-  ...Object.fromEntries(['mbak-kaus-garis', 'mbak-hijab-cokelat', 'mbak-mustard'].map((id) => [id, ['Selfie', 'Peace']])),
+  ...Object.fromEntries(['mbak-kaus-garis', 'mbak-rajut-krem', 'mbak-sweter-biru', 'mbak-kardigan-pink', 'mbak-kardigan-biru', 'mbak-hijab-cokelat', 'mbak-mustard'].map((id) => [id, ['Selfie', 'Peace']])),
   'kakek-darmo': ['Idle', 'Walk', 'SitDown', 'SitIdle', 'StandUp', 'Wave'] };
 
 test('light copies share the bones, are small, and bring only the movements that cannot be lent', async () => {
   const read = async (path) => { const b = await readFile(new URL(path, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
   const bones = (g) => g.skins[0].joints.map((j) => g.nodes[j].name).join();
   const { KATALOG } = await import('../demo/katalog.js');
-  for (const k of KATALOG.filter((k) => ['karakter', 'hantu', 'hewan'].includes(k.jenis))) {
+  for (const k of KATALOG.filter((k) => ['karakter', 'baju', 'hantu', 'hewan'].includes(k.jenis))) {
     const [g, size] = await read(`../assets/ringan/${k.file}`), clips = (g.animations ?? []).map((a) => a.name);
     assert.ok(size < 1e6, k.id);
     assert.equal(g.meshes[0].primitives.length, 1);

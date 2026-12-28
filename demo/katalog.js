@@ -67,7 +67,13 @@ export const KATALOG = [
   { id: 'mbak-kaus-garis', nama: 'Mbak kaus garis', jenis: 'karakter', file: 'mbak-kaus-garis.glb' },
   { id: 'mbak-hijab-cokelat', nama: 'Mbak hijab cokelat', jenis: 'karakter', file: 'mbak-hijab-cokelat.glb' },
   { id: 'mbak-kebaya', nama: 'Mbak kebaya hitam', jenis: 'karakter', file: 'mbak-kebaya.glb' },
+  { id: 'mbak-kardigan-biru', nama: 'Mbak kardigan biru', jenis: 'karakter', file: 'mbak-kardigan-biru.glb' },
+  { id: 'mbak-kardigan-pink', nama: 'Mbak kardigan pink', jenis: 'karakter', file: 'mbak-kardigan-pink.glb' },
+  { id: 'mbak-sweter-biru', nama: 'Mbak sweter biru', jenis: 'karakter', file: 'mbak-sweter-biru.glb' },
+  { id: 'mbak-rajut-krem', nama: 'Mbak rajut krem', jenis: 'karakter', file: 'mbak-rajut-krem.glb' },
   { id: 'mbak-mustard', nama: 'Mbak blus mustard', jenis: 'karakter', file: 'mbak-mustard.glb' },
+  { id: 'pemuda-surjan', nama: 'Surjan lurik', jenis: 'baju', file: 'pemuda-surjan.glb' },
+  { id: 'pemuda-pramuka', nama: 'Seragam pembina pramuka', jenis: 'baju', file: 'pemuda-pramuka.glb' },
   { id: 'bapak-kuli', nama: 'Bapak kuli', jenis: 'karakter', file: 'bapak-kuli.glb' },
   { id: 'pemulung', nama: 'Pemulung', jenis: 'karakter', file: 'pemulung.glb' },
   { id: 'kantor-polisi', nama: 'Kantor polisi', jenis: 'bangunan', file: 'kantor-polisi.glb' },
@@ -143,4 +149,4 @@ export const KATALOG = [
   { id: 'tas-antar', nama: 'Tas antar makanan', jenis: 'properti', file: 'tas-antar.glb' },
   { id: 'celengan', nama: 'Celengan', jenis: 'properti', file: 'celengan.glb' },
 ];
-export const JENIS = { karakter: 'Karakter', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot', properti: 'Properti' };
+export const JENIS = { karakter: 'Karakter', baju: 'Lemari baju Pemuda', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot', properti: 'Properti' };

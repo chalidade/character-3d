@@ -1386,7 +1386,10 @@ def belt(b, y, colour=(.03, .03, .03), buckle=(.55, .55, .56), half=.18, out=.20
         f = np.array([q for i in range(5) for j in range(n) for q in ((i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n), (i * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n))])
         if (np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f[:, 0]] - [middle[0], y, middle[1]])).sum() < 0:
             f = f[:, ::-1]
-        b.solid("Belt", v, f, b.bone(Hips=1), colour, .45)
+        w = b.bone(Hips=1)
+        if over:                                             # a high waist bends with the back
+            w = b.body.weights(v, lambda q, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand", "UpLeg", "Leg")) < .3); w = np.tile(w.reshape(len(rows), n, -1).mean(0), (len(rows), 1))
+        b.solid("Belt", v, f, w, colour, .45)
     z = b.pieces[-1].outer[0]; z = z[np.abs(z[:, 0]) < .3][:, 2].max()
     w, h = plate
     ring_ = np.array([[-w, -h], [w, -h], [w, h], [-w, h]]); v = np.array([[x, y + yy, z + d] for d, k in ((-.02, 1), (.05, 1), (.075, .86)) for x, yy in ring_ * k])
