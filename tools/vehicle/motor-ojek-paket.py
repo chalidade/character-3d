@@ -1,4 +1,5 @@
-"""Green underbone motorbike of a delivery rider: insulated box on the rack with a backrest for the passenger. Measured in pixels of the side view, enlarged four times."""
+"""Green underbone motorbike of a delivery rider: insulated box on the rack with a backrest for the passenger. Measured in pixels of the side view, enlarged four times.
+With `sate` as second word: the same bike in black, with a satay seller's wooden chest and glass case on the rack."""
 import sys
 from functools import partial
 import numpy as np
@@ -8,16 +9,17 @@ from paint import plate as number
 from shape import Build, box, curve, cut, inset, lathe, mapped, tube, unit
 from wheels import bolt, cables, cast, disc_brake, grip, lever, rod, spring, tyre
 
+SATE = sys.argv[2:] == ["sate"]
 solid, panel = (partial(f, h=15) for f in (shape.solid, shape.panel))
 B = Build(.0013, (750, 1036))
 M = B.material
-M("Paint", (.13, .43, .035), .32, coat=1)
+M("Paint", (.13, .43, .035) if not SATE else (.030, .032, .038), .32, coat=1)
 M("Dark", (.032, .034, .040), .45, coat=.4)
 M("Plastic", (.020, .020, .022), .75)
 M("Seat", (.024, .024, .027), .7)
 M("Rubber", (.013, .013, .014), .93)
 M("Wheel", (.022, .022, .025), .4, .4)
-M("Line", (.16, .55, .04), .4)
+M("Line", (.16, .55, .04) if not SATE else (.30, .31, .33), .4)
 M("Steel", (.52, .53, .55), .32, .95)
 M("Tube", (.13, .13, .14), .45, .7)
 M("Alloy", (.40, .41, .43), .40, .85)
@@ -33,7 +35,7 @@ M("Taillight", (.60, .012, .015), .15, glow=(.45, .01, .01), coat=1)
 M("Amber", (.85, .30, .03), .2, glow=(.18, .05, 0), coat=1)
 M("Mirror", (.80, .84, .88), .03, 1)
 M("Screen", (.10, .16, .15), .1, glow=(.12, .26, .22))
-M("Plate", image=number("B 0077 OJK"), rough=.55)
+M("Plate", image=number("B 0077 OJK" if not SATE else "M 0088 STE"), rough=.55)
 
 FW, RW, R = (255, 821, 0), (1248, 821, 0), 215
 HEAD = np.array([592., 262., 0]); LOW = np.array([400., 620., 0])
@@ -114,15 +116,56 @@ for s in (1, -1):
 for s in (1, -1):
     add("Body", "Tube", tube([(1172, 478, s * 112), (1290, 448, s * 104), (1344, 440, s * 98), (1400, 384, s * 98)], 9, 10), tube([(1176, 476, s * 112), (1240, 392, s * 104), (1270, 386, s * 104), (1400, 380, s * 104), (1528, 368, s * 100)], 10, 10), tube([(1236, 392, s * 60), (1222, 350, s * 60), (1220, 270, s * 60)], 10, 10))
 add("Body", "Tube", *[rod((u, 390 - .085 * (u - 1240), -106), (u, 390 - .085 * (u - 1240), 106), 8) for u in (1240, 1330, 1430, 1526)])
-bx = (1380, 245, 0); W = 158; T = lambda m: m.turn((0, 0, 1), -.05, bx)
-add("Body", "Case", T(box((1380, 272, 0), (280, 200, 2 * W), 14)), T(box((1380, 140, 0), (292, 62, 2 * W + 12), 16))); add("Body", "Strap", T(box((1380, 172, 0), (298, 14, 2 * W + 16), 5)))
-for u in (1306, 1452):
-    q = [(u, 106, 0), (u, 106, W + 2), (u, 114, W + 11), (u, 178, W + 13), (u, 186, W + 6), (u, 370, W + 5), (u, 378, W - 10), (u, 378, 0)]
-    p = np.array(q + [(a, b, -w) for a, b, w in q[-2:0:-1]] + q[:1], float); add("Body", "Strap", T(sum((box(((p[i] + p[i + 1]) / 2), (24, np.ptp(p[i:i + 2, 1]) + 6, np.ptp(p[i:i + 2, 2]) + 6), 2) for i in range(1, len(p) - 1)), box((u, 106, 0), (24, 6, 2 * W), 2))))
-for s in (1, -1):                                                 # flap pocket and reflective strip
-    add("Body", "Strap", T(tube([(1318, 208, s * (W + 1)), (1380, 238, s * (W + 1)), (1440, 208, s * (W + 1))], 3, 6))); add("Body", "White", T(box((1380, 330, s * (W + 2)), (116, 14, 4), 0)))
-add("Body", "Strap", T(tube([(1385, 110, -44), (1385, 92, -30), (1385, 92, 30), (1385, 110, 44)], 7, 8))); add("Body", "White", T(box((1522, 300, 0), (4, 16, 240), 1)))
-add("Body", "Seat", box((1218, 280, 0), (38, 130, 214), 16)); add("Body", "Seam", box((1201, 280, 0), (6, 96, 168), 3))
+if not SATE:
+    bx = (1380, 245, 0); W = 158; T = lambda m: m.turn((0, 0, 1), -.05, bx)
+    add("Body", "Case", T(box((1380, 272, 0), (280, 200, 2 * W), 14)), T(box((1380, 140, 0), (292, 62, 2 * W + 12), 16))); add("Body", "Strap", T(box((1380, 172, 0), (298, 14, 2 * W + 16), 5)))
+    for u in (1306, 1452):
+        q = [(u, 106, 0), (u, 106, W + 2), (u, 114, W + 11), (u, 178, W + 13), (u, 186, W + 6), (u, 370, W + 5), (u, 378, W - 10), (u, 378, 0)]
+        p = np.array(q + [(a, b, -w) for a, b, w in q[-2:0:-1]] + q[:1], float); add("Body", "Strap", T(sum((box(((p[i] + p[i + 1]) / 2), (24, np.ptp(p[i:i + 2, 1]) + 6, np.ptp(p[i:i + 2, 2]) + 6), 2) for i in range(1, len(p) - 1)), box((u, 106, 0), (24, 6, 2 * W), 2))))
+    for s in (1, -1):                                                 # flap pocket and reflective strip
+        add("Body", "Strap", T(tube([(1318, 208, s * (W + 1)), (1380, 238, s * (W + 1)), (1440, 208, s * (W + 1))], 3, 6))); add("Body", "White", T(box((1380, 330, s * (W + 2)), (116, 14, 4), 0)))
+    add("Body", "Strap", T(tube([(1385, 110, -44), (1385, 92, -30), (1385, 92, 30), (1385, 110, 44)], 7, 8))); add("Body", "White", T(box((1522, 300, 0), (4, 16, 240), 1)))
+    add("Body", "Seat", box((1218, 280, 0), (38, 130, 214), 16)); add("Body", "Seam", box((1201, 280, 0), (6, 96, 168), 3))
+else:
+    sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/../building")
+    from PIL import Image, ImageDraw, ImageFont
+    from bagian import BLACK
+    from perabot import wood
+    from shape import Mesh
+    M("Kayu", image=wood((156, 98, 58), seed=4), rough=.65); M("KayuTua", image=wood((108, 64, 40), seed=6), rough=.7); M("Kaca", (.80, .88, .90), .05, coat=1, alpha=.22, double=True); M("Sate", (.36, .115, .045), .5, coat=.3); M("Tusuk", (.70, .52, .30), .7); M("Ketupat", image=Image.fromarray((np.kron(np.indices((8, 8)).sum(0) % 2, np.ones((32, 32)))[..., None] * [34, 34, 14] + [128, 158, 72]).astype(np.uint8)), rough=.7); M("Daun", (.13, .30, .06), .6); M("Baki", (.55, .57, .58), .35, .8)
+    im = Image.new("RGB", (640, 420), (238, 206, 150)); q = ImageDraw.Draw(im); q.rectangle((14, 14, 626, 406), outline=(120, 60, 36), width=10)
+    for y, t, n in ((130, "SATE", 170), (270, "KELILING", 112), (356, "10 TUSUK 15 RIBU", 50)):
+        q.text((320, y), t, (170, 40, 30) if n > 60 else (80, 50, 36), ImageFont.truetype(BLACK, n), "mm")
+    M("Papan", image=im, rough=.6); W, u0, u1, v0, v1, top = 188, 1236, 1524, 374, 172, -24; um, ul = (u0 + u1) / 2, u1 - u0; b = lambda m, a0, a1, c0, c1, d0, d1, r=2: add("Body", m, box(((a0 + a1) / 2, (c0 + c1) / 2, (d0 + d1) / 2), (abs(a1 - a0), abs(c1 - c0), abs(d1 - d0)), r))
+    grain = lambda m, k: Mesh(m.p, m.t, m.n, np.stack([(m.p[:, 0] + m.p[:, 2]) / 420 + k, m.p[:, 1] / 420], 1))
+    for c, z in (((um, (v0 + v1) / 2, 0), (ul, v0 - v1, 2 * W)),):
+        add("Body", "Kayu", grain(box(c, z, 3), 0))
+    for u in (u0 + 8, u1 - 8):                                          # posts and rails round the chest
+        for s in (1, -1):
+            add("Body", "KayuTua", grain(box((u, (v0 + v1) / 2, s * (W - 6)), (24, v0 - v1 + 4, 20), 2), .3))
+    for v in (v0 - 8, v1 + 6):
+        add("Body", "KayuTua", grain(box((um, v, 0), (ul + 10, 18, 2 * W + 10), 3), .6))
+    b("KayuTua", u1 - 4, u1 + 4, 214, 344, -2, 2); [add("Body", "Steel", rod((u1 + 2, 280, s * 14), (u1 + 14, 280, s * 14), 6)) for s in (1, -1)]
+    # the glass case with skewers on two trays
+    for u in (u0 + 6, u1 - 6):
+        for s in (1, -1):
+            b("KayuTua", u - 6, u + 6, top, v1, s * W - 6, s * W + 6, 1)
+    for s in (1, -1):
+        add("Body", "Kaca", box((um, (top + v1) / 2, s * (W - 1)), (ul - 20, v1 - top, 2), 0)); b("KayuTua", u0, u1, top - 6, top + 8, s * W - 7, s * W + 7, 1)
+    for u in (u0 + 4, u1 - 4):
+        add("Body", "Kaca", box((u, (top + v1) / 2, 0), (2, v1 - top, 2 * W - 14), 0)); b("KayuTua", u - 6, u + 6, top - 6, top + 8, -W, W, 1)
+    add("Body", "KayuTua", grain(box((um - 60, top - 4, 0), (ul - 120, 10, 2 * W + 16), 2), .1)); b("Baki", u0 + 14, u1 - 14, 74, 79, -W + 12, W - 12, 0); g = np.random.default_rng(4)
+    for v in (166, 72):                                                 # skewers side by side, in two layers
+        b("Daun", u0 + 20, u1 - 20, v - 3, v, -W + 16, W - 16, 0)
+        for l in range(2):
+            for i in range(13 - l):
+                w = (-6 + i + l * .5) * 25; o = g.uniform(-10, 10); y = v - 13 - l * 17; add("Body", "Tusuk", rod((u0 + 24 + o, y, w), (u1 - 34 + o, y, w), 2.4)); [add("Body", "Sate", box((u0 + 118 + o + 29 * n, y, w), (24, 14, 18), 0).turn((1, 0, 0), g.uniform(-.3, .3), (0, y, w))) for n in range(4)]
+    # its name at both sides, rice cakes in woven leaves hanging at the back corner
+    for s in (1, -1):
+        p = box((um, 268, s * (W + 9)), (236, 158, 6), 0); add("Body", "Papan", mapped(p, "side", (um - 118, 189, um + 118, 347) if s > 0 else (um + 118, 189, um - 118, 347)))
+    p = box((u1 + 9, 268, 100), (6, 100, 150), 0); add("Body", "Papan", mapped(p, "front", (175, 218, 25, 318)))
+    for i, (a, v, w) in enumerate(((8, 32, 150), (22, 74, 182), (8, 86, 120), (30, 122, 152), (8, 142, 198), (10, 160, 116))):
+        c = np.array([u1 + 22 + a * .6, v, w - 60.]); m = box(c, (26, 42, 42), 0).turn((1, 0, 0), .785, c); add("Body", "Ketupat", Mesh(m.p, m.t, m.n, np.stack([(m.p[:, 2] + m.p[:, 1]) / 60, (m.p[:, 1] - m.p[:, 2]) / 60], 1))); add("Body", "Daun", tube([(u1 + 4, top + 6, 95), (u1 + 24, top + 26, 95 + (w - 155) * .3), c - [0, 30, 0]], 3, 5))
 
 # --- engine, exhaust, rear wheel ---------------------------------------------------------------
 add("Body", "Engine", solid(curve([(690, 790), (740, 745), (850, 738), (900, 780), (900, 860), (850, 890), (720, 880), (682, 850)], 6), 82, 20), rod((600, 830, 0), (700, 815, 0), 40))
@@ -147,4 +190,4 @@ add("Stand", "Tube", tube([(940, 905, 88), (1010, 912, 108), (1090, 924, 122)], 
 
 at = lambda *q: [round(float(x), 4) for x in B.m(q)[0]]
 B.save(sys.argv[1], dict(kind="motorbike", wheelRadius=[round(R * B.k, 4)] * 2, wheelbase=round((RW[0] - FW[0]) * B.k, 3), seat=at(950, 438, 0), pillion=at(1140, 408, 0),
-                         grips=[at(626, 260, 240), at(626, 260, -240)], feet=[at(820, 886, 176), at(820, 886, -176)], standAngle=1.15), shade=lambda n: n not in ("Strap", "White", "Case"))
+                         grips=[at(626, 260, 240), at(626, 260, -240)], feet=[at(820, 886, 176), at(820, 886, -176)], standAngle=1.15), shade=lambda n: n not in ("Strap", "White", "Case", "Kaca", "Papan"))

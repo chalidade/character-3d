@@ -83,6 +83,7 @@ export const KATALOG = [
   { id: 'motor-matic-ramping', nama: 'Matic ramping', jenis: 'kendaraan', file: 'motor-matic-ramping.glb', clip: 'RideScooter', top: 9 },
   { id: 'motor-anti-banjir', nama: 'Motor anti banjir', jenis: 'kendaraan', file: 'motor-anti-banjir.glb', clip: 'RideTrail', top: 8 },
   { id: 'motor-ojek-paket', nama: 'Motor ojek paket', jenis: 'kendaraan', file: 'motor-ojek-paket.glb', clip: 'RideTrail', top: 8 },
+  { id: 'motor-sate-keliling', nama: 'Motor sate keliling', jenis: 'kendaraan', file: 'motor-sate-keliling.glb', clip: 'RideTrail', top: 8 },
   { id: 'becak', nama: 'Becak', jenis: 'kendaraan', file: 'becak.glb', clip: 'Pedal', top: 3.5 },
   { id: 'mobil-hatchback', nama: 'Mobil hatchback', jenis: 'kendaraan', file: 'mobil-hatchback.glb', clip: 'Drive', top: 8 },
   { id: 'mobil-keluarga', nama: 'Mobil keluarga', jenis: 'kendaraan', file: 'mobil-keluarga.glb', clip: 'Drive', top: 8 },
