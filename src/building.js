@@ -36,7 +36,7 @@ export class Building {
     this.signals = []; // the lights of a traffic light
     scene.traverse((o) => {
       const { openAngle, openScale, openShift } = o.userData;
-      if (openAngle || openScale || openShift) this.movers.push(o);
+      if (openAngle || openScale || openShift || o.userData.shown) this.movers.push(o);
       if (openShift) o.userData.rest = o.position.toArray();
       if (o.isMesh && o.material.userData.signal) this.signals.push(o.material);
       if (/^Clock\d+$/.test(o.name)) this.digits.push(o);
@@ -82,7 +82,8 @@ export class Building {
   /** Put doors, gates and lamps where `power` says. */
   move() {
     for (const o of this.movers) {
-      if (o.userData.openAngle) o.rotation[o.userData.axis ?? (o.name === 'Lid' ? 'x' : 'y')] = o.userData.openAngle * this.power;
+      if (o.userData.shown) o.visible = o.userData.shown === (this.power < 0.5 ? 'shut' : 'open'); // something that looks quite different when folded
+      else if (o.userData.openAngle) o.rotation[o.userData.axis ?? (o.name === 'Lid' ? 'x' : 'y')] = o.userData.openAngle * this.power;
       else if (o.userData.openShift) o.position.fromArray(o.userData.rest.map((v, i) => v + o.userData.openShift[i] * this.power));
       else o.scale.x = 1 + (o.userData.openScale - 1) * this.power;
     }
