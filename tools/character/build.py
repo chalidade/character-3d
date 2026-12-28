@@ -380,7 +380,8 @@ def scalp(skin, P, C, cap_img, hv):
     rng = np.random.default_rng(8)
     n = rng.normal(size=C.shape).astype(np.float32)
     hairs = gaussian_filter(n, (4, .8)); hairs /= hairs.std()
-    root = 1 - smooth(d + .012 * hairs, .012, .06)
+    soft = who["portrait"].get("clean", 0)
+    root = 1 - smooth(d + (.012 + .010 * soft) * hairs, .012 - .012 * soft, .06 + .07 * soft)
     root = (root * (1 - smooth(np.abs(P[..., 0]), .74, .80)))[..., None]   # not on the ears
     return skin * (1 - .9 * root) + np.array([.10, .085, .075]) * .9 * root
 

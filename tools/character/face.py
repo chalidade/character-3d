@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, SMALL, BROW
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, CLEAN, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, SMALL, BROW
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
@@ -16,6 +16,7 @@ def use(portrait):
     FACE = [tuple(p) for p in portrait["skin_area"]]       # clean skin and features: no hair, ears or jaw outline
     INK = portrait["ink"]                                  # how much of the drawn line work is faded out
     NOSTRILS = portrait.get("nostrils", [[342, 616], [400, 616]])
+    CLEAN = portrait.get("clean", 0)                       # 0..1: blotches also taken off temples, jaw and the skin before the ears, and a softer hairline
     LID = portrait.get("lid", [434, 444])                  # rows of bare lid between brow and eye
     BROAD = portrait.get("broad_jaw", False)              # also widen a jaw that is narrower than the drawn one; a pair of depths behind the eyes says where that fades in
     EVEN = portrait.get("even", 0)                         # 0..1: take painted shading off cheeks and forehead
@@ -178,6 +179,10 @@ class Face:
         head = smooth(P[..., 1], self.mid[1] - 2.2, self.mid[1] - 1.8)[..., None] * C[..., None]
         out = np.clip(skin * (ref / np.maximum(low, .05)) ** (.6 * head) * tone, 0, 1)
         pores = np.clip((skin / np.maximum(gaussian_filter(skin, (5, 5, 0)), .05)).mean(-1), .9, 1.06)
+        if CLEAN:
+            k = CLEAN * smooth(P[..., 2], self.mid[2] - 1.25, self.mid[2] - .85) * smooth(P[..., 1], self.mid[1] - 1.45, self.mid[1] - 1.1) * (1 - smooth(np.abs(P[..., 0]), .72, .80)) * C
+            inside = gaussian_filter(k, 14); near = np.stack([gaussian_filter(out[..., i] * k, 14) for i in range(3)], -1) / np.maximum(inside, 1e-3)[..., None]
+            out = out * (1 - k[..., None]) + (.4 * near + .6 * np.median(col[m], 0)) * k[..., None]; pores = pores ** (1 - .7 * k)
         rng = np.random.default_rng(1)
         grain = gaussian_filter(rng.normal(size=a.shape).astype(np.float32), .9)
         col = col * (pores ** (.6 - .4 * SOFT) * (1 + grain * .035 * (1 - .6 * SOFT)))[..., None]
