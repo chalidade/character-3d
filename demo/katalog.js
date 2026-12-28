@@ -92,6 +92,8 @@ export const KATALOG = [
   { id: 'jpo', nama: 'Jembatan penyeberangan', jenis: 'bangunan', file: 'jpo.glb' },
   { id: 'lampu-merah', nama: 'Lampu merah', jenis: 'properti', file: 'lampu-merah.glb' },
   { id: 'tiang-listrik', nama: 'Tiang listrik', jenis: 'properti', file: 'tiang-listrik.glb' },
+  { id: 'angsana', nama: 'Pohon angsana', jenis: 'properti', file: 'angsana.glb' },
+  { id: 'ketapang-kencana', nama: 'Ketapang kencana', jenis: 'properti', file: 'ketapang-kencana.glb' },
   { id: 'pohon-mangga', nama: 'Pohon mangga', jenis: 'properti', file: 'pohon-mangga.glb' },
   { id: 'pohon-pisang', nama: 'Pohon pisang', jenis: 'properti', file: 'pohon-pisang.glb' },
   { id: 'lidah-mertua', nama: 'Lidah mertua', jenis: 'properti', file: 'lidah-mertua.glb' },
