@@ -1,0 +1,125 @@
+{
+ "name": "mbak-kaus-hitam",
+ "about": "Mbak berkaus hitam dari model sheet baju: jins gelap, kalung dan gelang emas, sepatu putih, kuncir tinggi.",
+ "scale": 1.06,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.2,
+  "eyes/l-eye-scale-incr": 0.3,
+  "eyes/r-eye-scale-incr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.35,
+  "cheek/r-cheek-volume-incr": 0.35,
+  "expression/units/asian/mouth-open": -0.08
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2253.5, 258.3],
+  "zoom": 3.8869,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [197, 480]],
+   [63, [313, 494]],
+   [6804, [545, 480]],
+   [6847, [429, 494]],
+   [3, [261, 446]],
+   [6787, [481, 446]],
+   [1069, [261, 503]],
+   [7761, [481, 503]],
+   [5055, [317, 608]],
+   [11672, [425, 608]],
+   [302, [371, 636]],
+   [407, [291, 667]],
+   [7167, [451, 667]],
+   [362, [371, 652]],
+   [468, [371, 680]],
+   [591, [371, 716]],
+   [5225, [371, 806]],
+   [5177, [168, 600]],
+   [11789, [574, 600]],
+   [5264, [161, 475]],
+   [11872, [581, 475]]
+  ],
+  "jaw": [
+   [600, 207],
+   [620, 201],
+   [640, 195],
+   [660, 187],
+   [680, 176],
+   [700, 166],
+   [720, 145],
+   [740, 124],
+   [760, 100],
+   [780, 73],
+   [800, 49],
+   [806, 42]
+  ],
+  "skin_area": [
+   [178, 440],
+   [198, 395],
+   [225, 342],
+   [268, 292],
+   [318, 276],
+   [371, 272],
+   [430, 284],
+   [484, 318],
+   [518, 366],
+   [550, 415],
+   [562, 520],
+   [558, 600],
+   [531, 660],
+   [486, 720],
+   [427, 770],
+   [415, 780],
+   [371, 796],
+   [327, 780],
+   [315, 770],
+   [255, 720],
+   [210, 660],
+   [184, 600],
+   [179, 520]
+  ],
+  "ink": 0.55,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.5,
+  "teeth_back": 0.09,
+  "lid": [430, 440],
+  "mouth": 680,
+  "jaw_base": [4.72, 4.92],
+  "soft": 0.88,
+  "small_mouth": 0.92
+ },
+ "face_width": [0.03, 0.07],
+ "wear": "kaus_hitam",
+ "clips": ["Selfie", "Peace"],
+ "even_skin": 0.9,
+ "skin_tint": [0.98, 0.95, 0.91]
+}

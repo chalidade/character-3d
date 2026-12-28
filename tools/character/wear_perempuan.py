@@ -3,12 +3,12 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
-from tailor import Piece, ease, join, smin, tube, unit, waves
-from wear import (TAPERED, X, Y, Z, Foot, Ribbons, arm_line, armhole, batik_cloth, belt, block, blouse, bump, button, canvas_shoes, cloth_height, curve, flats, glasses, handbag, hijab, locks, neck_chain, outfit,
+from tailor import Piece, ease, join, normals, smin, tube, unit, waves
+from wear import (TAPERED, X, Y, Z, Foot, Ribbons, arm_line, armhole, batik_cloth, belt, block, blouse, bump, button, canvas_shoes, cloth_height, curve, flats, glasses, handbag, head_room, hijab, locks, neck_chain, on_head, outfit,
                   sash, shirt_field, shoes, sleeve_end, smax, trousers, wristwatch)
 from wear_more import bands, lap, on_arm, tall_room
-from wear_keluarga import last, painted, worn_denim
-from wear_tokoh import along, bow, phone, plain_tee
+from wear_keluarga import flipflops, last, painted, worn_denim
+from wear_tokoh import along, bow, parang, phone, plain_tee
 
 ARMS = [s + n for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand")]
 BLACK, DARK, BROWN = (.085, .078, .078), (.135, .098, .082), (.205, .140, .108)          # hair
@@ -543,3 +543,73 @@ def blus_mustard(b):
     top = blouse(b, r, S, hem, crinkle, top=lambda p: b.neck + .30 - p[..., 1], clips=[neck, sleeve_end(b, .74, .4)], cuff=.80, size=2048, tris=11000, curve_=.10)
     sand = (.76, .68, .59); path, n = sash(b, r, np.minimum(S, r.d - .05), (.74, .60, .36), (-.95, b.shoulder + .55), (1.60, b.hip + .62), width=.05, name="Strap"); v, f, _, w = b.pieces.pop().outer; k = np.arange(len(path)); path = np.stack([np.interp(np.linspace(0, len(path), 260, endpoint=False), np.r_[k, len(path)], np.r_[path[:, i], path[0, i]]) for i in range(3)], 1)
     b.solid("Chain", *tube(path, .032 * (1 + .45 * (np.arange(260) % 2)), 5, 1, closed=True), np.repeat(w.reshape(len(k), 4, -1)[:, 0][(np.arange(260) * len(k) // 260)], 5, 0), (.74, .60, .36), .3); purse(b, [top, jeans], (1.42, b.hip + .30), sand, size=(.46, .36, .16)); trainers(b); long_hair(b, r, S, DARK, sleek=False); earrings(b, (.75, .74, .72), drop=.28); neck_chain(b, r, r.d - .01, (.75, .74, .72), drop=.30); phone(b)
+
+
+@outfit
+def kaus_hitam(b):
+    """Plain black tee over dark slim jeans, a gold chain and bracelet, white trainers, a high ponytail and a parted fringe."""
+    hem = b.hip + .05; r = tall_room(b, hem - .7, 6.0, .08, 2.9); black = np.array([.125, .125, .13]); collar = lambda p: b.neck + .16 - .44 * ease(p[..., 2], -.4, .9) - p[..., 1]
+    S = shirt_field(b, r, .085, [(0, .06), (.4, .09), (.8, .14), (1.2, .15)], [(hem - 1, .20), (hem, .18), (b.waist, .14), (b.shoulder - .6, .09)], folds=.055, loose=.55, square=2.2); S = drape(b, r, S); ladies_jeans(b, (.135, .155, .215), b.waist + .1, (r, S, hem))
+
+    def jersey(P, N, low):
+        e = collar(P); return black * (1 + .10 * bump(e, .10))[..., None], cloth_height(P, N, b, 791) - .012 * bump(e - .13, .013) - .010 * arm_line(b, P, .70, .03) - .010 * armhole(b, P, 1.60) - .010 * bump(low(P) - .12, .013)
+    blouse(b, r, S, hem, jersey, top=collar, clips=[sleeve_end(b, .76, .4)], cuff=.80, tris=9000, curve_=.05); neck_chain(b, r, np.minimum(S, r.d - .01), (.80, .62, .28), drop=.42); trainers(b); bracelet(b, "Right"); earrings(b, hoop=.09)
+    ch, tp, zc, v = head_of(b); knot = np.array([0, ch + 2.35, zc - .92]); combed(b, r, S, DARK, [knot], part=0., front=2.08)
+    tail(b, r, S, DARK, [knot + [0, -.02, .08], knot + [0, .14, -.22], knot + [.02, -.10, -.55], knot + [.05, -.95, -.72], knot + [.04, -1.9, -.62], knot + [.08, -2.7, -.50]], [(0, .13), (.12, .18), (.4, .31), (.75, .25), (1, .08)], n=9, wave=.10, seed=9); tie(b, knot + [0, .04, -.04], (0, .5, -1), np.array(DARK) * .7, .20, .07)
+    fringe(b, r, DARK, 1.50, .72, .12, .62, 7, gap=.26); phone(b)
+
+
+def head_cloth(b, colour=(.86, .84, .79)):
+    """A plain cloth wound round the hair and knotted at the back."""
+    r = head_room(b, .055, .16, wide=.6); x, y, z = np.moveaxis(r.x, -1, 0); ch, top, zc, v = head_of(b); zb = v[:, 2].min(); c = np.array(colour)
+    edge = lambda p: p[..., 1] - (ch + 1.12 + 1.02 * ease(p[..., 2], zc - .55, zc + .65)); d = gaussian_filter(np.minimum(r.skin, r.d), .16 / r.h); F = np.maximum(d - .22, y - top - .28)
+    for s, w in ((0, .30), (.42, .20), (-.42, .20)):          # the knot and its two short ends
+        F = smin(F, (np.sqrt(((x - s) / w) ** 2 + ((y - ch - 1.42 + .45 * abs(s)) / .20) ** 2 + ((z - zb + .20) / .20) ** 2) - 1) * .20, .12)
+    F = np.minimum(F, r.d - .11) + .018 * np.sin((y + .45 * x) * 17) * ease(y, ch + 1.3, ch + 1.7)
+
+    def cloth(P, N):
+        k = (P[..., 1] + .45 * P[..., 0]) * 17 / (2 * np.pi); e = edge(P); return c * (1 - .10 * bump(k % 1 - .75, .16))[..., None], .012 * waves(P, (1.2, .5, 1.2), 795) - .014 * bump(e - .10, .016)
+    b.covered = lambda p: edge(p) > .12; b.add("Cap", r, F, 3000, cloth, [edge], weigh=on_head(b), size=1024, hide=.2, smooth=1)
+
+
+def rice_basket(b, at, size=1.0):
+    """A bamboo basket on square feet with a pointed lid, carried on the back."""
+    n = 48; q = np.linspace(0, 2 * np.pi, n, endpoint=False); rows = []
+    for y, k, sq_ in ((-.62, .02, 1), (-.62, .50, .45), (-.30, .66, .7), (.10, .80, 1), (.30, .84, 1), (.30, .92, 1), (.38, .92, 1), (.62, .56, 1), (.86, .20, 1), (.98, .02, 1)):
+        c = lambda t: np.sign(t) * np.abs(t) ** sq_; rows.append(np.stack([k * c(np.cos(q)), np.full(n, y), k * c(np.sin(q))], 1))
+    v = np.vstack(rows) * size; m = len(rows); f = np.array([p for i in range(m - 1) for j in range(n) for p in ((i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n), (i * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n))])
+    f = f if (normals(v, f) * v).sum() > 0 else f[:, ::-1]; at = np.asarray(at, float)
+
+    def weave(P, N):
+        l = (P - at) / size; u = np.arctan2(l[..., 2], l[..., 0]) * 42 / np.pi; w = (l[..., 1] - .35 * np.hypot(l[..., 0], l[..., 2]) * (l[..., 1] > .38)) / .045; k = np.sin(np.pi * u) * np.sin(np.pi * (w + (np.floor(u) % 2))); rim = np.abs(l[..., 1] - .34) < .05
+        return np.where(rim[..., None], np.array([.52, .36, .19]), np.array([.80, .62, .36]) * (.86 + .16 * k)[..., None]), np.where(rim, .02, .016 * k)
+    b.pieces.append(Piece("Bawaan_Bakul", v + at, f, np.tile(b.bone(Spine1=.6, Hips=.4), (len(v), 1)), weave, size=1024, thick=0, rough=.8))
+
+
+@outfit
+def jamu(b):
+    """Seller of herbal drinks: striped green kebaya with gold clasps, brown batik wrap, a sling over the shoulder with a basket on the back, white head cloth, flip-flops."""
+    hem = b.hip - .30; low = b.ground + 1.05; r = tall_room(b, low - .5, 6.0, .085, 2.9); mid = (b.slice[1](b.hip) + b.slice[2](b.hip)) / 2; green, tan, dark = np.array([.115, .165, .125]), np.array([.60, .47, .27]), np.array([.075, .085, .07])
+    S = shirt_field(b, r, .085, [(0, .07), (.5, .09), (1, .11), (1.6, .13), (1.85, .15), (2.2, .10)], [(hem - 1, .19), (hem, .18), (b.hip + .3, .14), (b.waist, .09), (b.shoulder - .6, .09)], folds=.035, loose=.35, square=2.1)
+    skirt = b.trunk(r.x, curve([(low - 1, .10), (b.knee, .14), (b.hip, .07), (b.waist, .04)]), square=2.15, loose=lambda y: .85 * ease(-y, -b.hip, -b.knee)); skirt = np.maximum(skirt, np.where(r.x[..., 1] > hem - .02, S + .09, -9))
+
+    def wrap(P, N):
+        x = P[..., 0]; Q = np.stack([np.sin(np.arctan2(x, P[..., 2] - mid)), P[..., 1], np.cos(np.arctan2(x, P[..., 2] - mid))], -1); a, h = parang(Q, low, (.21, .125, .075), (.74, .55, .35), (.52, .31, .15)); d = x - .34 - .05 * (P[..., 1] - low); fold = bump(d, .028) * (P[..., 2] > mid)
+        return a * (1 - .6 * fold)[..., None], h - .026 * fold + .8 * cloth_height(P, N, b, 797)
+    b.add("Robe", r, skirt, 6500, wrap, [lambda p: p[..., 1] - low, lambda p: b.waist + .3 - p[..., 1]], weigh=lap(b), size=2048, hide=.3, calm=8)
+    v = b.base[b.used]; b.hidden |= set(b.used[(v[:, 1] > low + .35) & (v[:, 1] < b.waist + .1) & (np.abs(v[:, 0]) < 2.0)])
+    S = drape(b, r, S); neck = lambda p: np.where(p[..., 2] > .2, np.maximum(np.abs(p[..., 0]) - .46 * ease(p[..., 1], b.shoulder - .55, b.neck + .1) - .06, b.shoulder - .50 - p[..., 1]), 9); edge = lambda p: p[..., 1] - hem + .22 * bump(np.abs(p[..., 0]) - .1, .35) * (p[..., 2] > mid)
+
+    def lurik(P, N, _=None):
+        x, y = P[..., 0], P[..., 1]; along_ = 0 * x; on = np.zeros(x.shape, bool)
+        for s in ("Left", "Right"):
+            t, q = b.arm(P, s); m = (t > .10) & (q < 1.4) & (np.sign(x) == (1 if s == "Left" else -1)); on |= m; along_ = np.where(m, t * 2.7, along_)
+        side = np.abs(N[..., 0]) > .72; u = np.where(on, along_, np.where(side, P[..., 2] + 5, x)) / .26; k = u % 1; c = np.where((k < .16)[..., None], tan, green); c = np.where(((k > .42) & (k < .50))[..., None], tan * .8, c); c = np.where(((k > .66) & (k < .86))[..., None], dark, c)
+        front = (N[..., 2] > .1) & ~on; panel = (np.abs(x) < .24) & front; c = np.where(panel[..., None], dark * 1.15, c); lapel = bump(np.abs(x) - .24, .016) * front + bump(np.abs(x) - .50, .014) * front; h = cloth_height(P, N, b, 796) - .020 * lapel - .010 * armhole(b, P, 1.60); c = c * (1 - .35 * lapel)[..., None]
+        for i in range(3):
+            yy = b.shoulder - .80 - .42 * i; e = np.maximum(np.abs(x) - .30, np.abs(y - yy) - .055 - .03 * np.abs(np.cos(x * 12))); m = (e < 0) & front; c = np.where(m[..., None], np.array([.78, .60, .26]) * (1 - .4 * (np.hypot(np.abs(x) - .14, y - yy) < .03))[..., None], c); h = h + .03 * m
+        return c * (1 + .05 * waves(P, (.7, .7, .7), 798))[..., None], h
+    top = blouse(b, r, S, hem - .5, lurik, top=lambda p: b.neck + .20 - .40 * ease(p[..., 2], -.4, .9) - p[..., 1], clips=[neck, edge], cuff=1.95, curve_=0, size=2048, tris=11000, sp=.7)
+    path, n = sash(b, r, np.minimum(S, r.d - .05), (.36, .21, .12), (-.95, b.shoulder + .50), (1.30, b.hip + .85), width=.34, name="Sling"); painted(b, "Sling", lambda P, N: parang(P * [1.4, 1, 1.4], low, (.30, .17, .09), (.80, .60, .36), (.60, .38, .18)), 1024)
+    back = b.slice[1](b.waist); rice_basket(b, (.35, b.waist + .35, min(back, b.base[b.used][:, 2].min()) - 1.05), 1.2); flipflops(b, (.60, .44, .26), (.74, .60, .40))
+    ch, tp, zc, v = head_of(b); combed(b, r, S, (.075, .066, .064), [np.array([0, ch + 1.0, v[np.abs(v[:, 1] - ch - 1.0) < .15][:, 2].min() - .05])], part=0., front=2.06); head_cloth(b); earrings(b, hoop=.07)

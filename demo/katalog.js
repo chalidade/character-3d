@@ -71,6 +71,7 @@ export const KATALOG = [
   { id: 'mbak-kardigan-pink', nama: 'Mbak kardigan pink', jenis: 'karakter', file: 'mbak-kardigan-pink.glb' },
   { id: 'mbak-sweter-biru', nama: 'Mbak sweter biru', jenis: 'karakter', file: 'mbak-sweter-biru.glb' },
   { id: 'mbak-rajut-krem', nama: 'Mbak rajut krem', jenis: 'karakter', file: 'mbak-rajut-krem.glb' },
+  { id: 'mbak-terakota', nama: 'Mbak celana terakota', jenis: 'karakter', file: 'mbak-terakota.glb' },
   { id: 'mbak-mustard', nama: 'Mbak blus mustard', jenis: 'karakter', file: 'mbak-mustard.glb' },
   { id: 'pemuda-surjan', nama: 'Surjan lurik', jenis: 'baju', file: 'pemuda-surjan.glb' },
   { id: 'pemuda-pns', nama: 'Seragam dinas PNS', jenis: 'baju', file: 'pemuda-pns.glb' },
