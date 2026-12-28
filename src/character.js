@@ -206,8 +206,10 @@ export class Character extends THREE.EventDispatcher {
    * What it needs in the hand (`info[name].prop`) shows up while it lasts.
    */
   act(name) { return this.#play(name); }
-  /** The cat's long stretch. */
+  /** The long stretch of cats and dogs. */
   stretch() { return this.#play('Stretch'); }
+  /** Animals: graze, or eat off the ground. */
+  eat() { return this.#play('Eat'); }
 
   /**
    * Hit and kick with the right hand and foot. They land `info.Punch.hit` and `info.Kick.hit` seconds in.

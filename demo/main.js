@@ -12,11 +12,11 @@ import { SUN, buildWorld, softSpot } from './world.js';
 const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri',
-  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Greet: 'Memberi salam', Selfie: 'Foto selfie', Peace: 'Pose dua jari', Sweep: 'Menyapu', Hoe: 'Mencangkul', Smoke: 'Merokok', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
+  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Eat: 'Makan', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Greet: 'Memberi salam', Selfie: 'Foto selfie', Peace: 'Pose dua jari', Sweep: 'Menyapu', Hoe: 'Mencangkul', Smoke: 'Merokok', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
 
 const TYPE = { karakter: Character, baju: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture, properti: Furniture };
-const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch',
+const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch', eat: 'Eat',
   scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count', offer: 'Offer', greet: 'Greet', selfie: 'Selfie', peace: 'Peace', sweep: 'Sweep', hoe: 'Hoe', smoke: 'Smoke', crawl: 'Crawl', floor: 'SitFloor' }; // what a button needs from the model
 
 const item = (id) => KATALOG.find((k) => k.id === id);
@@ -135,6 +135,7 @@ async function start() {
     fall: () => (hero.state === 'down' ? hero.getUp() : hero.fall()),
     hands: () => hero.handsUp(hero.state !== 'pose'),
     stretch: () => hero.stretch(),
+    eat: () => hero.eat(),
     scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'), offer: () => hero.act('Offer'), greet: () => hero.act('Greet'), selfie: () => hero.act('Selfie'), peace: () => hero.act('Peace'), sweep: () => hero.act('Sweep'), hoe: () => hero.act('Hoe'), smoke: () => hero.act('Smoke'),
     clothes: () => { if (dressed()) { gallery(true); $('[data-filter=baju]').click(); } },
     use: () => { usable()?.use(); play(); showUse(); },
@@ -188,7 +189,7 @@ async function start() {
   for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
+    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
@@ -206,7 +207,7 @@ async function start() {
   const usable = () => [thing, car, house].find((o) => o?.label);
   const showUse = () => { for (const s of document.querySelectorAll('[data-do=use] span')) s.textContent = usable()?.label ?? ''; };
   const needs = { use: () => usable(), ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
-  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count', 'offer', 'greet', 'selfie', 'peace', 'sweep', 'hoe', 'smoke', 'crawl', 'floor'];
+  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'eat', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count', 'offer', 'greet', 'selfie', 'peace', 'sweep', 'hoe', 'smoke', 'crawl', 'floor'];
   const run = (name) => {
     if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;
     if (riding() && onFoot.includes(name)) getOff();
@@ -284,12 +285,12 @@ async function start() {
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
   const showActivity = (e) => {
-    $('#status').textContent = e.activity === 'Punch' && hero.info.SitIdle?.floor ? 'Mencakar' : LABEL[e.activity];
+    $('#status').textContent = e.activity === 'Punch' && hero.info.SitIdle?.floor ? { Gigit: 'Menggigit', Seruduk: 'Menyeruduk', Patuk: 'Mematuk' }[hero.info.Punch.label] ?? 'Mencakar' : LABEL[e.activity];
     const name = (b, text) => { $(`[data-do=${b}] span`).textContent = text; };
     name('sit', e.activity === 'SitIdle' ? 'Berdiri' : 'Duduk');
     const animal = hero.info.SitIdle?.floor;
     name('fall', e.activity === 'Lying' ? 'Bangun' : animal ? 'Rebahan' : 'Jatuh');
-    name('punch', animal ? 'Cakar' : 'Pukul');
+    name('punch', animal ? hero.info.Punch?.label ?? 'Cakar' : 'Pukul');
     $('[data-do=float]').setAttribute('aria-pressed', hero.floating);
     $('[data-do=crawl]').setAttribute('aria-pressed', !!hero.crawling);
     name('ride', riding() ? 'Turun' : 'Naik');
