@@ -1302,12 +1302,12 @@ def kardigan(b):
     waist = b.waist + .15
     hem = b.waist - .22
     r = b.room([-6, b.hip - 1.4, -2.5], [6, b.base[b.used][:, 1].max() + .6, 2.8], .075)
-    S = shirt_field(b, r, .07, [(0, .08), (.5, .10), (1, .13), (1.6, .12), (1.85, .12), (2.05, .26), (2.3, .3)],
+    S = shirt_field(b, r, .095, [(0, .08), (.5, .10), (1, .13), (1.6, .12), (1.85, .12), (2.05, .26), (2.3, .3)],
                     [(hem - 1, .12), (b.waist, .12), (b.shoulder - .6, .07)], neck=.05, shoulder=.06, folds=.015, slouch=.03, loose=.15, square=2.1)
-    T = np.minimum(r.d - .05, r.skin - .035)                                          # the plain top underneath
+    T = np.minimum(r.d - .065, r.skin - .05)                                          # the plain top underneath
     trousers(b, [.72, .55, .53], [(0, .07), (.4, .10), (1, .16), (1.4, .20), (1.8, .38), (2, .42)], .62, waist, rise=.06, crease=.014, folds=.05, under=(r, S, hem))
     scoop = lambda p: np.where(p[..., 2] > .1, b.shoulder - .42 + .5 * ease(np.abs(p[..., 0]), .35, .95), b.shoulder - .2) - p[..., 1]
-    b.add("Top", r, T, 2600, lambda P, N: (black * .8 * np.ones(P.shape), .004 * waves(P, (2, 2, 2), 131) - .008 * bump(scoop(P) - .08, .012)),
+    b.add("Top", r, T, 4600, lambda P, N: (black * .8 * np.ones(P.shape), .004 * waves(P, (2, 2, 2), 131) - .008 * bump(scoop(P) - .08, .012)),
           [scoop, lambda p: p[..., 1] - hem - .1, lambda p: 1.55 - np.abs(p[..., 0])], size=256, hide=.15, calm=4)
     vee = lambda p: np.where(p[..., 2] > .05, np.where(p[..., 1] > b.shoulder - 1.45, np.abs(p[..., 0]) - np.interp(p[..., 1], [b.shoulder - 1.45, b.shoulder - .5, b.neck + .2], [0, .66, .95]), 9), b.neck - .32 + 1.2 * ease(np.abs(p[..., 0]), .75, 1.15) - p[..., 1])
     gap = lambda p: np.where((p[..., 2] > .05) & (p[..., 1] < b.shoulder - 1.6), np.abs(p[..., 0]) - .42 * ease(b.shoulder - 1.6 - p[..., 1], 0, 1.4), 9)
