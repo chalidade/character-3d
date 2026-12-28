@@ -1,0 +1,124 @@
+{
+ "name": "mbak-rajut-krem",
+ "about": "Mbak berkardigan rajut krem dari model sheet: motif wajik, ujung berumbai, rok lipit putih, sepatu putih, rambut panjang berponi.",
+ "scale": 1.06,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.2,
+  "eyes/l-eye-scale-incr": 0.3,
+  "eyes/r-eye-scale-incr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.35,
+  "cheek/r-cheek-volume-incr": 0.35,
+  "expression/units/asian/mouth-open": -0.08
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2124.6, 270.0],
+  "zoom": 4.2553,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [201, 482]],
+   [63, [307, 492]],
+   [6804, [541, 482]],
+   [6847, [435, 492]],
+   [3, [261, 448]],
+   [6787, [481, 448]],
+   [1069, [261, 500]],
+   [7761, [481, 500]],
+   [5055, [329, 603]],
+   [11672, [413, 603]],
+   [302, [371, 618]],
+   [407, [299, 663]],
+   [7167, [443, 663]],
+   [362, [371, 650]],
+   [468, [371, 669]],
+   [591, [371, 706]],
+   [5225, [371, 797]],
+   [5177, [186, 600]],
+   [11789, [556, 600]],
+   [5264, [158, 475]],
+   [11872, [584, 475]]
+  ],
+  "jaw": [
+   [600, 186],
+   [620, 178],
+   [640, 170],
+   [660, 160],
+   [680, 148],
+   [700, 136],
+   [720, 116],
+   [740, 96],
+   [760, 76],
+   [780, 55],
+   [797, 37]
+  ],
+  "skin_area": [
+   [165, 450],
+   [200, 405],
+   [240, 385],
+   [310, 395],
+   [340, 425],
+   [410, 430],
+   [420, 400],
+   [480, 385],
+   [545, 420],
+   [575, 450],
+   [557, 520],
+   [540, 600],
+   [513, 660],
+   [468, 720],
+   [414, 770],
+   [413, 771],
+   [371, 787],
+   [328, 771],
+   [327, 770],
+   [273, 720],
+   [228, 660],
+   [202, 600],
+   [184, 520]
+  ],
+  "ink": 0.55,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.5,
+  "teeth_back": 0.09,
+  "lid": [432, 442],
+  "mouth": 669,
+  "jaw_base": [4.72, 4.92],
+  "soft": 0.88,
+  "small_mouth": 1
+ },
+ "face_width": [0.03, 0.07],
+ "wear": "rajut_krem",
+ "clips": ["Selfie", "Peace"],
+ "even_skin": 0.9,
+ "skin_tint": [0.98, 0.91, 0.84]
+}

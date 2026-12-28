@@ -20,6 +20,8 @@ import wear_more  # noqa: F401  more outfits
 import wear_tokoh  # noqa: F401  and the story's own people
 import wear_warga  # noqa: F401  the working men among them
 import wear_keluarga  # noqa: F401  the parents, the station boss, passers-by
+import wear_perempuan  # noqa: F401  the young women
+import wear_lemari  # noqa: F401  the main character's wardrobe
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -34,6 +36,10 @@ ap.add_argument("--no-face", action="store_true")
 args = ap.parse_args()
 with open(args.character) as f:
     who = json.load(f)
+LIKE = who.get("like")          # the same person in other clothes: his settings, and only what differs from them here
+if LIKE:
+    with open(f"{args.character.rpartition('/')[0]}/{LIKE}.json") as f:
+        who = {**json.load(f), **who}
 use(who["portrait"])
 WEAR = who.get("wear")          # clothes cut by wear.py; without it the shirt, trousers and belt made here
 MH, AS = args.src + "/makehuman/makehuman/data", args.src + "/makehuman-core/data"
@@ -444,6 +450,11 @@ plain_skin = skin
 if not args.no_face:
     skin, tone = face.paint(skin, head_base, nrm, base_uv, body, roots)
 SP, SC = raster(*skin.shape[1::-1], base_uv, body, head_base)
+if "skin_tint" in who:                                  # a sheet's white light taken out of the skin
+    skin = np.clip(skin * who["skin_tint"], 0, 1)
+if who.get("even_skin"):                                # legs and trunk in the colour of the arms, without the red knees of the photo they come from
+    m = (SC > 0).astype(np.float32); blur = lambda q, s: gaussian_filter(q, s); far = np.stack([blur(skin[..., k] * m, 22) for k in range(3)], -1) / np.maximum(blur(m, 22), 1e-3)[..., None]
+    arms = (np.abs(SP[..., 0]) > 2.6) & (SC > 0); aim = np.median(skin[arms], 0); k = (1 - smooth(SP[..., 1], face.mid[1] - 4.5, face.mid[1] - 2.6))[..., None] * m[..., None] * who["even_skin"]; skin = np.clip(skin * (1 - k + k * aim / np.maximum(far, .05)), 0, 1)
 style = who.get("hair", {"style": "style"})             # None: covered by a scarf or a helmet
 if style is not None:
     cap_img, cap_at = cap(hair.fit(head_base))
@@ -513,7 +524,7 @@ if glow:
 eye_mat = g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.08)
 if glow:
     g.g["materials"][eye_mat].update(emissiveTexture=g.texture(Image.fromarray((np.clip(lit, 0, 1) * 255).astype(np.uint8))), emissiveFactor=[1, 1, 1])
-if glow or who["name"] == "pemuda":                             # pemuda is frozen, down to the last byte
+if glow or "pemuda" in (who["name"], LIKE):                             # pemuda is frozen, down to the last byte
     add("Eyes", eyes, eye_mat, [f[1:] for f in eyes.faces if opaque(f[2])])
 else:                                                           # round irises whatever the eyeball was stretched to, painted with their own glint
     ep = grow(eyes.fit(head_base)); balls = [f[1:] for f in eyes.faces if opaque(f[2])]; at_, tx = np.array([(v, t) for vi, ti in balls for v, t in zip(vi, ti)]).T

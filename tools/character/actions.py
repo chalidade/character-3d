@@ -28,7 +28,7 @@ class Poser:
                     k.add(j)
             self.kids[n] = sorted(k)
         # a standing pose written in our own numbers; every key starts from it
-        self.base = dict(hips=(0, 0, 0), turn=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), curl=(.25, .25))
+        self.base = dict(hips=(0, 0, 0), turn=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), curl=(.25, .25), two=(0, 0))
         for s, sg in SIDES:
             c = s[0]
             hand = J[s + "Hand"]
@@ -65,7 +65,7 @@ class Poser:
                 W[i] = R @ self.stand[i]
             sk.reach(W, r, s, np.array(k["hand" + c]), np.array(k["pole" + c]))
             sk.aim_hand(W, s, np.array(k["point" + c], float), np.array(k["palm" + c], float), share=.6)
-        for s, a in zip(("Left", "Right"), k["curl"]):
+        for s, a, two in zip(("Left", "Right"), k["curl"], k["two"]):
             old = W.copy(); sk.fingers(W[None], a)
             other = [i for n, i in J.items() if not n.startswith(s + "Hand")]
             W[other] = old[other]
@@ -77,6 +77,12 @@ class Poser:
                     R = Rot.align_vectors([d / np.linalg.norm(d)], [b / np.linalg.norm(b)])[0]
                     now = Rot.from_matrix(W[J[s + "Hand"]].T @ W[i])
                     W[i] = W[J[s + "Hand"]] @ (now * Rot.from_rotvec((now.inv() * R).as_rotvec() * min((a - .5) * 2.5, 1))).as_matrix()
+            if two > .02:                                    # index and middle finger stretched out and apart
+                n, _ = sk.palm(s); n = W[J[s + "Hand"]] @ n; flat = old.copy(); sk.fingers(flat[None], 0)
+                for q, d in (("Index", 1), ("Middle", -1)):
+                    turn = Rot.from_rotvec(n * d * .17 * two * (1 if s == "Left" else -1)).as_matrix()
+                    for i in (J[f"{s}Hand{q}{m}"] for m in "1234" if f"{s}Hand{q}{m}" in J):
+                        W[i] = (Rot.from_matrix(W[i]) * Rot.from_rotvec((Rot.from_matrix(W[i]).inv() * Rot.from_matrix(turn @ flat[i])).as_rotvec() * two)).as_matrix()
         return W, r
 
     def play(self, keys, end):
@@ -133,6 +139,13 @@ def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False
         f = lambda t: K(handR=(-.155, b + .015, .085), poleR=(-.7, -1, .1), pointR=(.10, 1, -.12), palmR=(1, .1, -.15), head=(.05 + .03 * np.sin(t * 2.3), .10 * np.sin(t * 1.1), .10), chest=(0, .03 * np.sin(t), 0), curl=(.25, .42),
                         handL=(.20 + .03 * np.sin(t * 2.2), hip + .16 + .03 * np.sin(t * 2.9), .27), poleL=(.7, -.8, -.7), pointL=(-.1, .15, 1), palmL=(-.35, .9, 0))
         once("Phone", T(20, f, (.7, 4.6)) + [(5.3, K())], 5.3, prop="Phone")
+    if "Selfie" in extra:                                    # the phone held out in front, a tilt of the head, two fingers beside the cheek
+        f = lambda t: K(handR=(-.19 + .01 * np.sin(t * 1.7), b + .06 + .008 * np.sin(t * 2.3), .40), poleR=(-.9, -1, 0), pointR=(1, .05, .06), palmR=(.12, .10, -1), handL=(.20, b - .10, .13), poleL=(.8, -1, -.2), pointL=(.18, 1, .05), palmL=(.05, -.05, 1),
+                        head=(-.03, -.10 + .05 * np.sin(t * 1.3), .10 + .03 * np.sin(t * 1.9)), chest=(-.02, -.06, .03), hips=(.012, 0, 0), curl=(.80, .40), two=(1, 0))
+        once("Selfie", T(18, f, (.7, 4.0)) + [(4.7, K())], 4.7, prop="Phone")
+    if "Peace" in extra:                                     # two fingers up beside the face
+        f = lambda t: K(handR=(-.185, b - .03 + .008 * np.sin(t * 3), .17), poleR=(-.9, -1, -.1), pointR=(-.14, 1, .10), palmR=(.05, -.05, 1), head=(-.02, .08, -.10 + .03 * np.sin(t * 2.2)), chest=(0, .05, -.03), curl=(.25, .80), two=(0, 1))
+        once("Peace", T(14, f, (.55, 2.8)) + [(3.4, K())], 3.4)
     if "Offer" in extra:                                     # an open hand towards what is for sale: "please, come in"
         def f(t):
             j = np.sin((t - .55) * 3.2)

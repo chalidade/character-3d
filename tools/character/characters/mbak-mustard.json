@@ -1,0 +1,123 @@
+{
+ "name": "mbak-mustard",
+ "about": "Mbak berblus mustard dari model sheet: lengan balon, jins biru tua, tas kecil berantai, sepatu putih, rambut hitam bergelombang.",
+ "scale": 1.06,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.2,
+  "eyes/l-eye-scale-incr": 0.3,
+  "eyes/r-eye-scale-incr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.35,
+  "cheek/r-cheek-volume-incr": 0.35,
+  "expression/units/asian/mouth-open": -0.08
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2318.1, 266.9],
+  "zoom": 4.0741,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [206, 484]],
+   [63, [315, 493]],
+   [6804, [536, 484]],
+   [6847, [427, 493]],
+   [3, [261, 451]],
+   [6787, [481, 451]],
+   [1069, [261, 498]],
+   [7761, [481, 498]],
+   [5055, [310, 606]],
+   [11672, [432, 606]],
+   [302, [371, 636]],
+   [407, [293, 680]],
+   [7167, [449, 680]],
+   [362, [371, 660]],
+   [468, [371, 687]],
+   [591, [371, 724]],
+   [5225, [371, 818]],
+   [5177, [164, 600]],
+   [11789, [578, 600]],
+   [5264, [154, 475]],
+   [11872, [588, 475]]
+  ],
+  "jaw": [
+   [600, 211],
+   [620, 205],
+   [640, 200],
+   [660, 193],
+   [680, 185],
+   [700, 177],
+   [720, 161],
+   [740, 146],
+   [760, 123],
+   [780, 92],
+   [800, 65],
+   [818, 45]
+  ],
+  "skin_area": [
+   [190, 420],
+   [228, 336],
+   [286, 258],
+   [380, 226],
+   [456, 234],
+   [504, 288],
+   [532, 354],
+   [558, 424],
+   [568, 520],
+   [562, 600],
+   [537, 660],
+   [501, 720],
+   [446, 770],
+   [417, 792],
+   [371, 808],
+   [325, 792],
+   [296, 770],
+   [241, 720],
+   [204, 660],
+   [180, 600],
+   [173, 520]
+  ],
+  "ink": 0.55,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.5,
+  "teeth_back": 0.09,
+  "lid": [435, 445],
+  "mouth": 687,
+  "jaw_base": [4.72, 4.92],
+  "soft": 0.88,
+  "small_mouth": 0.92
+ },
+ "face_width": [0.03, 0.07],
+ "wear": "blus_mustard",
+ "clips": ["Selfie", "Peace"],
+ "even_skin": 0.9,
+ "skin_tint": [0.98, 0.95, 0.91]
+}

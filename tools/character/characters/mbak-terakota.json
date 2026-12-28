@@ -1,0 +1,127 @@
+{
+ "name": "mbak-terakota",
+ "about": "Mbak bercelana terakota dari model sheet: atasan krem, sabuk cokelat, tas anyaman, kacamata di kepala, rambut dikuncir rendah.",
+ "scale": 1.05,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 0.55,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.2,
+  "eyes/l-eye-scale-incr": 0.3,
+  "eyes/r-eye-scale-incr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.5,
+  "cheek/r-cheek-volume-incr": 0.5,
+  "expression/units/asian/mouth-open": -0.08,
+  "macrodetails/universal-female-young-averagemuscle-maxweight": 0.45
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2290.2, 277.8],
+  "zoom": 4.2553,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [197, 484]],
+   [63, [310, 494]],
+   [6804, [545, 484]],
+   [6847, [432, 494]],
+   [3, [261, 448]],
+   [6787, [481, 448]],
+   [1069, [261, 498]],
+   [7761, [481, 498]],
+   [5055, [310, 606]],
+   [11672, [432, 606]],
+   [302, [371, 632]],
+   [407, [279, 674]],
+   [7167, [463, 674]],
+   [362, [371, 655]],
+   [468, [371, 687]],
+   [591, [371, 727]],
+   [5225, [371, 824]],
+   [5177, [151, 600]],
+   [11789, [591, 600]],
+   [5264, [143, 475]],
+   [11872, [599, 475]]
+  ],
+  "jaw": [
+   [600, 222],
+   [620, 216],
+   [640, 210],
+   [660, 201],
+   [680, 189],
+   [700, 178],
+   [720, 164],
+   [740, 151],
+   [760, 132],
+   [780, 106],
+   [800, 81],
+   [820, 50],
+   [824, 44]
+  ],
+  "skin_area": [
+   [172, 420],
+   [222, 352],
+   [255, 298],
+   [298, 258],
+   [371, 238],
+   [445, 258],
+   [490, 298],
+   [520, 352],
+   [560, 420],
+   [580, 520],
+   [575, 600],
+   [550, 660],
+   [511, 720],
+   [463, 770],
+   [429, 798],
+   [371, 814],
+   [312, 798],
+   [279, 770],
+   [230, 720],
+   [191, 660],
+   [167, 600],
+   [161, 520]
+  ],
+  "ink": 0.55,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.5,
+  "teeth_back": 0.09,
+  "lid": [432, 442],
+  "mouth": 687,
+  "jaw_base": [4.72, 4.92],
+  "soft": 0.88,
+  "small_mouth": 0.88
+ },
+ "face_width": [0.03, 0.07],
+ "wear": "celana_terakota",
+ "clips": ["Selfie", "Peace"],
+ "stout": [0.06, 0.02],
+ "even_skin": 0.9,
+ "skin_tint": [1, 1, 1]
+}

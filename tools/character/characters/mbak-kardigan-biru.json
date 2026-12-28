@@ -1,0 +1,125 @@
+{
+ "name": "mbak-kardigan-biru",
+ "about": "Mbak berkardigan biru dari model sheet: kerah merah muda, pita, rok lipit hitam, sepatu datar krem, rambut panjang setengah dikuncir.",
+ "scale": 1.06,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.2,
+  "eyes/l-eye-scale-incr": 0.3,
+  "eyes/r-eye-scale-incr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.35,
+  "cheek/r-cheek-volume-incr": 0.35,
+  "expression/units/asian/mouth-open": -0.08
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2130.6, 298.0],
+  "zoom": 4.3137,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [197, 482]],
+   [63, [310, 492]],
+   [6804, [545, 482]],
+   [6847, [432, 492]],
+   [3, [261, 450]],
+   [6787, [481, 450]],
+   [1069, [261, 498]],
+   [7761, [481, 498]],
+   [5055, [326, 605]],
+   [11672, [416, 605]],
+   [302, [371, 620]],
+   [407, [301, 672]],
+   [7167, [441, 672]],
+   [362, [371, 657]],
+   [468, [371, 679]],
+   [591, [371, 720]],
+   [5225, [371, 806]],
+   [5177, [172, 600]],
+   [11789, [570, 600]],
+   [5264, [155, 475]],
+   [11872, [587, 475]]
+  ],
+  "jaw": [
+   [600, 199],
+   [620, 191],
+   [640, 183],
+   [660, 175],
+   [680, 166],
+   [700, 158],
+   [720, 140],
+   [740, 123],
+   [760, 99],
+   [780, 67],
+   [800, 47],
+   [806, 41]
+  ],
+  "skin_area": [
+   [170, 440],
+   [200, 385],
+   [310, 385],
+   [322, 250],
+   [371, 225],
+   [410, 235],
+   [455, 310],
+   [470, 380],
+   [540, 385],
+   [575, 440],
+   [564, 520],
+   [554, 600],
+   [528, 660],
+   [492, 720],
+   [432, 770],
+   [417, 780],
+   [371, 796],
+   [325, 780],
+   [309, 770],
+   [249, 720],
+   [213, 660],
+   [188, 600],
+   [177, 520]
+  ],
+  "ink": 0.55,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.5,
+  "teeth_back": 0.09,
+  "lid": [434, 444],
+  "mouth": 679,
+  "jaw_base": [4.72, 4.92],
+  "soft": 0.88,
+  "small_mouth": 1
+ },
+ "face_width": [0.03, 0.07],
+ "wear": "kardigan_biru",
+ "clips": ["Selfie", "Peace"],
+ "even_skin": 0.9,
+ "skin_tint": [0.98, 0.91, 0.84]
+}

@@ -1,0 +1,126 @@
+{
+ "name": "mbak-kebaya",
+ "about": "Mbak berkebaya dari model sheet: kebaya brokat hitam, kain batik abu-abu, sandal, dua kuncir rendah berpita putih.",
+ "scale": 1.06,
+ "head": 1.12,
+ "targets": {
+  "macrodetails/asian-female-young": 1,
+  "macrodetails/universal-female-young-averagemuscle-averageweight": 1,
+  "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.4,
+  "expression/units/asian/mouth-corner-puller": 0.2,
+  "eyes/l-eye-scale-incr": 0.3,
+  "eyes/r-eye-scale-incr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.35,
+  "cheek/r-cheek-volume-incr": 0.35,
+  "expression/units/asian/mouth-open": -0.08
+ },
+ "skin": "young_asian_female/young_lightskinned_female_diffuse3",
+ "slim": {
+  "trunk_depth": 0,
+  "belly_depth": 0,
+  "chest_width": 0,
+  "belly_width": 0
+ },
+ "arms": {
+  "girth": [1, 1, 1],
+  "length": [0, 0],
+  "hand": 0
+ },
+ "legs": {
+  "girth": [1, 1, 1]
+ },
+ "eyes": {
+  "iris": [2.3, 1.45, 0.95]
+ },
+ "hair": null,
+ "portrait": {
+  "corner": [2276.2, 267.3],
+  "zoom": 3.9855,
+  "eyes": [
+   [261, 475],
+   [481, 475]
+  ],
+  "landmarks": [
+   [20, [203, 484]],
+   [63, [312, 492]],
+   [6804, [539, 484]],
+   [6847, [430, 492]],
+   [3, [261, 450]],
+   [6787, [481, 450]],
+   [1069, [261, 499]],
+   [7761, [481, 499]],
+   [5055, [318, 610]],
+   [11672, [424, 610]],
+   [302, [371, 638]],
+   [407, [295, 672]],
+   [7167, [447, 672]],
+   [362, [371, 655]],
+   [468, [371, 681]],
+   [591, [371, 716]],
+   [5225, [371, 812]],
+   [5177, [166, 600]],
+   [11789, [576, 600]],
+   [5264, [151, 475]],
+   [11872, [591, 475]]
+  ],
+  "jaw": [
+   [600, 209],
+   [620, 201],
+   [640, 193],
+   [660, 185],
+   [680, 175],
+   [700, 166],
+   [720, 153],
+   [740, 140],
+   [760, 119],
+   [780, 89],
+   [800, 61],
+   [812, 45]
+  ],
+  "skin_area": [
+   [162, 440],
+   [208, 394],
+   [252, 382],
+   [266, 302],
+   [294, 256],
+   [340, 232],
+   [410, 232],
+   [442, 292],
+   [478, 372],
+   [538, 396],
+   [583, 440],
+   [569, 520],
+   [560, 600],
+   [529, 660],
+   [493, 720],
+   [442, 770],
+   [421, 786],
+   [371, 802],
+   [320, 786],
+   [299, 770],
+   [248, 720],
+   [212, 660],
+   [182, 600],
+   [172, 520]
+  ],
+  "ink": 0.55,
+  "nostrils": [
+   [335, 616],
+   [407, 616]
+  ],
+  "broad_jaw": [-1.35, -0.9],
+  "even": 0.35,
+  "lower_lash": 0.5,
+  "teeth_back": 0.09,
+  "lid": [434, 444],
+  "mouth": 681,
+  "jaw_base": [4.72, 4.92],
+  "soft": 0.88,
+  "small_mouth": 0.92
+ },
+ "face_width": [0.03, 0.07],
+ "wear": "kebaya_hitam",
+ "clips": ["Greet", "Peace"],
+ "even_skin": 0.9,
+ "skin_tint": [0.98, 0.95, 0.91]
+}

@@ -1369,14 +1369,14 @@ def glasses(b, lens=(.02, .02, .025), alpha=None, frame=(.12, .12, .13), wide=.3
         v, f = join(*lenses); b.solid("Lenses", place(v), f, out, lens, .06, alpha=alpha)
 
 
-def belt(b, y, colour=(.03, .03, .03), buckle=(.55, .55, .56), half=.18, out=.20, plate=(.26, .15)):
+def belt(b, y, colour=(.03, .03, .03), buckle=(.55, .55, .56), half=.18, out=.20, plate=(.26, .15), over=None):
     r = b.room([-2.6, y - .6, -2.2], [2.6, y + .6, 2.4], .07, .16)
-    if b.cut_legs is None and "school" not in b.who:
+    if not over and b.cut_legs is None and "school" not in b.who:
         b.add("Belt", r, r.d - out, 1000, lambda P, N: (np.array(colour) * np.ones(P.shape), .010 * (bump(np.abs(P[..., 1] - y) - half + .05, .012))),
               [lambda p: half - np.abs(p[..., 1] - y)], size=512, hide=None, thick=.04, turn=.05, rough=.45, calm=20, fine=.5,
               allow=lambda q, w: sum(w[:, b.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand", "UpLeg", "Leg")) < .3)
     else:                                                   # a stiff hoop round whatever is worn there
-        worn = [p.outer[0] for p in b.pieces if p.name in ("Trousers", "Shirt")]
+        worn = [p.outer[0] for p in b.pieces if p.name in (over or ("Trousers", "Shirt"))]
         worn = np.vstack([v[(np.abs(v[:, 1] - y) < half) & (np.abs(v[:, 0]) < 2.2)] for v in worn])
         hoop = np.array(MultiPoint(worn[:, [0, 2]]).convex_hull.buffer(.035).exterior.coords)
         n = 72; far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(hoop, axis=0), axis=1))]; at = np.linspace(0, far[-1], n, endpoint=False)

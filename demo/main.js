@@ -12,12 +12,12 @@ import { SUN, buildWorld, softSpot } from './world.js';
 const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri',
-  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Greet: 'Memberi salam', Sweep: 'Menyapu', Hoe: 'Mencangkul', Smoke: 'Merokok', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
+  Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Greet: 'Memberi salam', Selfie: 'Foto selfie', Peace: 'Pose dua jari', Sweep: 'Menyapu', Hoe: 'Mencangkul', Smoke: 'Merokok', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
   RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
 
-const TYPE = { karakter: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture, properti: Furniture };
+const TYPE = { karakter: Character, baju: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture, properti: Furniture };
 const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch',
-  scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count', offer: 'Offer', greet: 'Greet', sweep: 'Sweep', hoe: 'Hoe', smoke: 'Smoke', crawl: 'Crawl', floor: 'SitFloor' }; // what a button needs from the model
+  scold: 'Scold', cheer: 'Cheer', salute: 'Salute', direct: 'Direct', phone: 'Phone', count: 'Count', offer: 'Offer', greet: 'Greet', selfie: 'Selfie', peace: 'Peace', sweep: 'Sweep', hoe: 'Hoe', smoke: 'Smoke', crawl: 'Crawl', floor: 'SitFloor' }; // what a button needs from the model
 
 const item = (id) => KATALOG.find((k) => k.id === id);
 
@@ -95,7 +95,9 @@ async function start() {
   };
   const loaded = {}; // promises, by id
   const load = (id) => loaded[id] ??= bytes(document.documentElement.dataset.assets + item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
-    .then((b) => TYPE[item(id).jenis].load(b)).catch((e) => { delete loaded[id]; throw e; });
+    .then(async (b) => TYPE[item(id).jenis].load(b, item(id).jenis === 'baju' ? { clips: await wearer() } : {})).catch((e) => { delete loaded[id]; throw e; });
+  let owner; // the wardrobe is Pemuda's: his clothes come without movements and borrow them from him
+  const wearer = () => owner ??= load('pemuda');
   let busy = (text) => { $('#load').textContent = text; };
   const wanted = location.hash.slice(1).split('+').map(item).filter(Boolean);
   let who = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? 'pemuda';
@@ -133,7 +135,8 @@ async function start() {
     fall: () => (hero.state === 'down' ? hero.getUp() : hero.fall()),
     hands: () => hero.handsUp(hero.state !== 'pose'),
     stretch: () => hero.stretch(),
-    scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'), offer: () => hero.act('Offer'), greet: () => hero.act('Greet'), sweep: () => hero.act('Sweep'), hoe: () => hero.act('Hoe'), smoke: () => hero.act('Smoke'),
+    scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'), offer: () => hero.act('Offer'), greet: () => hero.act('Greet'), selfie: () => hero.act('Selfie'), peace: () => hero.act('Peace'), sweep: () => hero.act('Sweep'), hoe: () => hero.act('Hoe'), smoke: () => hero.act('Smoke'),
+    clothes: () => { if (dressed()) { gallery(true); $('[data-filter=baju]').click(); } },
     use: () => { usable()?.use(); play(); showUse(); },
     float: () => hero.float(!hero.floating),
     crawl: () => hero.crawl(!hero.crawling),
@@ -185,7 +188,7 @@ async function start() {
   for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
+    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
@@ -203,7 +206,7 @@ async function start() {
   const usable = () => [thing, car, house].find((o) => o?.label);
   const showUse = () => { for (const s of document.querySelectorAll('[data-do=use] span')) s.textContent = usable()?.label ?? ''; };
   const needs = { use: () => usable(), ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
-  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count', 'offer', 'greet', 'sweep', 'hoe', 'smoke', 'crawl', 'floor'];
+  const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count', 'offer', 'greet', 'selfie', 'peace', 'sweep', 'hoe', 'smoke', 'crawl', 'floor'];
   const run = (name) => {
     if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;
     if (riding() && onFoot.includes(name)) getOff();
@@ -301,6 +304,7 @@ async function start() {
     if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
     $('[data-tab=kendaraan]').hidden = !['ride', 'doors', 'boot'].some((n) => needs[n]()); // a ghost can't ride a motorbike
     for (const n in needs) for (const b of document.querySelectorAll(`[data-do=${n}]`)) b.hidden = !needs[n]();
+    $('[data-do=clothes]').hidden = !dressed();
     for (const n in CLIP) $(`[data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
     for (const b of document.querySelectorAll('[data-face]')) b.hidden = !Object.keys(EXPRESSIONS[b.dataset.face]).some((n) => n in hero.face);
     if ($('[data-tab=kendaraan]').hidden && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
@@ -316,7 +320,7 @@ async function start() {
     const row = document.createElement('div');
     row.className = 'cards';
     h.dataset.kind = row.dataset.kind = jenis;
-    for (const k of KATALOG.filter((k) => k.jenis === jenis)) {
+    for (const k of [...(jenis === 'baju' ? [{ ...item('pemuda'), nama: 'Baju biasa' }] : []), ...KATALOG.filter((k) => k.jenis === jenis)]) {
       const b = document.createElement('button');
       b.dataset.id = k.id;
       const pic = new Image(320, 320);
@@ -326,9 +330,11 @@ async function start() {
     }
     $('#cards').append(h, row);
   }
+  const dressed = () => 'baju' in JENIS && (who === 'pemuda' || item(who).jenis === 'baju');
   for (const [id, text] of [['', 'Semua'], ...Object.entries(JENIS)]) {
     const b = Object.assign(document.createElement('button'), { textContent: text });
     b.setAttribute('aria-pressed', !id);
+    b.dataset.filter = id;
     b.addEventListener('click', () => {
       for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
       for (const el of document.querySelectorAll('[data-kind]')) el.hidden = Boolean(id) && el.dataset.kind !== id;
