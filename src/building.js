@@ -31,12 +31,12 @@ export class Building {
     this.on = Boolean(this.info.open);
     this.power = Number(this.on); // follows `on` smoothly
     this.shut = [this.info.shut ?? []].flat(this.info.shut?.[0]?.length ? 1 : 0).filter((b) => b.length); // blocks that only a shut door makes
-    this.movers = []; // doors and gates that `use()` opens: they turn by `openAngle`, slide by `openShift` or fold up to `openScale` of their width
+    this.movers = []; // doors and gates that `use()` opens: they turn by `openAngle`, slide by `openShift`, fold up to `openScale` of their width or, like a rope, grow to `openStretch` of their length
     this.digits = []; // the segments of a clock
     this.signals = []; // the lights of a traffic light
     scene.traverse((o) => {
-      const { openAngle, openScale, openShift } = o.userData;
-      if (openAngle || openScale || openShift || o.userData.shown) this.movers.push(o);
+      const { openAngle, openScale, openShift, openStretch } = o.userData;
+      if (openAngle || openScale || openShift || openStretch || o.userData.shown) this.movers.push(o);
       if (openShift) o.userData.rest = o.position.toArray();
       if (o.isMesh && o.material.userData.signal) this.signals.push(o.material);
       if (/^Clock\d+$/.test(o.name)) this.digits.push(o);
@@ -85,6 +85,7 @@ export class Building {
       if (o.userData.shown) o.visible = o.userData.shown === (this.power < 0.5 ? 'shut' : 'open'); // something that looks quite different when folded
       else if (o.userData.openAngle) o.rotation[o.userData.axis ?? (o.name === 'Lid' ? 'x' : 'y')] = o.userData.openAngle * this.power;
       else if (o.userData.openShift) o.position.fromArray(o.userData.rest.map((v, i) => v + o.userData.openShift[i] * this.power));
+      else if (o.userData.openStretch) o.scale.y = 1 + (o.userData.openStretch - 1) * this.power;
       else o.scale.x = 1 + (o.userData.openScale - 1) * this.power;
     }
     if (this.info.use) this.lights = this.power;
