@@ -127,8 +127,8 @@ class Lapak(Row):
                     self.sachets()
                 elif m == "Kaca":
                     self.lit("Kaca", pane(False), pane(True), .10)
-                elif m in ("Lamp", "Neon", "Ember"):
-                    self.lamp(m, *dict(Lamp=((.95, .92, .84), (1, .88, .66), 2.2), Neon=((1, .86, .55), (1, .74, .34), 2.4), Ember=((.80, .16, .03), (1, .26, .03), 1.6))[m])
+                elif m in ("Lamp", "Neon", "Ember", "Lampion"):
+                    self.lamp(m, *dict(Lamp=((.95, .92, .84), (1, .88, .66), 2.2), Neon=((1, .86, .55), (1, .74, .34), 2.4), Ember=((.80, .16, .03), (1, .26, .03), 1.6), Lampion=((.86, .54, .20), (1, .62, .26), 1.6))[m])
                 else:
                     self.food(m)
         lost = {m for _, m in self.B.parts} - set(self.B.mats); assert not lost, lost

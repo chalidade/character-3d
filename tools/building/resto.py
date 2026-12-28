@@ -11,7 +11,7 @@ LOOK["BataR"] = lambda M, n: M(n, image=bricks((168, 96, 70), (178, 164, 150), 1
 LOOK["Jati"] = lambda M, n: M(n, image=wood((170, 118, 72), seed=18), rough=.6)
 LOOK["Kulit"] = lambda M, n: M(n, lin((176, 98, 58)), .55, coat=.1)
 LOOK["Kerikil"] = lambda M, n: M(n, image=image((196, 188, 172), noise(256, (2, .12), (5, .06), (40, .03), seed=6)), rough=.95)
-LOOK["Rumput"] = lambda M, n: M(n, image=image((112, 144, 74), noise(256, (2, .16), (16, .10), (60, .08), seed=8)), rough=.95)
+LOOK["Rumput"] = lambda M, n: M(n, image=image((122, 142, 88), noise(256, (1, .10), (3, .10), (60, .04), seed=8)), rough=.95)
 LOOK["Surya"] = lambda M, n: M(n, lin((30, 50, 92)), .15, .3, coat=.6)
 LOOK["HijauTua"] = lambda M, n: M(n, lin((52, 92, 88)), .55, double=True)
 LOOK["RotanA"] = lambda M, n: M(n, lin((196, 148, 92)), .7)
