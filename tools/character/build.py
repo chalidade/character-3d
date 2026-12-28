@@ -478,6 +478,18 @@ def add(name, proxy, mat, faces=None, pos=None, normals=None, expressive=False):
            morphs(proxy.fit, [f[0] for f in faces]) if expressive else None)
 
 
+def iris_picture(colour, pupil, n=512):
+    """A brown eye from the front: radius .16 of the picture. Soft rim, fibres, a round pupil and the reflection of a window."""
+    y, x = (np.mgrid[:n, :n] + .5) / n; x, y = (x - .5) / .16, (.5 - y) / .16; r, t = np.hypot(x, y), np.arctan2(y, x); rng = np.random.default_rng(5)
+    fibre = sum(np.interp(t, np.linspace(-np.pi, np.pi, k + 1), np.r_[v := rng.normal(0, 1, k), v[0]]) * w for k, w in ((44, .45), (90, .35), (150, .25)))
+    c = np.array(colour, float) / 255; tone = .62 + .62 * np.exp(-((r - pupil - .14) / .20) ** 2) + .13 * fibre * smooth(r, pupil, pupil + .15) - .22 * y; iris = c * np.clip(tone, .25, 1.7)[..., None]; iris = iris * (1 - .72 * smooth(r, .72, 1.0))[..., None]
+    iris = iris * (1 - .97 * (1 - smooth(r, pupil - .05, pupil + .05)))[..., None]; white = np.array([.93, .905, .885]) - np.array([.02, .07, .07]) * smooth(r, 1.6, 2.9)[..., None]
+    k = smooth(r, .95, 1.10)[..., None]; out = iris * (1 - k) + white * k * (1 - .16 * np.exp(-((r - 1.05) / .16) ** 2))[..., None]
+    for gx, gy, gr, on in ((-.30, .34, .185, 1), (.30, -.36, .085, .45)):
+        w = (on * (1 - smooth(np.hypot((x - gx) * 1.08, y - gy), gr * .72, gr * 1.12)))[..., None]; out = out * (1 - w) + w
+    return (np.clip(out, 0, 1) * 255).astype(np.uint8)
+
+
 # the cornea shell is fully transparent in the texture, so leave it out
 eye_img = img(f"{AS}/eyes/materials/brown_eye.png", 512, "RGBA")
 alpha = np.asarray(eye_img)[..., 3]
@@ -500,8 +512,17 @@ if glow:
 eye_mat = g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.08)
 if glow:
     g.g["materials"][eye_mat].update(emissiveTexture=g.texture(Image.fromarray((np.clip(lit, 0, 1) * 255).astype(np.uint8))), emissiveFactor=[1, 1, 1])
-add("Eyes", eyes, eye_mat,
-    [f[1:] for f in eyes.faces if opaque(f[2])])
+if glow or who["name"] == "pemuda":                             # pemuda is frozen, down to the last byte
+    add("Eyes", eyes, eye_mat, [f[1:] for f in eyes.faces if opaque(f[2])])
+else:                                                           # round irises whatever the eyeball was stretched to, painted with their own glint
+    ep = grow(eyes.fit(head_base)); balls = [f[1:] for f in eyes.faces if opaque(f[2])]; at_, tx = np.array([(v, t) for vi, ti in balls for v, t in zip(vi, ti)]).T
+    q = eyes.uv[tx] * [512, -512] + [0, 512]; rim = np.minimum(np.hypot(*(q - [361, 152]).T), np.hypot(*(q - [149, 363]).T)) / 58; euv, en = np.zeros((len(ep), 2)), np.zeros((len(ep), 3))
+    for sg in (1, -1):
+        mine = np.unique(at_[ep[at_, 0] * sg > 0]); edge = np.unique(at_[(ep[at_, 0] * sg > 0) & (np.abs(rim - 1) < .12)]); lo, hi = ep[edge].min(0), ep[edge].max(0); c = (lo + hi) / 2; rx, ry = (hi - lo)[:2] / 2; R_ = min(rx, ry, 1.15 * max(rx, ry)) * who["eyes"].get("size", 1); print("eye", sg, "iris half width, height", rx.round(4), ry.round(4))
+        euv[mine] = .5 + (ep[mine, :2] - c[:2]) / R_ * .16; a0, a1 = ep[mine].min(0), ep[mine].max(0); en[mine] = (ep[mine] - (a0 + a1) / 2) / ((a1 - a0) / 2) ** 2
+    en /= np.maximum(np.linalg.norm(en, axis=1, keepdims=True), 1e-9)
+    eye_mat = g.material("Eyes", g.texture(Image.fromarray(iris_picture(who["eyes"].get("colour", (104, 64, 38)), who["eyes"].get("pupil", .40)))), rough=.30); g.g["materials"][eye_mat]["extras"] = dict(glint=1)
+    g.mesh("Eyes", world(ep), euv, [(v, v) for v, _ in balls], eyes.skin(weights), eye_mat, en)
 
 teeth = Proxy(f"{AS}/teeth/teeth_base", "teeth_base")
 tongue = Proxy(f"{AS}/tongue/tongue01", "tongue01")
@@ -516,7 +537,8 @@ if drop:
     slope, level = np.polyfit(mid[crowns, 2], mid[crowns, 1], 1)
     bite = level + slope * mid[:, 2]
     tp[:, 1] += np.where(mid[:, 1] < bite, -drop, .7 * drop)
-add("Teeth", teeth, g.material("Teeth", g.texture(img(f"{AS}/teeth/teeth_base/teeth.png", 256)), rough=.35), pos=tp, expressive=True)
+if not who.get("toothless"):
+    add("Teeth", teeth, g.material("Teeth", g.texture(img(f"{AS}/teeth/teeth_base/teeth.png", 256)), rough=.35), pos=tp, expressive=True)
 add("Tongue", tongue, g.material("Tongue", g.texture(img(f"{AS}/tongue/tongue01/tongue01_diffuse.png", 128)), rough=.5), pos=grow(tongue.fit(head_base)) - [0, drop, drop] if drop else None, expressive=True)
 
 lashes = Proxy(f"{AS}/eyelashes/eyelashes01", "eyelashes01")
@@ -524,6 +546,8 @@ la = np.asarray(img(f"{AS}/eyelashes/eyelashes01/eyelashes01.png", 512, "RGBA"))
 lash_tex = Image.fromarray(np.dstack([np.full((512, 512, 3), 18, np.uint8), la]))
 lash0 = lashes.fit(head_base)
 short = (roots[cKDTree(roots).query(lash0)[1]] - lash0) * .5       # short lashes, as drawn
+if "size" in who["eyes"]:                                 # and hardly any under a child's eye
+    short *= np.where(lash0[:, 1] < face.mid[1], 1.9, 1.15)[:, None]
 lash_fit, lashes.fit = lashes.fit, lambda b: lash_fit(b) + short
 add("Lashes", lashes, g.material("Lashes", g.texture(lash_tex, "PNG"), rough=.9, alpha="BLEND", double=True), expressive=True)
 

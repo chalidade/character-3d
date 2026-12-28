@@ -3,17 +3,22 @@
  "about": "Anak SD perempuan dari model sheet: rambut dikuncir, seragam putih merah, dasi, ransel merah muda.",
  "scale": 0.97,
  "head": 1.26,
- "face_width": [0.03, 0.09],
+ "face_width": [
+  0.03,
+  0.09
+ ],
  "targets": {
-  "eyes/l-eye-scale-incr": 1.0,
-  "eyes/r-eye-scale-incr": 1.0,
+  "eyes/l-eye-scale-incr": 0.7,
+  "eyes/r-eye-scale-incr": 0.7,
   "cheek/l-cheek-volume-incr": 0.5,
   "cheek/r-cheek-volume-incr": 0.5,
   "macrodetails/asian-female-child": 1,
   "macrodetails/universal-female-child-averagemuscle-averageweight": 1,
   "macrodetails/proportions/female-child-averagemuscle-averageweight-idealproportions": 0.4,
   "expression/units/asian/mouth-corner-puller": 0.3,
-  "expression/units/asian/mouth-open": -0.12
+  "expression/units/asian/mouth-open": -0.12,
+  "eyes/l-eye-height2-decr": 0.25,
+  "eyes/r-eye-height2-decr": 0.25
  },
  "skin": "young_asian_female/young_lightskinned_female_diffuse3",
  "slim": {
@@ -46,6 +51,13 @@
    1.5,
    1.0,
    0.75
+  ],
+  "size": 1.25,
+  "pupil": 0.46,
+  "colour": [
+   88,
+   54,
+   34
   ]
  },
  "portrait": {
@@ -363,7 +375,7 @@
    -0.9
   ],
   "even": 0.45,
-  "lower_lash": 0.6,
+  "lower_lash": 0.15,
   "teeth_back": 0.3,
   "lid": [
    438,

@@ -37,9 +37,9 @@ def bayi(b):
     r = tall_room(b, hem - .5, 3.6, .062)
     S = shirt_field(b, r, .12, [(0, .10), (.5, .17), (1, .24), (1.5, .30), (1.74, .24), (1.86, .07), (2.0, .13), (2.2, .12)],
                     [(hem - 1, .13), (seam - .2, .13), (seam, .11), (b.shoulder - .4, .10)], folds=.05, square=2.1)
-    trousers(b, white * .97, [(0, .03), (1, .02), (2, .05)], .30, b.waist - .2, folds=.012, tris=4000, size=256)     # white leggings, so nothing shows when she sits or crawls
+    trousers(b, white * .97, [(0, -.04), (1, .0), (2, .05)], .30, b.waist - .2, rise=.03, folds=.008, tris=4000, size=256)     # white leggings, so nothing shows when she sits or crawls
     x, y_, z = np.moveaxis(r.x, -1, 0); full = 1 - ease(y_, hem, seam)
-    G = b.trunk(r.x, curve([(hem - 1, .72), (hem, .64), (b.knee, .38), (b.hip, .12), (seam - .2, .11), (seam, .10), (seam + 1, .10)]), square=2.05, loose=lambda q: ease(-q, -seam, -b.hip), side=lambda q: -.20 * bump(q - b.hip - .2, .7), back=lambda q: .16 * ease(-q, -seam + .3, -b.knee)) \
+    G = b.trunk(r.x, curve([(hem - 1, .80), (hem, .74), (b.knee, .62), (b.hip - .9, .56), (b.hip, .34), (seam - .3, .13), (seam, .10), (seam + 1, .10)]), square=2.05, loose=lambda q: ease(-q, -seam, -b.hip), back=lambda q: .16 * ease(-q, -seam + .3, -b.knee)) \
         - .05 * full ** .6 * np.sin(np.arctan2(x, z) * 13 + .8 * np.sin(np.arctan2(x, z) * 3))      # gathered at the waist, falling in even folds
 
     def lace(P, N, low):

@@ -26,6 +26,24 @@ function make() {
 }
 const run = (c, seconds) => { for (let i = 0; i < seconds * 60; i++) c.update(1 / 60); };
 
+test('punches while walking and in the middle of a kick', () => {
+  const c = make();
+  c.move(1, 0);
+  run(c, 1);
+  assert.ok(c.punch());
+  run(c, 0.2);
+  assert.equal(c.activity, 'Punch');
+  assert.ok(c.speed > 1, 'keeps walking');
+  assert.ok(c.actions.PunchUpper.getEffectiveWeight() > 5, 'the arms take over');
+  run(c, 3);
+  assert.notEqual(c.activity, 'Punch');
+  assert.ok(c.kick());
+  run(c, 0.1);
+  assert.ok(c.punch());
+  assert.equal(c.current, 'Kick');
+  assert.ok(c.speed > 0.3, 'kicks on the move');
+});
+
 test('model has every clip the controller needs', () => {
   assert.deepEqual(json.animations.map((a) => a.name).sort(),
     ['Dance', 'Drive', 'Fall', 'GetUp', 'HandsUp', 'HitReact', 'Idle', 'Jump', 'Kick', 'Lying', 'Pedal', 'Punch', 'RidePillion', 'RideScooter', 'RideTrail',

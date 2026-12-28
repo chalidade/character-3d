@@ -4,12 +4,14 @@
  "scale": 0.97,
  "head": 1.26,
  "targets": {
-  "eyes/l-eye-scale-incr": 0.5,
-  "eyes/r-eye-scale-incr": 0.5,
+  "eyes/l-eye-scale-incr": 0.2,
+  "eyes/r-eye-scale-incr": 0.2,
   "macrodetails/asian-male-child": 1,
   "macrodetails/universal-male-child-averagemuscle-averageweight": 1,
   "expression/units/asian/mouth-corner-puller": 0.3,
-  "expression/units/asian/mouth-open": -0.12
+  "expression/units/asian/mouth-open": -0.12,
+  "eyes/l-eye-height2-decr": 0.45,
+  "eyes/r-eye-height2-decr": 0.45
  },
  "skin": "young_asian_male/young_lightskinned_male_diffuse3",
  "slim": {
@@ -42,6 +44,13 @@
    1.5,
    1.0,
    0.75
+  ],
+  "size": 1.42,
+  "pupil": 0.46,
+  "colour": [
+   88,
+   54,
+   34
   ]
  },
  "portrait": {
@@ -339,7 +348,7 @@
    -0.9
   ],
   "even": 0.45,
-  "lower_lash": 0.4,
+  "lower_lash": 0.15,
   "teeth_back": 0.3,
   "lid": [
    428,

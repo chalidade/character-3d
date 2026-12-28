@@ -2,7 +2,7 @@
  "name": "bayi",
  "about": "Bayi berhijab dari model sheet: hijab cokelat berenda dengan bunga dan mutiara, gaun renda putih, sepatu putih.",
  "scale": 0.7,
- "head": 1.2,
+ "head": 1.42,
  "face_width": [0.05, 0.10],
  "targets": {
   "macrodetails/asian-female-baby": 1,
@@ -12,7 +12,7 @@
  "skin": "young_asian_female/young_lightskinned_female_diffuse3",
  "slim": {
   "trunk_depth": 0,
-  "belly_depth": 0,
+  "belly_depth": 0.12,
   "chest_width": 0,
   "belly_width": 0
  },
@@ -25,7 +25,7 @@
   "girth": [1, 1, 1]
  },
  "eyes": {
-  "iris": [2.4, 1.75, 1.45]
+  "iris": [2.4, 1.75, 1.45], "size": 1.25, "pupil": 0.46, "colour": [88, 54, 34]
  },
  "portrait": {
   "soft": 0.9,
@@ -90,14 +90,14 @@
    [159, 600],
    [162, 520]
   ],
-  "ink": 0.6,
+  "ink": 0.35,
   "nostrils": [
    [346, 584],
    [396, 584]
   ],
   "broad_jaw": [-1.35, -0.9],
   "even": 0.45,
-  "lower_lash": 0.6,
+  "lower_lash": 0.1,
   "teeth_back": 0.3,
   "lid": [427, 435],
   "mouth": 640,
@@ -106,6 +106,7 @@
  "stout": [0.72, 0.01],
  "wear": "bayi",
  "peaceful": true,
+ "toothless": true,
  "hair": null,
  "enlarge": [1.6, 3.04],
  "clips": ["Baby"]

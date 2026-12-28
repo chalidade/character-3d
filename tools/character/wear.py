@@ -48,6 +48,8 @@ class Fitting:
         if any("asian-male-young" in t or "asian-male-old" in t for t in who["targets"]):
             self.follow_pattern()                           # men's clothes have the cut of the first character's
         arm = sum(weights[:, self.J[s + n]] for s in ("Left", "Right") for n in ("Arm", "ForeArm", "Hand"))
+        if "enlarge" in who:                                # a baby's short arms leave the fingers next to the belly
+            arm = sum(weights[:, i] for n, i in self.J.items() if "Arm" in n or "Hand" in n)
         t = self.used[arm[self.used] < .25]                 # outline of the trunk and legs, slice by slice
         t = (base if self.cut_shirt is None else self.cut_shirt.v)[t]; t = t[np.abs(t[:, 0]) < 2.4]
         ys = np.arange(ground, self.shoulder + .3, .25)
