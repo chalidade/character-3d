@@ -1307,7 +1307,7 @@ def kardigan(b):
     trousers(b, [.72, .55, .53], [(0, .07), (.4, .10), (1, .16), (1.4, .20), (1.8, .38), (2, .42)], .62, waist, rise=.06, crease=.014, folds=.05, under=(r, S, hem))
     scoop = lambda p: np.where(p[..., 2] > .1, b.shoulder - .42 + .5 * ease(np.abs(p[..., 0]), .35, .95), b.shoulder - .2) - p[..., 1]
     b.add("Top", r, T, 2600, lambda P, N: (black * .8 * np.ones(P.shape), .004 * waves(P, (2, 2, 2), 131) - .008 * bump(scoop(P) - .08, .012)),
-          [scoop, lambda p: p[..., 1] - hem - .1, lambda p: 1.25 - np.abs(p[..., 0])], size=256, hide=.15, calm=4)
+          [scoop, lambda p: p[..., 1] - hem - .1, lambda p: 1.55 - np.abs(p[..., 0])], size=256, hide=.15, calm=4)
     vee = lambda p: np.where(p[..., 2] > .05, np.where(p[..., 1] > b.shoulder - 1.45, np.abs(p[..., 0]) - np.interp(p[..., 1], [b.shoulder - 1.45, b.shoulder - .5, b.neck + .2], [0, .66, .95]), 9), b.neck - .32 + 1.2 * ease(np.abs(p[..., 0]), .75, 1.15) - p[..., 1])
     gap = lambda p: np.where((p[..., 2] > .05) & (p[..., 1] < b.shoulder - 1.6), np.abs(p[..., 0]) - .42 * ease(b.shoulder - 1.6 - p[..., 1], 0, 1.4), 9)
 
@@ -1331,7 +1331,8 @@ def kardigan(b):
         return a, h
     blouse(b, r, S, hem, rib, top=lambda p: b.neck + .3 - p[..., 1], clips=[vee, gap], cuff=2.12, name="Cardigan", curve_=0, size=2048, tris=9000)
     flats(b, (.13, .125, .13))
-    locks(b, r, S, (.27, .185, .135), face_=(.68, 1.18), sleek=True)
+    from wear_perempuan import long_hair                     # which itself builds on this file
+    long_hair(b, r, S, (.27, .185, .135))
 
 
 # --- shirts with a collar, uniforms ---------------------------------------------------
