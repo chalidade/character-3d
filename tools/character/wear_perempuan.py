@@ -167,7 +167,7 @@ def tail(b, r, S, colour, line, rad, name="Tail", n=8, spread=.55, wave=.10, tri
         k = ease(v[:, 1], head - 1.0, head)[:, None]; return b.bone(Head=1) * k + (w * .35 + b.bone(Spine2=.75, Neck=.25) * .65) * (1 - k)
     not_arms = lambda q, w: sum(w[:, b.J[s]] for s in ARMS) < .1
     b.add(name, r, F, tris, strand_paint(colour, cKDTree(all_p), tn, all_p, own), [lambda p: 9 + 0 * p[..., 0]], size=1024, hide=None, calm=10, thick=0, rough=.8, fine=0, weigh=weigh, smooth=1, allow=not_arms)
-    R = Ribbons(b, r, F, F0, [(p, q, 1.) for p, q, _ in paths], np.array([0, 0, mid[:, 2].mean() - 1.5]), lambda p: 3 + 0 * p[..., 0], weigh, colour, each=each, seed=seed + 5); R.name = "Hair" + name; b.pieces.append(R)
+    R = Ribbons(b, r, F, F0, [(p, q, 1.) for p, q, _ in paths], np.array([0, 0, mid[:, 2].mean() + (1.0 if mid[:, 2].mean() < b.at["Neck"][2] - .5 else -1.5)]), lambda p: 3 + 0 * p[..., 0], weigh, colour, each=each, seed=seed + 5); R.name = "Hair" + name; b.pieces.append(R)
     return mid
 
 
@@ -202,9 +202,9 @@ def combed(b, r, S, colour, knots, part=0., front=2.20, size=1536):
     return edge
 
 
-def fringe(b, r, colour, low=1.52, wide=.70, lift=.15, side=.42, seed=5):
-    """A fringe of single thin locks over the forehead, to `low` above the chin and longer at the temples, with a shell of hair behind their upper half."""
-    ch, top, zc, v = head_of(b); x, y, z = np.moveaxis(r.x, -1, 0); d = gaussian_filter(r.skin, .20 / r.h); root = top - .16; end = lambda x: ch + low - side * ease(np.abs(x), .34, wide + .06); col = np.array(colour)
+def fringe(b, r, colour, low=1.52, wide=.70, lift=.15, side=.42, seed=5, gap=0.):
+    """A fringe of single thin locks over the forehead, to `low` above the chin and longer at the temples, with a shell of hair behind their upper half. gap: half the width of the bare middle."""
+    ch, top, zc, v = head_of(b); x, y, z = np.moveaxis(r.x, -1, 0); d = gaussian_filter(r.skin, .20 / r.h); root = top - .16; end = lambda x: ch + low - side * ease(np.abs(x), .34, wide + .06) + (.75 * (1 - ease(np.abs(x), gap * .4, gap * 1.6)) if gap else 0); col = np.array(colour)
     F = d - lift * (1 + .35 * ease(y, ch + low + .7, ch + low)) + .012 * np.sin(x * 26 + 2 * np.sin(y * 2)) * ease(top - y, .2, .8); on = lambda v, w: np.tile(b.bone(Head=1), (len(v), 1))
     rg = np.random.default_rng(6); prof = [gaussian_filter(rg.normal(size=4096), g) for g in (1.0, 3, 12)]; prof = [q / q.std() for q in prof]; grain = lambda at: sum(np.interp(at % 4095, np.arange(4096), q) * m for q, m in zip(prof, (.62, .28, .14)))
 
@@ -376,7 +376,7 @@ def kardigan_biru(b):
     top, hem = b.waist + .55, b.waist + .12; r = tall_room(b, b.hip - 1.4, 6.0, .08, 3.0); S, card = cardigan(b, r, (.50, .64, .82), (.90, .70, .72), hem); pleated(b, r, S, (.105, .105, .115), b.knee + .30, top, hem); flats(b, (.86, .78, .67), (.55, .45, .36))
     long_hair(b, r, S, DARK); ch, tp, zc, v = head_of(b); knot = np.array([0, tp - .10, zc - .52])
     tail(b, r, S, DARK, [knot + [0, -.05, .10], knot + [0, .28, -.12], knot + [.02, .22, -.55], knot + [.05, -.45, -.86], knot + [.06, -1.5, -.88], knot + [.10, -2.6, -.72]], [(0, .13), (.12, .17), (.35, .30), (.7, .26), (1, .10)], n=9, wave=.10, seed=4); tie(b, knot + [0, .10, -.02], (0, 1, -.5), np.array(DARK) * .8, .20)
-    wisps(b, r, DARK, [[(-.22, 2.10, .06), (-.40, 1.80, .10), (-.52, 1.45, .10), (-.60, 1.05, .10)], [(.22, 2.10, .06), (.40, 1.80, .10), (.52, 1.45, .10), (.60, 1.05, .10)], [(-.08, 2.14, .06), (-.16, 1.90, .10), (-.24, 1.66, .10)], [(.10, 2.14, .06), (.20, 1.90, .10), (.30, 1.68, .10)]], .065); phone(b)
+    fringe(b, r, DARK, 1.52, .72, .15, .62, 4, gap=.22); phone(b)
 
 
 @outfit
@@ -416,7 +416,7 @@ def rajut_krem(b):
 def sweter_biru(b):
     """Big blue cable sweater, black frayed denim shorts, a cream bag across the chest, canvas shoes, long wavy brown hair."""
     hem = b.hip - .02; r = tall_room(b, b.hip - 1.5, 6.0, .08, 2.9); collar = lambda p: b.neck + .30 - .44 * ease(p[..., 2], -.4, .9) - p[..., 1]; low = lambda p: p[..., 1] - hem - .10 * ease(p[..., 0], -.5, .9) * (p[..., 2] > 0)
-    S = shirt_field(b, r, .19, [(0, .15), (.5, .22), (1, .32), (1.5, .42), (1.74, .38), (1.84, .12), (2.1, .10)], [(hem - 1, .20), (hem, .20), (hem + .5, .38), (b.waist, .38), (b.shoulder - .6, .21)], folds=.07, slouch=.07, loose=.95, square=2.2, neck=.08)
+    S = shirt_field(b, r, .19, [(0, .15), (.5, .22), (1, .32), (1.5, .42), (1.74, .38), (1.84, .12), (2.1, .10)], [(hem - 1, .20), (hem, .20), (hem + .5, .27), (b.waist, .27), (b.shoulder - .6, .20)], folds=.07, slouch=.05, loose=.95, square=2.2, neck=.08)
     shorts(b, r, S, (.145, .145, .155), b.crotch - b.ground - .62, b.waist + .2, over=hem + .1, frayed=True, room=.12)
     top = blouse(b, r, S, hem, knitted(b, (.55, .67, .82), 1.82, low, None, collar, wide=.52), top=collar, clips=[low], cuff=2.02, name="Sweater", curve_=0, size=2048, tris=12000, sp=.3)
     cream = (.88, .82, .71); sash(b, r, np.minimum(S, r.d - .05), cream, (-.95, b.shoulder + .55), (1.62, b.hip + .55), width=.075); purse(b, [top], (1.35, b.hip + .30), cream); canvas_shoes(b, (.90, .90, .89)); long_hair(b, r, S, BROWN, sleek=False); phone(b)

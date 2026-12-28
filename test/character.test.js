@@ -177,6 +177,7 @@ test('a cat sits down where it stands and keeps its own pace', () => {
 const OWN = { kuntilanak: ['Float'], 'ibu-kos': ['Scold'], wisudawan: ['Cheer'], wisudawati: ['Cheer'], 'manusia-silver': ['Salute'], 'tukang-parkir': ['Direct', 'Phone', 'Count'],
   'bu-tini': ['Offer', 'Count'], 'bang-jek': ['Offer', 'Count'], 'bang-udin': ['Offer', 'Count'], 'mandor-gino': ['Direct', 'Phone'], 'pak-hansip': ['Salute', 'Direct'], dodi: ['Phone'], ibu: ['Greet', 'Sweep'], 'bapak-petani': ['Greet', 'Hoe'], 'om-gun': ['Scold', 'Count', 'Smoke'], pencopet: ['Phone', 'Count'], 'anak-sma': ['Phone'], 'ibu-belanja': ['Greet'],
   'bang-rompal': ['Scold', 'Count'],
+  'mbak-kebaya': ['Peace', 'Greet'],
   ...Object.fromEntries(['mbak-kaus-garis', 'mbak-hijab-cokelat', 'mbak-mustard'].map((id) => [id, ['Selfie', 'Peace']])),
   'kakek-darmo': ['Idle', 'Walk', 'SitDown', 'SitIdle', 'StandUp', 'Wave'] };
 
