@@ -1,0 +1,25 @@
+{
+ "name": "biarawati-bayangan",
+ "like": "kuntilanak",
+ "about": "Biarawati iblis bayangan: jubahnya buyar menjadi asap hitam, bisa melayang. Rancangan sendiri.",
+ "eyes": {
+  "iris": [
+   9,
+   6.5,
+   2.2
+  ],
+  "glow": [
+   0.75,
+   0.12,
+   0.1
+  ]
+ },
+ "wear": "biarawati_bayangan",
+ "clips": [
+  "Float"
+ ],
+ "rest_face": {
+  "browDown": 0.7,
+  "smile": 0.7
+ }
+}

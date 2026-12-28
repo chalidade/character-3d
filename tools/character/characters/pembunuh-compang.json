@@ -1,0 +1,10 @@
+{
+ "name": "pembunuh-compang",
+ "like": "pemuda",
+ "about": "Pembunuh bertopeng yang jubahnya sudah robek dan kotor, topeng kayu.",
+ "wear": "topeng_compang",
+ "hair": null,
+ "clips": [
+  "Grip"
+ ]
+}

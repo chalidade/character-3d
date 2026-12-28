@@ -1,0 +1,14 @@
+{
+ "name": "jeruk-purut-kabut",
+ "like": "karyawan",
+ "about": "Hantu Jeruk Purut berkabut: jubahnya buyar jadi asap, lenteranya hijau, kepalanya dijinjing rambutnya.",
+ "wear": "jeruk_purut_kabut",
+ "headless": "Left",
+ "carry": {
+  "Left": "hang",
+  "Right": "lantern"
+ },
+ "clips": [
+  "Float"
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "name": "pembunuh-jubah",
+ "like": "pemuda",
+ "about": "Pembunuh bertopeng: jubah hitam bertudung, topeng retak buatan sendiri, pisau berburu.",
+ "wear": "topeng_jubah",
+ "hair": null,
+ "clips": [
+  "Grip"
+ ]
+}

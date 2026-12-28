@@ -99,7 +99,7 @@ def vehicle(name):
         b = f.read(20); return json.loads(f.read(struct.unpack("<I", b[12:16])[0]))["nodes"][0]["extras"]
 
 
-def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False):
+def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False, rest=None):
     """peaceful: children neither fight nor get hurt, and don't drive."""
     p = Poser(sk, stand, root); K, P, J = p.key, p.P, p.J
     v = np.array
@@ -115,6 +115,40 @@ def add_actions(emit, sk, stand, root, idle, ease_ends, extra=(), peaceful=False
 
     # --- what only some people do -------------------------------------------
     b = P[J["Head"]][1]; T = lambda n, f, ends: [(0, K())] + [(t, f(t)) for t in np.linspace(*ends, n)]
+    if "Hover" in extra:                                     # a head in the air with what hangs below it: the spine sways like a tail, nothing walks
+        def hover(name, n, f, **x):
+            w, r = [], []
+            for t in np.arange(n + 1) / n * 2 * np.pi:
+                y, lean, sway, nod, loop = f(t); W = np.tile(np.eye(3), (len(sk.names), 1, 1))
+                for k, b_ in enumerate(("Head", "Neck", "Spine2", "Spine1", "Spine", "Hips")): W[J[b_]] = (Rot.from_euler("x", (nod if k == 0 else lean * (.25 + .15 * k)) + sway * .5 * np.sin(2 * t - .7 * k)) * Rot.from_euler("z", sway * (.4 + .2 * k) * np.sin(t - .55 * k)) * Rot.from_euler("y", .5 * sway * np.sin(t - .3 * k))).as_matrix()
+                h = [sk.h[J[b_]] for b_ in ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head")]; at = np.array([0., h[-1][1] + y, 0.]) + loop       # the head leads, the rest hangs from it
+                for b_, a_, i in zip(("Neck", "Spine2", "Spine1", "Spine", "Hips"), h[-2::-1], range(5)): at = at - W[J[b_]] @ (h[-1 - i] - a_)
+                for i, b_ in enumerate(sk.names):
+                    if b_ not in ("Head", "Neck", "Spine2", "Spine1", "Spine", "Hips"): W[i] = W[sk.parent[i]]
+                w.append(W); r.append(at)
+            emit(name, sk.local(np.array(w)), np.array(r), low=True, **x)
+        z0 = np.zeros(3); hump = lambda t: .5 - .5 * np.cos(t); hold = dict(loop=True)
+        hover("Idle", 120, lambda t: (.04 * np.sin(t), .05, .13, .04 * np.sin(t + 1), z0), face=rest or {}, **hold)
+        hover("Walk", 60, lambda t: (.04 * np.sin(2 * t), .34, .16, -.02, z0), speed=1.25, own=True, **hold); hover("Run", 40, lambda t: (.05 * np.sin(2 * t), .72, .20, -.06, z0), speed=3.6, own=True, **hold)
+        hover("Punch", 30, lambda t: (.02 * hump(t), .5 * hump(t), .10 * hump(t), .45 * np.sin(t), np.array([0, 0, .45 * hump(t)])), hit=.45); hover("HitReact", 18, lambda t: (0, -.5 * hump(t), .25 * hump(t), -.5 * hump(t), np.array([0, .05, -.25]) * hump(t)))
+        return
+    if "Drag" in extra:                                      # on the floor, legs trailing behind, pulling herself along on her hands
+        far = lambda a, c: np.linalg.norm(P[J[a]] - P[J[c]]); leg = far("LeftUpLeg", "LeftLeg") + far("LeftLeg", "LeftFoot"); arm = far("LeftArm", "LeftForeArm") + far("LeftForeArm", "LeftHand"); trunk = P[J["LeftArm"]][1] - P[J["Hips"]][1]; broad = abs(P[J["LeftArm"]][0]); wide = abs(P[J["LeftUpLeg"]][0])
+        base_ = lambda **k: K(**{**dict(turn=(1.02, 0, 0), chest=(-.34, 0, 0), head=(-.52, 0, 0), curl=(.12, .12), limp=.8), **k}); front = trunk * np.sin(.86) + .06
+        def legs(s=0., t=0.): return {n + c: v_ for c, sg, l in (("L", 1, .97), ("R", -1, .86)) for n, v_ in (("foot", (sg * (wide * .8 + .02) + .10 * s + (.05 if sg < 0 else 0), .055, -leg * l + .02 * t)), ("knee", (sg * .55, -.55, .2)), ("toe", (1.45, sg * -.25, 0)))}
+        def arms_(zl, zr, ul=0., ur=0.): return {n + c: v_ for c, sg, z_, u_ in (("L", 1, zl, ul), ("R", -1, zr, ur)) for n, v_ in (("hand", (sg * broad * (1.25 - .15 * u_), .035 + .11 * u_, front + z_)), ("pole", (sg * 1., .55, -.55)), ("point", (-sg * .12, -.10 - .5 * u_, 1)), ("palm", (0, -1, -.1 - .3 * u_)))}
+        drop = lambda y: np.array([0, y - hip, 0]) - [0, 0, root[2]]; low = .135
+        def loop(name, n, f, **x): w, r = zip(*[p.pose(f(t)) for t in np.arange(n + 1) / n * 2 * np.pi]); emit(name, sk.local(np.array(w)), np.array(r), loop=True, low=True, **x); return w[0], r[0]
+        w0, r0 = loop("Idle", 150, lambda t: base_(hips=drop(low), head=(-.52 + .05 * np.sin(2 * t), .22 * np.sin(t), .16 * np.sin(t + .6)), chest=(-.34 + .025 * np.sin(2 * t), .04 * np.sin(t), 0), **legs(), **arms_(.10, .02)), face=rest or {}, floor=True)
+        def crawl(step, amp):
+            def f(t):
+                go = lambda a: (step * np.cos(a), max(0, -np.sin(a))); (zl, ul), (zr, ur) = go(t), go(t + np.pi); s = np.sin(t); return base_(hips=drop(low + .012 * np.cos(2 * t)) + [.02 * s, 0, .015 * np.sin(2 * t)], turn=(1.02 + .03 * np.cos(2 * t), .10 * amp * s, .10 * amp * s), chest=(-.34 + .05 * np.cos(2 * t), .16 * amp * s, .05 * s), head=(-.50 - .05 * np.cos(2 * t), -.14 * s, .12 * s), **legs(-.5 * s, np.cos(2 * t)), **arms_(.04 + zl, .04 + zr, ul, ur))
+            return f
+        for name, n, step, amp in (("Walk", 46, .115, 1.), ("Run", 22, .135, 1.35)): loop(name, n, crawl(step, amp), speed=round(4 * step / (n / FPS), 3), own=True)
+        rest_ = (sk.local(w0[None])[0], r0); q0 = base_(hips=drop(low), **legs(), **arms_(.10, .02)); reach = dict(handR=(-.05, .62, front + arm * .62), poleR=(-1, -.3, 0), pointR=(.1, .35, 1), palmR=(0, -1, .3))
+        for name, ks, end, x in (("Punch", [(0, q0), (.22, {**q0, "turn": (.86, -.20, 0), "chest": (-.45, -.2, 0), **{**reach, "handR": (-.34, .55, front - .10)}}), (.42, {**q0, "turn": (.92, .22, 0), "chest": (-.40, .3, 0), "head": (-.6, -.2, 0), **reach, "curl": (.12, .3)}), (.95, q0)], .95, dict(hit=.40)), ("HitReact", [(0, q0), (.14, {**q0, "turn": (.84, .15, .1), "chest": (-.5, .2, 0), "head": (-.9, .3, .2)}), (.6, q0)], .6, {})):
+            q, r = p.play(ks, end); q, r = ease_ends(sk.local(q), r, rest_, rest_, 4); emit(name, q, r, low=True, **x)
+        return
     if "Salute" in extra:
         at = K(handR=(-.235, b + .055, .13), poleR=(-1, -.25, -.1), pointR=(.80, .55, .12), palmR=(.35, -.55, .75), chest=(-.04, 0, 0), head=(-.03, 0, 0), curl=(.25, .02))
         once("Salute", [(0, K()), (.45, at), (2.2, at), (2.7, K())], 2.7)

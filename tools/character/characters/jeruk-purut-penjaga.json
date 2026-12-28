@@ -1,0 +1,14 @@
+{
+ "name": "jeruk-purut-penjaga",
+ "like": "karyawan",
+ "about": "Hantu Jeruk Purut penjaga makam: jubah compang-camping, sabuk kulit, lentera.",
+ "wear": "jeruk_purut_penjaga",
+ "headless": "Left",
+ "carry": {
+  "Left": "cradle",
+  "Right": "lantern"
+ },
+ "clips": [
+  "Float"
+ ]
+}

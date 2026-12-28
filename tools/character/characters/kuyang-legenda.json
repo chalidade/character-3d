@@ -1,0 +1,19 @@
+{
+ "name": "kuyang-legenda",
+ "like": "kuntilanak",
+ "about": "Kuyang: wajah tenang, serabut panjang menjuntai.",
+ "eyes": {
+  "iris": [
+   0.8,
+   0.75,
+   0.8
+  ]
+ },
+ "wear": "kuyang_legenda",
+ "clips": [
+  "Hover"
+ ],
+ "rest_face": {
+  "browDown": 0.45
+ }
+}

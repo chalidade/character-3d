@@ -1,0 +1,20 @@
+{
+ "name": "suster-ngesot-klasik",
+ "like": "kuntilanak",
+ "about": "Suster ngesot klasik: seragam perawat lusuh, topi, rambut kusut, merayap dengan kedua tangan.",
+ "eyes": {
+  "iris": [
+   0.9,
+   0.95,
+   1.1
+  ]
+ },
+ "wear": "suster_klasik",
+ "clips": [
+  "Drag"
+ ],
+ "rest_face": {
+  "browInnerUp": 0.8,
+  "mouthOpen": 0.18
+ }
+}

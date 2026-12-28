@@ -187,6 +187,10 @@ class Makhluk:
         """For hair: stiff on the head, then lying on the body."""
         k = ease(v[:, 1], self["Neck"][1] - .2 * self.hs, self.H0[1] + .35 * self.hs)[:, None]; w = self.near(v); keep = [self.J[n] for n in ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder")]; q = np.zeros_like(w); q[:, keep] = w[:, keep]; q[:, self.J["Spine2"]] += 1 - q.sum(1); return q * (1 - k) + self.only("Head", v) * k
 
+    def stiff(self, v, w):
+        """The skull and face turn as one, with the eyes and teeth in them; only the neck below bends."""
+        u = (v - self.H0) / self.hs; k = np.maximum(ease(u[:, 1], -.32, .05), ease(u[:, 2], .15, .42))[:, None]; return w * (1 - k) + self.only("Head", v) * k
+
     def jawed(self, v, w):
         u = (mirror(v) - self.H0) / self.hs; y, z = u[:, 1], u[:, 2]; hy, hz = self.hinge; lip = self.lip(u[:, 0]); k = ease(lip - y, -.015, .05) * ease(z, hz - .05, hz + .35) * (1 - ease(lip - y, self.jaw_deep, self.jaw_deep * 1.9)); k = (k * (w[:, self.J["Head"]] + w[:, self.J["Neck"]]))[:, None]; return w * (1 - k) + self.only("Jaw", v) * k
     jaw_deep = .75
@@ -240,9 +244,10 @@ class Makhluk:
             h = p[i][R[i] > 0]; h = h[ConvexHull(h).vertices]; e = np.roll(h, -1, 0) - h; nn = np.stack([e[:, 1], -e[:, 0]], 1); nn /= np.linalg.norm(nn, axis=1, keepdims=True); o = (nn * h).sum(1); D = np.stack([np.sin(th), np.cos(th)], 1) @ nn.T; R[i] = np.where(D > 1e-6, o / np.maximum(D, 1e-6), 9e9).min(1)
         for i in range(1, len(ys)): R[i] = np.maximum(R[i], R[i - 1] * (1 - .012))
         rng = np.random.default_rng(seed); ph = rng.uniform(0, tau, 4); t = np.linspace(0, 1, rows)[:, None]; low = hem(th); y = y1 + (low - y1) * t; r = np.stack([np.interp(-y[:, i], -ys, R[:, i]) for i in range(n)], 1); wv = sum(np.sin(th * k + s) for k, s in zip((9, 13, 17, 22), ph)) / 2; dn = (y1 - y) / (y1 - ys[-1]); r = r + gap * (1 + .4 * dn) + flare * dn ** 1.3 + folds * wv * ease(dn, .02, .5) * (.35 + dn); v = np.stack([r * np.sin(th), y, r * np.cos(th) + c[2]], -1); p, f = self.loft(v); return p, f, np.stack([np.broadcast_to(th, y.shape), dn * 1.], -1).reshape(-1, 2)
+    follow = -.15
     def hang(self, v):
         """Weights of a loincloth: with the hips, lower down more and more with the thigh of that side."""
-        y0 = self["UpLeg"][1]; L = y0 - self["Leg"][1]; dn = ease((y0 - v[:, 1]) / L, -.15, .9) * .93; s = ease(v[:, 0] / self["UpLeg"][0], -1.3, 1.3); w = np.zeros((len(v), len(self.names))); w[:, self.J["Hips"]] = 1 - dn; w[:, self.J["LeftUpLeg"]] = dn * s; w[:, self.J["RightUpLeg"]] = dn * (1 - s); up = ease(v[:, 1], self["Spine"][1], self["Spine1"][1])[:, None]; return w * (1 - up) + self.only("Spine", v) * up
+        y0 = self["UpLeg"][1]; L = y0 - self["Leg"][1]; dn = ease((y0 - v[:, 1]) / L, self.follow, .9) * .93; s = ease(v[:, 0] / self["UpLeg"][0], -1.3, 1.3); w = np.zeros((len(v), len(self.names))); w[:, self.J["Hips"]] = 1 - dn; w[:, self.J["LeftUpLeg"]] = dn * s; w[:, self.J["RightUpLeg"]] = dn * (1 - s); up = ease(v[:, 1], self["Spine"][1], self["Spine1"][1])[:, None]; return w * (1 - up) + self.only("Spine", v) * up
 
     def push(self, p, lift, field=None, n=14):
         """Points inside the body come out, to `lift` above it."""
@@ -340,7 +345,7 @@ class Makhluk:
         v, f = carve(self.body, [-w_, 0, -dp - .3], [w_, self.H0[1] + .1, front], self.step, self.tris); v, f = self.shag(v, f, False); self.v, self.bf, self.w = v, f, self.skin(v, f)
         def skin(name, v, f, w, paint, size, morph=None): p = Piece(name, v, f, w, paint, size, self.gloss, thick=0, fine=.5); mat = g.material(name, g.texture(p.pic, quality=90), rough=self.gloss, normal=g.texture(p.bump, quality=88), nscale=1.); g.mesh(name, world(p.v), p.uv, [(tuple(a), tuple(b)) for a, b in zip(p.vm[p.t], p.t)], p.w, mat, p.n, morph)
         skin("Kulit", v, f, self.w, self.coat, self.skin_px)
-        b = self.box; v, f = carve(self.head, self.H0 + A([-b[0], -.75, -b[2]]) * self.hs, self.H0 + A([b[0], b[1], b[3]]) * self.hs, self.head_step, self.head_tris); v, f = self.shag(v, f, True); w = self.jawed(v, self.skin(v, f, 4)); R = Rot.from_euler("x", 14, degrees=True); at = self.heads[self.J["Jaw"]]; k = w[:, [self.J["Jaw"]]]; u = (mirror(v) - self.H0) / self.hs; ey, ez = self.eye[0][1], self.eye[0][2]; brow = ease(u[:, 1], ey + .4 * self.eye[1], ey + 1.4 * self.eye[1]) * (1 - ease(u[:, 1], ey + 2.5 * self.eye[1], ey + 4.5 * self.eye[1])) * ease(u[:, 2], ez - .4, ez); smile = np.exp(-(np.linalg.norm(u - A([self.mouth[3], self.mouth[1], self.mouth[2] - .08]), axis=1) / .24) ** 2); o = lambda d: (world(d), 0 * d)
+        b = self.box; v, f = carve(self.head, self.H0 + A([-b[0], -.75, -b[2]]) * self.hs, self.H0 + A([b[0], b[1], b[3]]) * self.hs, self.head_step, self.head_tris); v, f = self.shag(v, f, True); w = self.jawed(v, self.stiff(v, self.skin(v, f, 4))); R = Rot.from_euler("x", 14, degrees=True); at = self.heads[self.J["Jaw"]]; k = w[:, [self.J["Jaw"]]]; u = (mirror(v) - self.H0) / self.hs; ey, ez = self.eye[0][1], self.eye[0][2]; brow = ease(u[:, 1], ey + .4 * self.eye[1], ey + 1.4 * self.eye[1]) * (1 - ease(u[:, 1], ey + 2.5 * self.eye[1], ey + 4.5 * self.eye[1])) * ease(u[:, 2], ez - .4, ez); smile = np.exp(-(np.linalg.norm(u - A([self.mouth[3], self.mouth[1], self.mouth[2] - .08]), axis=1) / .24) ** 2); o = lambda d: (world(d), 0 * d)
         skin("Kepala", v, f, w, self.face_coat, 1536, {"mouthOpen": o((R.apply(v - at) + at - v) * k), "browDown": o(np.stack([-.10 * v[:, 0] * brow, -.10 * self.hs * brow * (1 - .5 * u[:, 0]), .02 * brow], 1)), "smile": o(np.stack([np.sign(v[:, 0]) * .05 * self.hs * smile, .07 * self.hs * smile, 0 * smile], 1))})
         for s, n in ((1, "L"), (-1, "R")):
             m = trimesh.creation.icosphere(4, self.eye[1] * self.hs); gz = unit(A(self.eye[2], float)) * [s, 1, 1]; ve, fe = tidy(m.vertices, m.faces[(m.vertices[m.faces].mean(1) @ gz) > -.2 * self.eye[1] * self.hs]); ve = ve + self.on(self.eye[0]) * [s, 1, 1]; Piece("Eyes", ve, fe, self.only("Head", ve), self.eyes, 256, .08, thick=0, fine=0).sew(g, world)

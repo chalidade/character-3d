@@ -1,0 +1,14 @@
+{
+ "name": "jeruk-purut-jubah",
+ "like": "karyawan",
+ "about": "Hantu Jeruk Purut: tanpa kepala, jubah hitam, kepalanya dipegang di satu tangan dan lentera di tangan lain.",
+ "wear": "jeruk_purut_jubah",
+ "headless": "Left",
+ "carry": {
+  "Left": "cradle",
+  "Right": "lantern"
+ },
+ "clips": [
+  "Float"
+ ]
+}

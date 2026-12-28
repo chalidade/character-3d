@@ -1,0 +1,26 @@
+{
+ "name": "biarawati-cakar",
+ "like": "kuntilanak",
+ "about": "Biarawati iblis yang menyerang: mulut menganga bertaring, kuku panjang, jubah robek. Rancangan sendiri.",
+ "eyes": {
+  "iris": [
+   9,
+   6.5,
+   2.2
+  ],
+  "glow": [
+   1.0,
+   0.42,
+   0.1
+  ]
+ },
+ "wear": "biarawati_cakar",
+ "clips": [
+  "Float"
+ ],
+ "rest_face": {
+  "mouthOpen": 1,
+  "browDown": 1,
+  "sneer": 0.8
+ }
+}

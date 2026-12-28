@@ -5,7 +5,7 @@ from raksasa import Buto, worn
 
 class Tuyul(Buto):
     """A big bald head on a small round body; always decently wrapped. No fighting: he steals and runs."""
-    size = dict(leg=.27, foot=.52, torso=.40, wide=.46, hip=.50, arm=.40, hand=.42, neck=.45); hs = 1.86; step = .045; head_step = .032; tris = 26000; head_tris = 24000; skin_px = 1024; toes = 5; claws = None; slow = None; grip = None; pace = 1.15; gloss = .62; clips = ("Idle", "Walk", "Run", "Jump", "Dance", "Wave")
+    size = dict(leg=.27, foot=.52, torso=.40, wide=.46, hip=.50, arm=.40, hand=.42, neck=.45); hs = 1.86; step = .045; head_step = .032; tris = 26000; head_tris = 24000; skin_px = 1024; toes = 5; claws = None; slow = None; grip = None; pace = 1.15; follow = -.15; gloss = .62; clips = ("Idle", "Walk", "Run", "Jump", "Dance", "Wave")
     r = dict(rib=(.86, .85, .66), belly=(.92, .82, .80), belly_z=.12, hip=(.86, .60, .72), neck=.40, trap=.30, pec=.75, delt=.34, arm=(.27, .27, .22, .25, .17), leg=(.47, .33, .33, .21), foot=.26, foot_wide=1.2, palm=.155, finger=.085)
     stance = dict(hunch=16, head=4, arms=6, knees=20, spread=5); jaw_open = 1.5; roar = 9.
     skins = ("93a086", "74826a", "b3bea4"); lids = "7c8a70"; mark = 0.

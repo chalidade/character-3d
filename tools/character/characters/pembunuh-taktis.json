@@ -1,0 +1,10 @@
+{
+ "name": "pembunuh-taktis",
+ "like": "pemuda",
+ "about": "Pembunuh bertopeng, setelan taktis: mantel pendek, tali silang, kantong sabuk, topeng besi.",
+ "wear": "topeng_taktis",
+ "hair": null,
+ "clips": [
+  "Grip"
+ ]
+}

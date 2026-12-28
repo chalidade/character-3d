@@ -52,8 +52,8 @@ def ease_ends(q, r, pose_a=None, pose_b=None, n=8):
     return q, r
 
 
-def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extra=(), peaceful=False, stout=(0, 0)):
-    """stout: how far the arms hang away from a wide body (radians), and how much higher the hands rest on the lap (metres)."""
+def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extra=(), peaceful=False, stout=(0, 0), rest=None, held=None):
+    """stout: how far the arms hang away from a wide body (radians), and how much higher the hands rest on the lap (metres). rest: the face shapes of someone who never looks friendly."""
     sole = {}
     for side, sg in (("Left", 1), ("Right", -1)):
         p = shoe[shoe[:, 0] * sg > 0]
@@ -64,7 +64,16 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     bvh = lambda n: BVH(f"{data}/{n.split('_')[0].zfill(3)}/{n}.bvh")
     J = sk.J
 
+    drags = "Drag" in extra or "Hover" in extra
+    grip = dict(held or {})                                                  # what is held stays held: fingers closed in every movement
+    if "Grip" in extra:
+        W = np.tile(np.eye(3), (1, len(names), 1, 1)); sk.fingers(W, .92); q0 = sk.local(W)[0]; grip.update({i: q0[i] for i, nm in enumerate(names) if nm.startswith("RightHand") and nm != "RightHand"})
+
     def emit(name, q, r, **extra):
+        if drags and not extra.pop("low", False):              # someone who can't stand up has her own few movements
+            return
+        for i, k in grip.items():
+            q = q.copy(); q[:, i] = k
         g.animation(name, np.arange(len(q)) / FPS, q, r, dict(duration=round((len(q) - 1) / FPS, 3), **extra))
         print(f"  {name:10s} {(len(q) - 1) / FPS:5.2f}s", extra)
 
@@ -134,7 +143,7 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
     if "Cane" in extra:
         cane(Wi, ri, stick)
     qi = sk.local(Wi)
-    emit("Idle", qi, ri, loop=True, **({"peaceful": True} if peaceful else {}), **on_stick)
+    emit("Idle", qi, ri, loop=True, **({"peaceful": True} if peaceful else {}), **({"face": rest} if rest else {}), **on_stick)
     idle = (qi[0], ri[0])
 
     cycle("Walk", "07_01", 28, 42, .35, True)
@@ -233,4 +242,4 @@ def add_clips(g, data, names, parent, heads, tails, shoe, seat_pts, seat_w, extr
         for side, sg in (("Left", 1), ("Right", -1)):
             sk.reach(W[k], r[k], side, ankles[side], np.array([sg * .10, 0, 1.0]), ("UpLeg", "Leg", "Foot"))
     emit("Dance", *ease_ends(sk.local(W), r, idle, idle, 9))
-    add_actions(emit, sk, Wi[0], ri[0], idle, ease_ends, extra, peaceful)
+    add_actions(emit, sk, Wi[0], ri[0], idle, ease_ends, extra, peaceful, rest)

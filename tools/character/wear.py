@@ -30,6 +30,11 @@ def curve(points):
     return lambda x: f(np.clip(x, a[0, 0], a[-1, 0]))
 
 
+def drop_scraps(v, f, share=.02):
+    m = trimesh.Trimesh(v, f, process=False); lab = trimesh.graph.connected_component_labels(m.face_adjacency, node_count=len(f)); f = np.asarray(f)[np.bincount(lab)[lab] > share * len(f)]
+    used, back = np.unique(f, return_inverse=True); return v[used], back.reshape(-1, 3)
+
+
 class Fitting:
     """The person being dressed, with rulers along the body."""
 
@@ -149,12 +154,14 @@ class Fitting:
     def room(self, lo, hi, h, soft=.12):
         return Room(self.body, lo, hi, h, soft)
 
-    def add(self, name, r, field, tris, paint, clips=(), hide=.3, allow=None, calm=6, weigh=None, whole=False, smooth=1, **k):
+    def add(self, name, r, field, tris, paint, clips=(), hide=.3, allow=None, calm=6, weigh=None, whole=False, smooth=1, crumbs=False, **k):
         """Cut a piece out of `field`, trim it with `clips` (functions that are positive where cloth stays), and paint it."""
         v, f = r.cut(field, tris, whole)
         v = even(v, f, smooth, .5)
         for c in clips:
             v, f = clip(v, f, c(v))
+        if crumbs:                                           # scraps that a torn edge cuts loose
+            v, f = drop_scraps(v, f)
         w = self.body.weights(v, allow)
         w = even(w, f, calm, .7)
         if weigh:
@@ -198,7 +205,7 @@ class Fitting:
         for p in self.pieces:
             p.sew(g, world)
         seat = {p.name: p for p in self.pieces}
-        legs = seat.get("Trousers") or (seat.get("Gown") or seat["Robe"])        # what touches a chair
+        legs = seat.get("Trousers") or (seat.get("Gown") or seat.get("Robe") or self.pieces[0])        # what touches a chair
         self.legs, self.legs_w = world(legs.outer[0]), legs.outer[3]
 
 
@@ -1213,7 +1220,7 @@ def combed_back(b, r, d, S, c, end, rng):
     return out
 
 
-def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None, below=None, face_=(.74, 1.24), sleek=False):
+def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None, below=None, face_=(.74, 1.24), sleek=False, blown=None, weighed=None):
     """Long wavy hair with a centre parting: thick locks laid over the skull and shoulders, cut out as one piece.
     back: combed back and behind the shoulders; end: height of the tips; below(p): positive under the edge of a hat."""
     x, y, z = np.moveaxis(r.x, -1, 0)
@@ -1260,6 +1267,8 @@ def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None
             paths.append((P_, rad, a * side))
     if back:
         paths = combed_back(b, r, d, S, np.array([0, ch + 1.35, zc]), b.shoulder - 1.75 if end is None else end, rng)
+    if blown is not None:                                   # hair in the wind: every lock bent by a function of the lock and its number
+        paths = [(blown(P_, i), rad, a) for i, (P_, rad, a) in enumerate(paths)]
     F = np.full(x.shape, 9.0, np.float32)
     crown = np.maximum(skull - .13, -(y - ch - 1.35) + .9 * ease(z, zc + .1, zc + 1.0))      # a base layer so that no skin shows through
     F = np.minimum(F, crown)
@@ -1302,6 +1311,8 @@ def locks(b, r, S, colour, part=0.0, tris=11000, size=2048, back=False, end=None
         k = ease(v[:, 1], ch - .75, ch + .35)[:, None]
         chest = b.bone(Spine2=.75, Neck=.25)
         return b.bone(Head=1) * k + (w * .5 + chest * .5) * (1 - k)
+    if weighed is not None:
+        weigh = weighed
     b.covered = lambda p: np.ones(len(p), bool)
     F = F + .05                                             # the core; ribbons lie over it
     p = b.add("Locks", r, F, tris, strands_, [hole] + ([below] if below else []), size=size, hide=None, calm=10, thick=0, rough=.8, fine=0, weigh=weigh, smooth=0,

@@ -1,0 +1,21 @@
+{
+ "name": "kuyang-klasik",
+ "like": "kuntilanak",
+ "about": "Kuyang: kepala melayang dengan organ dalam menjuntai dan bara api.",
+ "eyes": {
+  "iris": [
+   1.5,
+   1.2,
+   0.9
+  ]
+ },
+ "wear": "kuyang_klasik",
+ "clips": [
+  "Hover"
+ ],
+ "rest_face": {
+  "mouthOpen": 0.45,
+  "browDown": 0.5,
+  "sneer": 0.4
+ }
+}

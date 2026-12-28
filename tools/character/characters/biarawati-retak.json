@@ -1,0 +1,24 @@
+{
+ "name": "biarawati-retak",
+ "like": "kuntilanak",
+ "about": "Biarawati iblis: wajah retak seperti porselen, air mata hitam, jubah panjang dan kerudung. Rancangan sendiri.",
+ "eyes": {
+  "iris": [
+   9,
+   6.5,
+   2.2
+  ],
+  "glow": [
+   0.95,
+   0.95,
+   0.85
+  ]
+ },
+ "wear": "biarawati_retak",
+ "clips": [
+  "Float"
+ ],
+ "rest_face": {
+  "browDown": 0.8
+ }
+}

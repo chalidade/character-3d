@@ -232,6 +232,8 @@ class Piece:
         mat = g.material(self.name, tex, color=(*(self.colour or (1, 1, 1)), 1 if not isinstance(self.alpha, float) else self.alpha), rough=self.rough,
                          normal=g.texture(self.bump.resize((self.bump.width,) * 2), quality=88) if self.bump else None, nscale=.8, double=True,
                          alpha="BLEND" if self.alpha else None)
+        if getattr(self, "glow", None):                     # lit from inside
+            g.g["materials"][mat].update(emissiveFactor=list(self.glow) if isinstance(self.glow, (tuple, list)) else [1, 1, 1], **({"emissiveTexture": {"index": g.g["materials"][mat]["pbrMetallicRoughness"]["baseColorTexture"]["index"]}} if tex is not None else {}))
         faces = [(tuple(a), tuple(b)) for a, b in zip(self.f if self.pic is None else self.vm[self.t], self.t)]
         g.mesh(self.name, world(self.v), self.uv, faces, self.w, mat, self.n)
 

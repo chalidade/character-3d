@@ -1,0 +1,21 @@
+{
+ "name": "kuyang-cahaya",
+ "like": "kuntilanak",
+ "about": "Kuyang: rambut liar dan cahaya hijau di malam hari.",
+ "eyes": {
+  "glow": [
+   0.75,
+   1.0,
+   0.85
+  ]
+ },
+ "wear": "kuyang_cahaya",
+ "clips": [
+  "Hover"
+ ],
+ "rest_face": {
+  "mouthOpen": 0.35,
+  "browDown": 0.8,
+  "sneer": 0.5
+ }
+}

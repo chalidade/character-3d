@@ -22,6 +22,7 @@ import wear_warga  # noqa: F401  the working men among them
 import wear_keluarga  # noqa: F401  the parents, the station boss, passers-by
 import wear_perempuan  # noqa: F401  the young women
 import wear_lemari  # noqa: F401  the main character's wardrobe
+import wear_seram  # noqa: F401  the horror cast
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -480,6 +481,23 @@ if "undershirt" in who:                               # a crew-neck shirt, seen 
 
 g = GLB()
 g.skeleton(names, parent, world(heads))
+HELD = None
+if "carry" in who:                                      # his arms hold something in every movement; without `headless` that is all
+    from carry import Held
+    HELD = Held(names, world(heads), who["carry"])
+if "headless" in who:                                   # his own head sits in that hand: everything on it moves there, turned with the hand
+    side, plain = who["headless"], g.mesh; neck = world(np.array([[0, outfit.cut, heads[J["Neck"]][2] + .25]]))[0]; crown = world(np.array([[0, base[:13380][:, 1].max(), heads[J["Head"]][2] + .3]]))[0]
+    shift = HELD.palm(side) + ([.0, .035, .01] - neck if HELD.ways[side] == "cradle" else [0, .010, 0] - crown); there = lambda v: HELD.rest(side, v + shift); turned = lambda n: HELD.rest(side, n, True)
+    own = np.zeros((1, len(names))); own[0, J[side + "Hand"]] = 1
+
+    def mesh(name, pos, uv, faces, w, mat, normals=None, moves=None):
+        if name == "Body":
+            above = pos[:, 1] > neck[1]; rest = [f for f in faces if not above[list(f[0])].all()]; plain(name, pos, uv, rest, w, mat, normals, None); name, faces = "Head", [f for f in faces if above[list(f[0])].any()]
+        elif not name.startswith(("Eyes", "Teeth", "Tongue", "Lashes", "Hair", "Beard", "HeadStump")):
+            return plain(name, pos, uv, faces, w, mat, normals, moves)
+        normals = smooth_normals(pos, [f[0] for f in faces]) if normals is None else normals
+        plain(name, there(pos), uv, faces, np.repeat(own, len(pos), 0), mat, turned(normals), moves and {k: (turned(a), turned(b)) for k, (a, b) in moves.items()})
+    g.mesh = mesh
 g.mesh("Body", world(base), base_uv, body, weights,
        g.material("Skin", g.texture(Image.fromarray((skin * 255).astype(np.uint8))), rough=1,
                   normal=g.texture(relief), nscale=1, roughmap=g.texture(gloss)), nrm,
@@ -662,7 +680,7 @@ if "uniform" in who:
     g.mesh("Print", world(v), uv, f, w, g.material("Print", g.texture(trim.print_cell(**who["uniform"]), "PNG"), rough=.9, alpha="BLEND"), n)
 if not args.no_anim:
     from clips import add_clips
-    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])), extra=who.get("clips", ()), peaceful=who.get("peaceful", False), stout=who.get("stout", (0, 0)))
+    add_clips(g, args.src + "/cmu-mocap/data", names, parent, world(heads), world(tails), world(pv), *((outfit.legs, outfit.legs_w) if WEAR else (world(sv[is_jeans]), sw[is_jeans])), extra=who.get("clips", ()), peaceful=who.get("peaceful", False), stout=who.get("stout", (0, 0)), rest=who.get("rest_face"), held=HELD and HELD.local(parent))
 if who.get("silver"):                                   # metallic paint over everything but the eyes
     for m in g.g["materials"]:
         if m["name"] in ("Skin", "Trousers", "Hair", "HairCap", "Belt", "Buckle", "Tin"):

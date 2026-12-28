@@ -7,10 +7,10 @@ def bark(P, along):
 
 
 class Buto(Makhluk):
-    size = dict(leg=.93, foot=1.7, torso=1.62, wide=1.95, hip=1.75, arm=1.72, hand=2.05, neck=1.6, slope=.9); hs = 2.55; toes = 5; skins = ("4c6a2b", "304a1b", "72893f"); lids = "41591f"; white = "dccb8c"; claws = True; stance = dict(hunch=22, head=8, arms=13, knees=14, spread=5); slow = 1.18; grip = .42; step = .085; head_step = .055
+    size = dict(leg=.93, foot=1.7, torso=1.62, wide=1.95, hip=1.75, arm=1.72, hand=2.05, neck=1.6, slope=.9); hs = 2.55; toes = 5; skins = ("4c6a2b", "304a1b", "72893f"); lids = "41591f"; white = "dccb8c"; claws = True; stance = dict(hunch=22, head=3, arms=13, knees=14, spread=5); slow = 1.18; follow = -.75; grip = .42; step = .085; head_step = .055
     r = dict(abs=.42, rib=(3.55, 3.3, 2.55), belly=(3.15, 2.7, 2.55), belly_z=.10, hip=(2.75, 1.9, 2.15), neck=1.75, trap=1.55, pec=1.08, delt=1.95, arm=(1.45, 1.55, 1.10, 1.42, .98), leg=(1.85, 1.30, 1.55, .98), foot=.98, foot_wide=1.25, palm=.62, finger=.40)
     skull = [("b", (0, .52, -.02), (.66, .66, .74), 0), ("b", (0, .02, .26), (.60, .46, .56), .20), ("b", (.40, .20, .46), (.24, .20, .24), .10), ("r", [(0, .50, .72), (.26, .60, .70), (.54, .56, .44)], (.13, .15, .10), .09), ("r", [(0, .46, .72), (0, .22, .96)], (.10, .17), .08), ("b", (.17, .17, .88), (.12, .10, .13), .06), ("b", (0, -.10, .60), (.44, .24, .34), .12), ("b", (0, -.36, .58), (.28, .16, .24), .12), ("r", [(.52, -.12, .10), (.34, -.32, .48)], (.18, .15), .16)]
-    hollows = [("b", (0, -.12, .92), (.36, .115, .30), .03), ("b", (.11, .115, .97), (.040, .035, .06), .025)]; mouth = (0, -.12, .80, .36); eye = ((.235, .40, .735), .108, (.16, -.02, 1.), .56); ear = ((.62, .34, .02), (.86, .48, -.34), (.30, .05, .95), .98, .25); lip = staticmethod(lambda x: -.12 - .02 * np.cos(np.clip(x / .36, 0, 1) * np.pi)); iris = ("e8b01c", "a02a08"); pupil = .36; lid_at = .36; lid_tilt = 20; hinge = (.10, .18); jaw_deep = .55; box = (1.75, 1.5, 1.05, 1.45)
+    hollows = [("b", (0, -.12, .92), (.36, .115, .30), .03), ("b", (.11, .115, .97), (.040, .035, .06), .025)]; mouth = (0, -.12, .80, .36); eye = ((.235, .40, .735), .108, (.12, -.14, 1.), .60); ear = ((.62, .34, .02), (.86, .48, -.34), (.30, .05, .95), .98, .25); lip = staticmethod(lambda x: -.12 - .02 * np.cos(np.clip(x / .36, 0, 1) * np.pi)); iris = ("e8b01c", "a02a08"); pupil = .36; lid_at = .50; lid_tilt = 20; hinge = (.10, .18); jaw_deep = .55; box = (1.75, 1.5, 1.05, 1.45)
 
     def paint(self, c):
         a, d, l = (hexa(s) for s in self.skins); y, z, N, q = c["y"], c["z"], c["N"], c["q"]; o = np.broadcast_to(a, c["P"].shape); k = np.clip(.35 + .45 * c["broad"] + .30 * c["mid"], 0, 1); a = mix(o, np.broadcast_to(d, o.shape), .55 * k); front = ease(N[..., 2], .1, .8) * ease(y, self["Hips"][1], self["Spine1"][1]) * (1 - ease(y, self["Neck"][1] - .5, self["Neck"][1] + .5)) * (1 - ease(c["x"], .8 * c["unit"], 1.1 * c["unit"])); a = mix(a, l, .40 * front * (.7 + .3 * c["mid"])); t, h = self.muscle(c); a = a * (1 - .13 * t)[..., None]
@@ -26,7 +26,7 @@ class Buto(Makhluk):
     def teeth(self, tusk=.40):
         up, lo, big = [], [], []
         for x in np.linspace(-.25, .25, 7): q = .92 - .5 * x * x * 2; up.append(cone(self.on((x, -.035, q)), (0, -1, .05), .085 * self.hs, .038 * self.hs, blunt=.35)); lo.append(cone(self.on((x * .95, -.215, q - .03)), (0, 1, .05), .080 * self.hs, .036 * self.hs, blunt=.35))
-        for s in (1, -1): big.append(cone(self.on((s * .27, -.22, .86)), (s * .32, 1, .22), tusk * self.hs, .075 * self.hs, (s * .12, .0, -.12), 12, 12)); up.append(cone(self.on((s * .19, -.03, .90)), (0, -1, .05), .15 * self.hs, .045 * self.hs))
+        for s in (1, -1) if tusk > .05 else (): big.append(cone(self.on((s * .27, -.22, .86)), (s * .32, 1, .22), tusk * self.hs, .075 * self.hs, (s * .12, .0, -.12), 12, 12)); up.append(cone(self.on((s * .19, -.045, .88)), (0, -1, .05), .15 * self.hs, .045 * self.hs))
         c = (.80, .70, .48); self.add("Teeth", up, c, "Head", .4); self.add("Teeth", lo + big, c, "Jaw", .4)
 
     def mane(self, n=210, l=(4.2, 6.8), r=.23, dark="0d0b0a", light="37302a", top=True, beard=0, brows=True):
@@ -104,7 +104,7 @@ class ButoJawa(Buto):
 
 
 class ButoHutan(Buto):
-    name = "buto-ijo-hutan"; skins = ("6b7f34", "46551f", "8f9c55"); lids = "4a5722"; stance = dict(hunch=26, head=10, arms=15, knees=18, spread=6)
+    name = "buto-ijo-hutan"; skins = ("6b7f34", "46551f", "8f9c55"); lids = "4a5722"; stance = dict(hunch=26, head=4, arms=15, knees=18, spread=6)
     def paint(self, c): a, h = super().paint(c); m = ease(c["mid"] + .6 * c["fine"] + .6 * c["N"][..., 1], .55, 1.1); return mix(a, hexa("56481f") * (1 + .25 * c["fine"])[..., None], .7 * m), h + .05 * m * c["fine"]
     def extras(self):
         y = self["Leg"][1]; self.teeth(.36); self.mane(250, (4.6, 7.4), .26, "14100b", "46392a", beard=34); y1 = self.cloth(self.ragged(y - .2, y + 2.6, 8, (y - .9, .35), 1.2), worn("5d5638"), folds=.22); self.belt(y1 - .1, .17, (.07, .10, .03), 4, tail=3.2, mat="Sulur"); self.nails(.42, (.09, .08, .06)); self.growth(60); self.trunk_()
@@ -125,10 +125,10 @@ class ButoHutan(Buto):
 
 
 class Genderuwo(Buto):
-    name = "genderuwo-hutan"; size = dict(leg=.90, foot=1.65, torso=1.62, wide=2.05, hip=1.8, arm=1.95, hand=2.15, neck=1.5, slope=1.0); hs = 2.45; skins = ("5a4a40", "3c302a", "6f5e52"); fur = ("2c221c", "5a483a"); lids = "2e2520"; stance = dict(hunch=32, head=14, arms=14, knees=24, spread=7); grip = None; gloss = .88; iris = ("ff3a1c", "b00c06"); glow = (1., .25, .18); white = "3a0a08"; pupil = .16; claws = True; tris = 44000; cover = .55
+    name = "genderuwo-hutan"; size = dict(leg=.90, foot=1.65, torso=1.62, wide=2.05, hip=1.8, arm=1.95, hand=2.15, neck=1.5, slope=1.0); hs = 2.45; skins = ("5a4a40", "3c302a", "6f5e52"); fur = ("2c221c", "5a483a"); lids = "2e2520"; stance = dict(hunch=30, head=4, arms=14, knees=24, spread=7); grip = None; gloss = .88; iris = ("ff3a1c", "b00c06"); glow = (1., .25, .18); white = "3a0a08"; pupil = .16; claws = True; tris = 44000; cover = .55
     r = {**Buto.r, "rib": (3.75, 3.3, 2.75), "trap": 1.9, "delt": 2.15, "arm": (1.55, 1.62, 1.18, 1.5, 1.02), "neck": 1.7}
     skull = Buto.skull[:3] + [("r", [(0, .50, .70), (.26, .55, .72), (.56, .48, .46)], (.16, .19, .13), .08)] + [("r", [(0, .44, .70), (0, .22, .88)], (.12, .20), .08), ("b", (.20, .16, .82), (.14, .10, .13), .06), ("b", (0, -.10, .62), (.48, .26, .34), .12), ("b", (0, -.36, .58), (.32, .18, .24), .12), ("r", [(.54, -.10, .10), (.36, -.32, .48)], (.20, .16), .16)]
-    eye = ((.235, .37, .745), .095, (.16, -.05, 1.), .70); lid_at = .35
+    eye = ((.225, .385, .800), .108, (.12, .06, 1.), .70); lid_at = .55
     def furry(self, c):
         """Where the fur grows thick: not on face, chest, belly, palms and soles."""
         N, y, z, x, u = c["N"], c["y"], c["z"], c["x"], c["unit"]; front = ease(N[..., 2], .10, .75) * (1 - ease(x, .75 * u, 1.05 * u)) * ease(y, self["Hips"][1] + .3, self["Spine"][1] + .8) * (1 - ease(y, self["Neck"][1] - .3, self["Neck"][1] + .8)); hand = ease(np.linalg.norm(c["q"] - self["Hand"], axis=-1) * -1, -4.8, -3.6) * ease(self["Hand"][1] + .2 - y, -.2, .8); foot = 1 - ease(y, 1.1, 1.9); f = 1 - np.clip(front + hand + foot, 0, 1); uu = c["u"]; face = ease(uu[..., 2], .22, .42) * (uu[..., 1] < .95) * ease(uu[..., 1], -.60, -.45) * (1 - ease(uu[..., 0], .50, .66)); return np.clip(f, 0, 1) * (1 - face * (c["y"] > self["Neck"][1]))
@@ -137,7 +137,7 @@ class Genderuwo(Buto):
         a, h = super().paint(c); k = self.furry(c); s = strands(c["P"], self.lie(c["P"]), 2.6, .10); s2 = strands(c["P"], self.lie(c["P"]), 1.6, .05); f = mix(np.broadcast_to(hexa(self.fur[0]), a.shape), np.broadcast_to(hexa(self.fur[1]), a.shape), np.clip(.35 + .35 * s + .25 * s2 + .15 * c["broad"], 0, 1)); thin = .30 * ease(s2, .2, .9) * (c["y"] < self["Neck"][1]); return mix(a, f, np.clip(k + thin, 0, 1)), h * (1 - k) + (.025 * s + .02 * s2) * np.clip(k + .3, 0, 1)
     def shag(self, v, f, head):
         n = trimesh.Trimesh(v, f, process=False).vertex_normals; k = self.furry(self.ground(v, n)); s = strands(v, self.lie(v), 3.0, .24); return v + n * (.10 * k * (s + .4))[:, None], f
-    def tufts(self, n=1300, l=(1.0, 2.2), r=.10, seed=8):
+    def tufts(self, n=950, l=(1.0, 2.2), r=.10, seed=8):
         """Loose locks that break the outline of arms, back and legs."""
         g = np.random.default_rng(seed); m = trimesh.Trimesh(self.v, self.bf, process=False); k = self.furry(self.ground(self.v, m.vertex_normals)); a = np.bincount(self.bf.ravel(), np.repeat(m.area_faces, 3)); p = k ** 2 * a; i = g.choice(len(self.v), n, False, p / p.sum()); L = []
         for j in i: o = m.vertex_normals[j]; d = unit(o * .55 + self.lie(self.v[j][None])[0] + g.normal(0, .18, 3)); L.append(cone(self.v[j] - o * .12, d, g.uniform(*l), r * g.uniform(.7, 1.3), -o * .22 + [0, -.12, 0], 4, 5))
@@ -151,7 +151,7 @@ class Genderuwo(Buto):
 class GenderuwoBeringin(Genderuwo):
     name = "genderuwo-beringin"; skins = ("545c3c", "343c24", "6c7452"); fur = ("2a2e18", "5e6838"); lids = "343c24"; growth = ButoHutan.growth; iris = ("ff5a1c", "b01c06")
     def extras(self):
-        y = self["Leg"][1]; self.teeth(); self.mane(230, (3.8, 6.6), .25, "231e12", "57502c", beard=50); self.tufts(900); y1 = self.cloth(self.ragged(y - .2, y + 2.6, 12, (y - 1.0, .32), 1.2), worn("4a4636", "23241a"), folds=.22); self.belt(y1 - .1, .15, (.17, .12, .06), 4, tail=2.6, mat="Sulur"); self.nails(.8, (.06, .055, .04)); self.growth(110); self.vines(); self.charm()
+        y = self["Leg"][1]; self.teeth(); self.mane(230, (3.8, 6.6), .25, "231e12", "57502c", beard=50); self.tufts(700); y1 = self.cloth(self.ragged(y - .2, y + 2.6, 12, (y - 1.0, .32), 1.2), worn("4a4636", "23241a"), folds=.22); self.belt(y1 - .1, .15, (.17, .12, .06), 4, tail=2.6, mat="Sulur"); self.nails(.8, (.06, .055, .04)); self.growth(110); self.vines(); self.charm()
     def vines(self):
         """Roots wound round arms and legs."""
         L = []; P = self; g = np.random.default_rng(3)
@@ -168,7 +168,7 @@ class GenderuwoBeringin(Genderuwo):
 class GenderuwoPendekar(Genderuwo):
     name = "genderuwo-pendekar"; skins = ("4c4a50", "302e34", "64626a"); fur = ("1c1b20", "45434c"); lids = "26252a"; collar = ButoJawa.collar
     def extras(self):
-        y = self["Leg"][1]; gold = (.58, .36, .10); K = dict(rough=.38, metal=.8); self.teeth(); self.mane(230, (3.6, 6.0), .25, "121115", "3a3840", beard=60); self.tufts(1200); y1 = self.cloth(self.ragged(y - .3, y + 2.2, 14, (y - 1.8, .34)), parang("5c3818", "b98a4c", "e0bd74"), folds=.2); self.belt(y1 - .05, .42, (.26, .16, .06), 2, tail=3.4); self.nails(.75, (.05, .045, .05)); S, E, W = (self[n] for n in ("Arm", "ForeArm", "Hand")); g_, b_ = [], []
+        y = self["Leg"][1]; gold = (.58, .36, .10); K = dict(rough=.38, metal=.8); self.teeth(); self.mane(230, (3.6, 6.0), .25, "121115", "3a3840", beard=60); self.tufts(900); y1 = self.cloth(self.ragged(y - .3, y + 2.2, 14, (y - 1.8, .34)), parang("5c3818", "b98a4c", "e0bd74"), folds=.2); self.belt(y1 - .05, .42, (.26, .16, .06), 2, tail=3.4); self.nails(.75, (.05, .045, .05)); S, E, W = (self[n] for n in ("Arm", "ForeArm", "Hand")); g_, b_ = [], []
         for s in (1, -1): k = A([s, 1, 1]); g_.append(self.cuff(S * k, E * k, .46, .68, .24)); b_ += [self.cuff(E * k, W * k, t, t + .09, .22) for t in (.62, .74, .86)]
         self.add("Emas", g_, gold, self.near, **K); self.add("Gelang", b_, (.03, .03, .035), self.near, .35, .5); self.chain(gold, K)
     def chain(self, gold, K):

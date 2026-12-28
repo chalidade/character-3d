@@ -1,0 +1,25 @@
+{
+ "name": "suster-ngesot-gaib",
+ "like": "kuntilanak",
+ "about": "Suster ngesot gaib, pucat kehijauan, wajahnya tertutup rambut.",
+ "eyes": {
+  "iris": [
+   9,
+   6.5,
+   2.2
+  ],
+  "glow": [
+   0.45,
+   1.0,
+   0.92
+  ]
+ },
+ "wear": "suster_gaib",
+ "clips": [
+  "Drag"
+ ],
+ "rest_face": {
+  "browInnerUp": 0.8,
+  "mouthOpen": 0.18
+ }
+}
