@@ -27,6 +27,7 @@ SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
 CARE = {**{n: dict(budget=13000, cap=.045, leave={"Bulu"}, fine=dict(Kepala=.3, Emas=.4, Teeth=.35, Daun=2., Ranting=2.)) for n in ("buto-ijo-klasik", "buto-ijo-raksasa", "buto-ijo-hutan", "genderuwo-hutan", "genderuwo-beringin", "genderuwo-pendekar")}, **{f"ular-{n}": dict(budget=9000) for n in ("sanca", "naga", "kobra")}, "ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
+        **{f"banaspati-{n}": dict(budget=b, cap=.06, shine=True, fine=dict(Kepala=.3, Teeth=.5, Api=1.6, Kuku=.6)) for n, b in (("kepala", 13000), ("merangkak", 19000), ("raksasa", 20000))},
         "adik": dict(budget=18500, fine=dict(Skin=.12), lids=True, smile=.62), "pemain-ojol": dict(budget=22000), "kakek-darmo": dict(budget=8500),
         "bapak-petani": dict(budget=13500), "anak-sma": dict(budget=14000), "pemulung": dict(budget=14000),
         **{f"mbak-{n}": dict(budget=14000) for n in ("kardigan-biru", "kardigan-pink", "rajut-krem", "sweter-biru", "hijab-cokelat", "terakota", "kaus-garis", "kebaya", "mustard", "kaus-hitam", "jamu")}}
@@ -87,7 +88,7 @@ def collar(parts, name, low, around=72):
 
 def light(src, out, lent):
     """lent: names of the clips it can borrow, which are left out."""
-    f = File(src); g = f.g; parts = []; care = CARE.get(Path(out).stem, {}); without = (DROP - {"Teeth"} if any(m["name"] == "Kepala" for m in g["meshes"]) else DROP) | ALSO.get(Path(out).stem, ("", set()))[1] | care.get("leave", set())
+    f = File(src); g = f.g; parts = []; care = CARE.get(Path(out).stem, {}); without = (DROP - {"Teeth"} if "shine" in care or any(m["name"] == "Kepala" for m in g["meshes"]) else DROP) | ALSO.get(Path(out).stem, ("", set()))[1] | care.get("leave", set())
     for m in g["meshes"]:
         for p in m["primitives"]:
             mat = g["materials"][p["material"]]; name = mat["name"]
@@ -106,7 +107,7 @@ def light(src, out, lent):
                 names = [g["nodes"][i]["name"] for i in g["skins"][0]["joints"]]; bare = np.array([any(k in n for k in ("Head", "Neck", "Hand", "Foot", "Toe")) for n in names])
                 own = (part["WEIGHTS_0"] * ~bare[part["JOINTS_0"].astype(int)]).sum(1, keepdims=True)
                 part["POSITION"] = part["POSITION"] - part["NORMAL"] * .003 * own
-            pic, factor = None, np.array(pbr.get("baseColorFactor", [1, 1, 1, 1]))
+            pic, own, factor = None, None, np.array(pbr.get("baseColorFactor", [1, 1, 1, 1]))
             if "baseColorTexture" in pbr:
                 pic = f.image(pbr["baseColorTexture"]["index"])
                 if mat.get("alphaMode"):                      # strands and stubble: keep what is mostly solid
@@ -115,7 +116,9 @@ def light(src, out, lent):
                     part["idx"] = part["idx"].reshape(-1, 3)[a[(uv[:, 1] * 255).astype(int), (uv[:, 0] * 255).astype(int)] > .45].ravel()
                     if not len(part["idx"]): continue
                 pic = pic.convert("RGB")
-                if "emissiveTexture" in mat:                      # eyes that shine
+                if "emissiveTexture" in mat and "shine" in care:  # fire and embers: a second picture of the same layout
+                    own = Image.fromarray((np.asarray(f.image(mat["emissiveTexture"]["index"]).convert("RGB")) * np.array(mat.get("emissiveFactor", [1, 1, 1]))).astype(np.uint8))
+                elif "emissiveTexture" in mat:                    # eyes that shine
                     pic = Image.fromarray(np.maximum(np.asarray(pic), np.asarray(f.image(mat["emissiveTexture"]["index"]).convert("RGB").resize(pic.size))))
             t = part["POSITION"][part["idx"]].reshape(-1, 3, 3)
             area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum()
@@ -125,16 +128,17 @@ def light(src, out, lent):
             if name.startswith(("Wing", "Covert", "Tail")) and pic is not None: size = 256
             if pic is None:
                 pic = Image.new("RGB", (8, 8), tuple(int(x * 255 + .5) for x in linear(factor[:3])))
-            part.update(size=size, pic=pic, area=area, factor=factor); parts.append(part)
+            part.update(size=size, pic=pic, own=own, area=area, factor=factor); parts.append(part)
 
     if "collar" in care: parts.append(collar(parts, *care["collar"]))
 
     # one picture: squares of 2^n fill a big square in reading order, largest first
-    parts.sort(key=lambda p: -p["size"]); big = 2048; at = 0; sheet = Image.new("RGB", (big, big), (128, 128, 128)); used = [0, 0]
+    parts.sort(key=lambda p: -p["size"]); big = 2048; at = 0; sheet = Image.new("RGB", (big, big), (128, 128, 128)); lit = Image.new("RGB", (big, big)); used = [0, 0]
     for p in parts:
         n = p["size"]; k = at // 64; x = sum(((k >> 2 * b) & 1) << b for b in range(12)) * 8; y = sum(((k >> 2 * b + 1) & 1) << b for b in range(12)) * 8
         at += n * n; pad = 2 if n > 8 else 0
-        q = np.asarray(p["pic"].resize((n - 2 * pad,) * 2, Image.LANCZOS)); sheet.paste(Image.fromarray(np.pad(q, ((pad, pad), (pad, pad), (0, 0)), mode="edge")), (x, y))
+        for on, pic in ((sheet, p["pic"]), (lit, p["own"])):
+            if pic: q = np.asarray(pic.resize((n - 2 * pad,) * 2, Image.LANCZOS)); on.paste(Image.fromarray(np.pad(q, ((pad, pad), (pad, pad), (0, 0)), mode="edge")), (x, y))
         p["to"] = (x + pad, y + pad, n - 2 * pad); used = [max(used[0], x + n), max(used[1], y + n)]
     assert max(used) <= big, f"{Path(out).stem}: the pictures don't fit"
     sheet = sheet.crop((0, 0, *used))
@@ -183,6 +187,8 @@ def light(src, out, lent):
     if b.tell() > 390_000: b = io.BytesIO(); sheet.save(b, "JPEG", quality=78)      # a very busy picture: keep the file under a megabyte
     o.g["images"].append(dict(bufferView=o.view(b.getvalue()), mimeType="image/jpeg")); o.g["textures"].append(dict(source=0, sampler=0))
     o.material("Light", dict(index=0), rough=.85, double=True)
+    if "shine" in care:
+        o.g["materials"][0].update(emissiveTexture=o.texture(lit.crop((0, 0, *used)).resize((used[0] // 2, used[1] // 2), Image.LANCZOS), quality=80), emissiveFactor=[1, 1, 1])
     byte4 = lambda a, t, k: np.pad(np.round(a * k), ((0, 0), (0, 4 - a.shape[1]))).astype(t)
     w = np.round(c["w"] * 255).astype(int); w[np.arange(n0), c["w"].argmax(1)] += 255 - w.sum(1)
     j = c["j"].astype(np.uint8); j[w == 0] = 0

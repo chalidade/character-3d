@@ -257,8 +257,8 @@ def smoke(b, r, S, n=26):
     """Ribbons of shadow that trail from the hem and sleeves."""
     g = np.random.default_rng(6); parts, ws = [], []; hip = b.bone(Hips=1.)
     for i in range(n):
-        a = i * 2.4 + g.uniform(-.2, .2); y = b.knee - g.uniform(.2, 1.6); d = np.array([np.sin(a), 0, np.cos(a)]); t = np.linspace(.2, 3.2, 160); q = r.at(S, np.array([0, y, 0]) + d * t[:, None]); R = t[(q > .02).argmax()]; s = np.linspace(0, 1, 16)[:, None]; ph = g.uniform(0, 6); side = np.cross(Y, d); l = g.uniform(1.8, 3.2)
-        c = np.array([0, y, 0]) + d * (R - .05 + .75 * s ** 1.3 * g.uniform(.5, 1.2)) + Y * (l * (.62 * s ** 1.6 - .30 * s)) + side * (.32 * np.sin(s * 7 + ph) * s) ; c[:, 1] = np.maximum(c[:, 1], b.ground + .08); v, f = tube(c, .34 * np.interp(s[:, 0], [0, .2, .6, 1], [.7, 1, .55, .02]) + .004, 6, flat=.14, out=np.tile(d, (16, 1))); parts.append((v, f)); w = b.bone(Hips=.5, **{("Left" if d[0] > 0 else "Right") + "UpLeg": .5}); ws.append(np.tile(w, (len(v), 1)))
+        a = i * 2.4 + g.uniform(-.2, .2); y = b.knee - g.uniform(.2, 1.6); d = np.array([np.sin(a), 0, np.cos(a)]); t = np.linspace(.2, 3.2, 160); q = r.at(S, np.array([0, y, 0]) + d * t[:, None]); R = t[(q > .02).argmax()]; s = np.linspace(0, 1, 22)[:, None]; ph = g.uniform(0, 6); side = np.cross(Y, d); l = g.uniform(1.6, 2.6)
+        c = np.array([0, y, 0]) + d * (R - .05 + .5 * s ** 1.5 * g.uniform(.4, 1.)) - Y * (l * .85 * s) + side * (.16 * np.sin(s * 5 + ph) * s + g.uniform(-.5, .5) * s ** 2); c[:, 1] = np.maximum(c[:, 1], b.ground + .08); v, f = tube(c, .22 * np.interp(s[:, 0], [0, .2, .6, 1], [.6, 1, .6, .02]) + .004, 6, flat=.12, out=np.tile(d, (22, 1))); parts.append((v, f)); w = b.bone(Hips=.5, **{("Left" if d[0] > 0 else "Right") + "UpLeg": .5}); ws.append(np.tile(w, (len(v), 1)))
     v, f = join(*parts); b.solid("Asap", v, f, np.vstack(ws), (.05, .05, .065), 1., alpha=.55)
 
 

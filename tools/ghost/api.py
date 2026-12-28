@@ -2,6 +2,7 @@
 from raksasa import *
 from kaki4 import Beast, Dog
 import gerak
+from tailor import normals
 from PIL import Image
 
 GOLD, EMBER, RED = (hexa(c) for c in ("ffd75a", "ff7a14", "c81e06"))
@@ -23,7 +24,7 @@ def flame(root, way, l, r, drift=(0, 1, 0), seed=0, n=11, segs=6, flat=.42, pull
 def burn(g, world, flames, weigh, name="Api"):
     """All tongues as one part, from white-hot at the root to dark red at the tip."""
     v, f = join(*[(a, b) for a, b, _ in flames]); t = np.concatenate([c for *_, c in flames]); x = np.linspace(0, 1, 64)[:, None]; ramp = np.stack([np.interp(x[:, 0], [0, .16, .42, .72, 1.], [k[i] for k in (hexa("ffe98a"), hexa("ffc02c"), hexa("ff7a10"), hexa("e03206"), hexa("8c1204"))]) for i in range(3)], -1); im = Image.fromarray((np.broadcast_to(ramp[None], (8, 64, 3)) * 255).astype(np.uint8)); tex = g.texture(im, quality=95)
-    m = g.material(name, tex, rough=1., double=True); g.g["materials"][m].update(emissiveTexture=tex, emissiveFactor=[.95, .95, .95]); g.mesh(name, world(v), np.stack([.01 + .98 * t, 0 * t + .5], 1), [(tuple(q), tuple(q)) for q in f], weigh(v), m)
+    m = g.material(name, tex, rough=1., double=True); g.g["materials"][m].update(emissiveTexture=tex, emissiveFactor=[.95, .95, .95]); g.mesh(name, world(v), np.stack([.01 + .98 * t, 0 * t + .5], 1), [(tuple(q), tuple(q)) for q in f.tolist()], weigh(v), m, normals(v, f))
 
 
 class Setan(Buto):
@@ -109,10 +110,16 @@ class RaksasaApi(Setan):
         W += [np.repeat(self.w[i][None], len(b[0]), 0) for i, b in zip(pick, B)]; burn(self.g, self.world, L + B, lambda v: np.vstack(W))
 
 
+class SetanKaki(Setan):
+    """The same face on the beast, whose skin is made in coarser steps: thin ears would come out in crumbs."""
+    def ears(self, u): return super().ears(u) - .05
+    def red(self, u): return ease(-np.minimum(self.melt(u, self.skull), self.ears(u) + .05), -.30, -.06)
+
+
 class MakhlukApi(Dog):
     """On four legs: cooled rock over molten rock, with the demon's head."""
     name = "banaspati-merangkak"; scale = 1.9; back = 5.; width = 2.1; tris = 40000; step = .062; foot_r = .46; foot_out = (.18, .20); foot_k = .14; join = .3; tail_k = .2; gloss = .85; iris = ("ffe780", "ffb41e"); lid = "5a1406"; rim = 1.2; streak = .0; relief = .3; arm_top = (3.3, 4.5); leg_top = (3.6, 4.8); head_from = (.50, .95); kindred = dict(speed=(.95, .74), run=(3.4, .46)); graze = (24, 40, -14); at = A([0, 4.95, 3.15]); big = 1.28
-    demon = Setan(); hs = 1.; ear = [((0, 5.3, 3.0), (0, 0, 1.)), ((.01, 5.35, 3.0), (0, 0, 1.)), ((.02, 5.4, 3.0), (0, 0, 1.))]; ear_wide = .02; ear_cup = .005; ear_colour = ("5e1206", "5e1206"); eye_r = .135 * 1.28; eye = tuple(at + A([.255, .405, .775]) * 1.28); gaze = (.14, -.06, 1.); nose = (0, 5.2, 4.4); crown = (0, 6.5, 3.2); mouth = ((.45, 4.70, 3.75), (0, 4.66, 4.25)); lip = staticmethod(lambda z: 4.68 + 0 * z)
+    demon = SetanKaki(); hs = 1.; ear = [((0, 5.3, 3.0), (0, 0, 1.)), ((.01, 5.35, 3.0), (0, 0, 1.)), ((.02, 5.4, 3.0), (0, 0, 1.))]; ear_wide = .02; ear_cup = .005; ear_colour = ("5e1206", "5e1206"); eye_r = .135 * 1.28; eye = tuple(at + A([.255, .405, .775]) * 1.28); gaze = (.14, -.06, 1.); nose = (0, 5.2, 4.4); crown = (0, 6.5, 3.2); mouth = ((.45, 4.70, 3.75), (0, 4.66, 4.25)); lip = staticmethod(lambda z: 4.68 + 0 * z)
     joints = dict(Hips=(0, 3.95, -2.2), Spine=(0, 4.35, -.6), Chest=(0, 4.45, 1.0), Neck=(0, 4.6, 2.0), Head=(0, 4.95, 2.85), Arm=(1.02, 3.75, 1.75), Fore=(1.18, 2.35, 1.35), Hand=(1.10, .58, 1.80), Thigh=(.85, 3.7, -2.3), Shin=(1.02, 2.45, -1.65), Hock=(.92, 1.35, -2.9), Toe=(.90, .42, -2.70))
     thick = dict(Hips=1.35, Spine=1.6, Chest=1.8, Neck=1.2, Head=1.3, Arm=.85, Fore=.58, Hand=.5, Thigh=.9, Shin=.6, Hock=.42, Toe=.46)
     trunk = [("b", (0, 3.70, 1.35), (1.42, 1.42, 1.45), 0), ("b", (0, 3.85, .0), (1.15, 1.08, 1.7), .5), ("b", (0, 3.85, -1.5), (.98, .92, 1.4), .5), ("b", (0, 3.75, -2.35), (1.05, 1.0, .95), .4), ("r", [(0, 4.75, 1.7), (0, 4.65, 0), (0, 4.30, -2.2)], (.62, .52, .50), .4), ("r", [(0, 4.3, 1.8), (0, 4.8, 2.4), (0, 5.1, 3.0)], (1.25, 1.05, .85), .4), ("b", (.75, 4.35, 1.45), (.75, .75, .85), .3)]
@@ -121,11 +128,11 @@ class MakhlukApi(Dog):
     def head(self, q): return self.demon.face_field((q - self.at) / self.big) * self.big
     def paint(self, c):
         P = c["P"]; u = (mirror(P) - self.at) / self.big; o = np.broadcast_to(hexa("3a1c18"), P.shape); a = mix(o, np.broadcast_to(hexa("170b0c"), P.shape), np.clip(.4 + .5 * c["broad"] + .3 * c["fine"], 0, 1)); s, on = c["tail"]; low = np.maximum(1 - ease(c["y"] + .25 * c["broad"], .9, 2.3), on * ease(s, .3, .8)); self.low = low; a = mix(a, np.broadcast_to(hexa("b83a10"), P.shape), .85 * low)
-        hd = ease(-self.demon.melt(u, self.demon.skull), -.30, -.06); f = dict(P=P, N=c["N"], q=mirror(P), broad=c["broad"], mid=c["fine"], fine=c["fine"], u=u); b, _ = self.demon.paint(f); b, _ = self.demon.features(b, f); return mix(a, b, hd)
+        hd = self.demon.red(u); f = dict(P=P, N=c["N"], q=mirror(P), broad=c["broad"], mid=c["fine"], fine=c["fine"], u=u); b, _ = self.demon.paint(f); b, _ = self.demon.features(b, f); return mix(a, b, hd)
     def coat(self, P, N):
-        a, h = super().coat(P, N); u = (mirror(P) - self.at) / self.big; hd = ease(-self.demon.melt(u, self.demon.skull), -.30, -.06); k = cracks(P, .78, .13) * (1 - hd) * (.45 + .55 * ease(waves(P, (.6,) * 3, 71), -.6, .4)); e = self.demon.inside(u); a = mix(a, mix(np.broadcast_to(hexa("2a0604"), P.shape), np.broadcast_to(hexa("9a2210"), P.shape), ease(u[..., 2], .45, .85)), e); return mix(a, EMBER, k), h - .05 * k, a * (.10 + .34 * np.maximum(self.low, hd))[..., None] + mix(np.broadcast_to(EMBER, P.shape), np.broadcast_to(GOLD, P.shape), k ** 2) * k[..., None]
+        a, h = super().coat(P, N); u = (mirror(P) - self.at) / self.big; hd = self.demon.red(u); k = cracks(P, .78, .13) * (1 - hd) * (.45 + .55 * ease(waves(P, (.6,) * 3, 71), -.6, .4)); e = self.demon.inside(u); a = mix(a, mix(np.broadcast_to(hexa("2a0604"), P.shape), np.broadcast_to(hexa("9a2210"), P.shape), ease(u[..., 2], .45, .85)), e); return mix(a, EMBER, k), h - .05 * k, a * (.10 + .34 * np.maximum(self.low, hd))[..., None] + mix(np.broadcast_to(EMBER, P.shape), np.broadcast_to(GOLD, P.shape), k ** 2) * k[..., None]
     def face(self, a, c): return a, 0 * c["x"]
-    def eyes(self, P, N): c = np.broadcast_to(hexa("ffd24a"), P.shape); return c, 0 * P[..., 0], c * .95
+    def eyes(self, P, N): self.demon.hs, self.demon.H0 = self.big, self.at; c, h = self.demon.eyes(P, N); return c, h, c * .8
     def hoof(self, P, c): return hexa("1a0c0a"), 0 * c["y"]
     def extras(self):
         d = self.demon; d.hs, d.H0, d.g, d.world, d.J, d.names = self.big, self.at, self.g, self.world, {**self.J, "Jaw": self.J["Head"]}, self.names; d.fierce(jaw="Head", horn=.80); g = np.random.default_rng(3); r = lambda *a: g.uniform(*a); L, W = [], []; one = lambda n: np.eye(len(self.names))[self.J[n]]
