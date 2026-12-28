@@ -2,5 +2,10 @@
  "name": "pemuda-kuli",
  "like": "pemuda",
  "about": "Lemari baju pemuda. Kuli bangunan: kemeja lusuh, handuk, topi, dari model sheet baju.",
- "wear": "kuli_muda"
+ "wear": "kuli_muda",
+ "hair": {
+  "style": null,
+  "line": 235,
+  "crop": 0.05
+ }
 }

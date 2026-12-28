@@ -11,7 +11,7 @@ from anim import BVH, Skeleton, face_forward
 from face import Face, raster, smooth, use
 from hair import Strands, strand_texture
 from glb import GLB, smooth_normals
-from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, thicken
+from mh import Proxy, apply_target, load_obj, load_rig, load_weights, lengthen, plain_chest, thicken
 import beard
 import trim
 import wear
@@ -51,6 +51,8 @@ SCALE = 0.1 * who["scale"]  # base mesh is in decimetres
 base, base_uv, base_faces = load_obj(f"{MH}/3dobjs/base.obj")
 for t, a in who["targets"].items():
     apply_target(base, f"{MH}/targets/{t}.target", a)
+if any("female-" in t for t in who["targets"]) and not any(w in t for t in who["targets"] for w in ("-child", "-baby")):
+    plain_chest(base, base_faces, f"{MH}/targets/breast/nipple-size-decr.target")
 if "enlarge" in who:                                     # a baby is modelled with a head as big as the others', so that every seam and lash fits it
     k, eye_height = who["enlarge"]; ids = sorted({i for grp, vi, _ in base_faces if grp == "helper-l-eye" for i in vi})
     base[:, 1] -= base[ids, 1].mean(); base *= k; base[:, 1] += eye_height

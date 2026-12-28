@@ -156,3 +156,22 @@ def load_weights(path, names, count):
             if i < count and n in names:
                 w[i, names.index(n)] = x
     return w / np.maximum(w.sum(1, keepdims=True), 1e-9)
+
+
+def plain_chest(v, faces, target, reach=.75, rounds=5):
+    """Smooth the tips of a woman's chest away, so that clothes lie over a plain round form. target: the file that lists the tips."""
+    moved = {int(p[0]) for p in (line.split() for line in open(target, encoding="utf-8", errors="replace") if not line.startswith("#")) if len(p) == 4}
+    near = {}
+    for grp, vi, _ in faces:
+        if grp == "body":
+            for a, b in zip(vi, vi[1:] + vi[:1]):
+                near.setdefault(a, set()).add(b); near.setdefault(b, set()).add(a)
+    tips = moved & set(near); tips |= {j for i in tips for j in near[i]}
+    inner = np.array(sorted(tips))
+    for _ in range(200):                                     # the tip itself: stretched flat over its rim
+        v[inner] = [v[list(near[i])].mean(0) for i in inner]
+    mid = [v[inner[v[inner, 0] * s > 0]].mean(0) for s in (1, -1)]
+    ids = np.array(sorted(near)); d = np.min([np.linalg.norm(v[ids] - m, axis=1) for m in mid], axis=0); ids, d = ids[d < reach], d[d < reach]
+    w = ((1 - (d / reach) ** 2) ** 2)[:, None]
+    for _ in range(rounds):                                  # and what lies round it, rounded
+        v[ids] += w * (np.array([v[list(near[i])].mean(0) for i in ids]) - v[ids])

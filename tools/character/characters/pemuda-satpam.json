@@ -2,5 +2,10 @@
  "name": "pemuda-satpam",
  "like": "pemuda",
  "about": "Lemari baju pemuda. Seragam satpam dengan pentungan dan topi, dari model sheet baju.",
- "wear": "satpam"
+ "wear": "satpam",
+ "hair": {
+  "style": null,
+  "line": 235,
+  "crop": 0.05
+ }
 }

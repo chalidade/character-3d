@@ -2,5 +2,6 @@
  "name": "pemuda-ojol",
  "like": "pemuda",
  "about": "Lemari baju pemuda. Jaket ojol hijau, helm, sarung tangan, tas pinggang, dari model sheet baju.",
- "wear": "ojol_baru"
+ "wear": "ojol_baru",
+ "hair": null
 }
