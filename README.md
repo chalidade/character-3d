@@ -25,6 +25,7 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `payung-pelangi`, `payung-kotak`, `payung-lusuh`: payung pasar, `use()` membuka dan menutupnya. Bagian yang bentuknya lain waktu tertutup ditandai `shown: "shut"` atau `"open"` di node-nya.
 - Jemuran: `jemuran-lipat` dan `jemuran-tarik` bisa dilipat dengan `use()`, `jemuran-tali` untuk gang, `jemuran-bulat` digantung di plafon.
 - Toren air: `toren-atap`, `toren-menara`, `toren-gang` (kerannya mengalir dengan `use()`).
+- Pikap: `pikap-bak`, `pikap-terpal`, `pikap-warung`; pintu dan bak belakangnya (`Tailgate`) bisa dibuka.
 - Pendingin: `ac-dinding`, `ac-plafon`, `ac-portable`, `blower-ac`, `remote-ac`, `kipas-berdiri`, `kipas-meja`, `kipas-dinding`. `use()` menyalakannya: sirip AC terbuka dan angkanya menyala, baling-baling berputar, kipas menoleh kanan kiri. Yang punya `info.hang` (`dinding` atau `plafon`) dipasang di ketinggian `info.high`, punggungnya di z 0. Siku besi blower adalah node `Siku`, sembunyikan kalau blowernya di lantai.
 - `assets/pemuda-*.glb`: lemari baju karakter pertama (surjan, seragam, koko, dan lainnya). Orang dan tulangnya sama, tetapi filenya tidak membawa gerakan. Pinjamkan gerakannya: `Character.load('assets/pemuda-surjan.glb', { clips: pemuda })`.
 - `assets/ringan/`: salinan ringan semua karakter untuk adegan ramai: satu mesh, satu gambar, sekitar 10 ribu segitiga, 0,4 sampai 0,8 MB. Gerakannya dipinjam dari karakter pertama: `Character.load(url, { clips: pemuda })`. Dibuat ulang dengan `python3 tools/ringan.py assets assets/ringan`.

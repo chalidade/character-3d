@@ -37,6 +37,9 @@ export const KATALOG = [
   { id: 'bus-kuning', nama: 'Bus pariwisata', jenis: 'kendaraan', file: 'bus-kuning.glb', clip: 'Drive', top: 8 },
   { id: 'bus-putih', nama: 'Bus sedang', jenis: 'kendaraan', file: 'bus-putih.glb', clip: 'Drive', top: 8 },
   { id: 'sound-horeg', nama: 'Truk sound horeg', jenis: 'kendaraan', file: 'sound-horeg.glb', clip: 'Drive', top: 6 },
+  { id: 'pikap-bak', nama: 'Pikap bak terbuka', jenis: 'kendaraan', file: 'pikap-bak.glb', clip: 'Drive', top: 7 },
+  { id: 'pikap-terpal', nama: 'Pikap terpal', jenis: 'kendaraan', file: 'pikap-terpal.glb', clip: 'Drive', top: 7 },
+  { id: 'pikap-warung', nama: 'Pikap warung', jenis: 'kendaraan', file: 'pikap-warung.glb', clip: 'Drive', top: 7 },
   { id: 'taman', nama: 'Taman', jenis: 'bangunan' }, // the park the demo opens with
   { id: 'mbak-bergo', nama: 'Mbak hijab bergo', jenis: 'karakter', file: 'mbak-bergo.glb' },
   { id: 'mbak-kemeja', nama: 'Mbak kemeja putih', jenis: 'karakter', file: 'mbak-kemeja.glb' },
