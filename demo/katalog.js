@@ -167,5 +167,9 @@ export const KATALOG = [
   { id: 'payung-pelangi', nama: 'Payung pasar pelangi', jenis: 'properti', file: 'payung-pelangi.glb' },
   { id: 'payung-kotak', nama: 'Payung kotak biru', jenis: 'properti', file: 'payung-kotak.glb' },
   { id: 'payung-lusuh', nama: 'Payung pasar lusuh', jenis: 'properti', file: 'payung-lusuh.glb' },
+  { id: 'jemuran-lipat', nama: 'Jemuran lipat aluminium', jenis: 'properti', file: 'jemuran-lipat.glb' },
+  { id: 'jemuran-tali', nama: 'Jemuran tali di gang', jenis: 'properti', file: 'jemuran-tali.glb' },
+  { id: 'jemuran-bulat', nama: 'Jemuran bulat berjepit', jenis: 'properti', file: 'jemuran-bulat.glb' },
+  { id: 'jemuran-tarik', nama: 'Jemuran tarik di dinding', jenis: 'properti', file: 'jemuran-tarik.glb' },
 ];
 export const JENIS = { karakter: 'Karakter', baju: 'Lemari baju Pemuda', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot', properti: 'Properti' };
