@@ -171,5 +171,8 @@ export const KATALOG = [
   { id: 'jemuran-tali', nama: 'Jemuran tali di gang', jenis: 'properti', file: 'jemuran-tali.glb' },
   { id: 'jemuran-bulat', nama: 'Jemuran bulat berjepit', jenis: 'properti', file: 'jemuran-bulat.glb' },
   { id: 'jemuran-tarik', nama: 'Jemuran tarik di dinding', jenis: 'properti', file: 'jemuran-tarik.glb' },
+  { id: 'toren-atap', nama: 'Toren air di atap', jenis: 'properti', file: 'toren-atap.glb' },
+  { id: 'toren-menara', nama: 'Toren air di menara', jenis: 'properti', file: 'toren-menara.glb' },
+  { id: 'toren-gang', nama: 'Toren air di gang', jenis: 'properti', file: 'toren-gang.glb' },
 ];
 export const JENIS = { karakter: 'Karakter', baju: 'Lemari baju Pemuda', hantu: 'Hantu', hewan: 'Hewan', kendaraan: 'Kendaraan', bangunan: 'Bangunan', lapak: 'Lapak dan papan', perabot: 'Perabot', properti: 'Properti' };
