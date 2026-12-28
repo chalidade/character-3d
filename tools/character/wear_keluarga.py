@@ -315,9 +315,11 @@ def ibu_belanja(b):
         for i in range(8):
             m, k, _ = button(P, (0, b.shoulder - .8 - i * .55), .05); a[m] = [.45, .28, .17]; h = np.where(m, h + k, h)
         return a, h
-    blouse(b, r, S, hem, cotton, tris=11000, size=2048)
     front = lambda p: p[..., 1] - (b.shoulder - 2.7 + 1.15 * np.abs(p[..., 0] - .40)); back = lambda p: p[..., 1] - (b.shoulder - 1.55 + .85 * np.abs(p[..., 0]))
-    drape = lambda p: np.minimum(np.where(p[..., 2] > b.at["Neck"][2] + .05, front(p), back(p)), 1.86 - np.abs(p[..., 0])); hijab(b, r, S, (.33, .53, .53), drape, folds=1.1, tris=11000)
+    drape = lambda p: np.minimum(np.where(p[..., 2] > b.at["Neck"][2] + .05, front(p), back(p)), 1.86 - np.abs(p[..., 0]))
+    under = lambda p: np.maximum(np.hypot((np.abs(p[..., 0]) - 1.2) / .85, (p[..., 1] - b.shoulder + 1.4) / .95) - 1, np.where(p[..., 2] > .2, .27 - drape(p), 9))      # the arm would lift the blouse through the scarf here
+    blouse(b, r, S, hem, cotton, clips=[under], tris=11000, size=2048)
+    hijab(b, r, S, (.33, .53, .53), drape, folds=1.1, tris=11000)
     bands(b, (.13, .13, .14), [lambda u, x, y: .20 - np.abs(u - .64 + .05 * x)], (.10, .10, .105), .10, .10); basket(b, "Right"); plastic_bag(b, "Left")
 
 
