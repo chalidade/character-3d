@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, CLEAN, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, SMALL, BROW
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, CLEAN, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, BUTTON, WARM, SMALL, BROW
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
@@ -29,6 +29,8 @@ def use(portrait):
     EASE = portrait.get("ease")                            # a cartoon's nose and mouth moved to where a real face has them: see eased
     SOFT = portrait.get("soft", 0)                         # 0..1: a smooth young face: creases ironed out, the drawn shading kept only on eyes, brows, nose and lips
     BROW = portrait.get("brow", [62, 30])                  # how far the drawn brows are above the eyes, and half their height
+    BUTTON = portrait.get("button_nose", 0)                # 0..1: the folds of nostrils and nose tip ironed out too: the small round nose of a baby
+    WARM = np.array(portrait.get("warm", [1, 1, 1]))       # colour the whole skin is multiplied with, for a drawing that comes out pale
     SMALL = portrait.get("small_mouth", 1)                 # the drawn mouth made this much narrower
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
@@ -44,11 +46,11 @@ def narrow(x):
     return cx + np.sign(x - cx) * np.interp(np.abs(x - cx), d, far)
 
 
-def features(x, y, room=1.):
+def features(x, y, room=1., nose_=1.):
     """1 on the eyes, brows, nose tip and lips of the portrait, 0 on bare skin."""
     d = np.abs(x - EYES[:, 0].mean()); e = (EYES[1, 0] - EYES[0, 0]) / 2; nose = np.mean(NOSTRILS, 0)[1]
     spots = [((d - e) / 72, (y - EYES[0, 1]) / 36), ((d - e) / 86, (y - EYES[0, 1] + BROW[0]) / BROW[1]), (d / 60, (y - nose + 6) / 30), (d / (94 * SMALL), (y - MOUTH) / 40)]
-    return 1 - np.min([smooth(np.hypot(a, b) / room, .80, 1.35) for a, b in spots], 0)
+    return np.max([(1 - smooth(np.hypot(a, b) / room, .80, 1.35)) * k for (a, b), k in zip(spots, (1, 1, nose_, 1))], 0)
 
 
 class Face:
@@ -94,13 +96,18 @@ class Face:
             self.img *= (mean / np.maximum(near, .05)) ** (EVEN * bare * smooth(hard, .3, .9))[..., None]
         self.mask = np.clip(np.asarray(m) / 255 * 1.6 - .5, 0, 1)
         if SOFT:
-            y, x = np.mgrid[0:958, 0:750]; f = features(x, y); bare = (1 - f) * hard ** 2
+            y, x = np.mgrid[0:958, 0:750]; f = features(x, y, 1, 1 - BUTTON); bare = (1 - f) * hard ** 2
             wash = lambda s: np.stack([gaussian_filter(self.img[..., i] * bare, s) for i in range(3)], -1) / np.maximum(gaussian_filter(bare, s), 1e-3)[..., None]
             tone = (self.img * bare[..., None]).sum((0, 1)) / bare.sum(); calm = tone * (1 - .35) + wash(60) * .35
             cx, e = EYES[:, 0].mean(), (EYES[1, 0] - EYES[0, 0]) / 2
             blush = np.exp(-((np.abs(x - cx) - e * 1.15) / 62) ** 2 - ((y - EYES[0, 1] - 118) / 48) ** 2)[..., None]
             calm = calm * (1 - blush * np.array([-.015, .055, .045])); k = (SOFT * (1 - f))[..., None]
             self.img = self.img * (1 - k) + calm * k
+        self.img = self.img * WARM
+        if BUTTON:                                            # two small shadows instead of the ironed-out nostrils
+            y, x = np.mgrid[0:958, 0:750]
+            for nx, ny in NOSTRILS:
+                self.img *= 1 - BUTTON * np.array([.42, .58, .60]) * np.exp(-((x - nx) / 8.5) ** 2 - ((y - ny) / 4.5) ** 2)[..., None]
         if EASE:
             y, x = np.mgrid[0:958, 0:750].astype(np.float32)
             sy = np.interp(y, *np.array(EASE["rows"], float).T[::-1])
@@ -157,10 +164,17 @@ class Face:
         """Iron the folds beside nose and mouth and the hollows of the cheeks out of the mesh."""
         e = np.array([(a, c) for f in faces for a, c in zip(f, f[1:] + f[:1])]); e = np.vstack([e, e[:, ::-1]]); n = len(base)
         deg = np.maximum(np.bincount(e[:, 0], minlength=n), 1); q = self.to_img(base[:, :2]); z = base[:, 2] - self.mid[2]
-        k = SOFT * (1 - features(q[:, 0], q[:, 1], 1.15)) * smooth(z, -1.0, -.6) * smooth(base[:, 1], self.mid[1] - 1.25, self.mid[1] - .95) * (1 - smooth(base[:, 1], self.mid[1] + .5, self.mid[1] + .9)) * (np.abs(base[:, 0]) < .95) * (np.bincount(e[:, 0], minlength=n) > 0)
+        k = SOFT * (1 - features(q[:, 0], q[:, 1], 1.15, 1 - BUTTON)) * smooth(z, -1.0, -.6) * smooth(base[:, 1], self.mid[1] - 1.25, self.mid[1] - .95) * (1 - smooth(base[:, 1], self.mid[1] + .5, self.mid[1] + .9)) * (np.abs(base[:, 0]) < .95) * (np.bincount(e[:, 0], minlength=n) > 0)
         for step in (.55, -.50) * 14:                       # there and back, so that the face does not shrink
             avg = np.stack([np.bincount(e[:, 0], base[e[:, 1], i], n) / deg for i in range(3)], 1)
             base += (avg - base) * (step * k)[:, None]
+        if BUTTON:                                          # the nose is pressed flat and a small round one set in its place
+            q = self.to_img(base[:, :2]); x, y = np.abs(q[:, 0] - EYES[:, 0].mean()), q[:, 1]; tip = np.mean(NOSTRILS, 0)[1] - 14
+            k = BUTTON * (1 - smooth(x / np.interp(y, [EYES[0, 1], tip], [34, 62]), .75, 1.2)) * smooth(y, EYES[0, 1] - 30, EYES[0, 1] + 25) * (1 - smooth(y, tip + 24, tip + 46)) * smooth(z, -.6, -.3) * (deg > 1)
+            for _ in range(40):
+                avg = np.stack([np.bincount(e[:, 0], base[e[:, 1], i], n) / deg for i in range(3)], 1); base += (avg - base) * (.6 * k)[:, None]
+            q = self.to_img(base[:, :2]); x, y = np.abs(q[:, 0] - EYES[:, 0].mean()), q[:, 1]; bump = lambda cx, cy, rx, ry: np.exp(-((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2)
+            base[:, 2] += k * self.k * (24 * bump(0, tip, 27, 23) + 9 * bump(33, tip + 5, 15, 13) + 6 * bump(0, tip - 45, 24, 45))
 
     def paint(self, skin, pos, nrm, uv, faces, lash_roots):
         """Bake the portrait into the skin texture. Returns image and the skin tint."""

@@ -925,10 +925,10 @@ def mask(b, colour):
 
 
 # --- head scarves and long hair -----------------------------------------------------
-def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", over=.08, size=2048, wrap=True, paint=None, tall=1.0, hug_=.48):
+def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", over=.08, size=2048, wrap=True, paint=None, tall=1.0, hug_=.48, opening=None):
     """A scarf: a hood round the face that falls in folds over the top in field S (sampled in room r).
     drape(p) is positive where the scarf reaches; wide, tall: size of the face, 1 for most;
-    hug_: how far from the opening the cloth still lies close to the head."""
+    hug_: how far from the opening the cloth still lies close to the head; opening: its own outline, (height above the chin, half width)."""
     x, y, z = np.moveaxis(r.x, -1, 0)
     ch = b.chin[1]
     head = b.base[b.used]; head = head[head[:, 1] > ch]
@@ -955,7 +955,8 @@ def hijab(b, r, S, colour, drape, wide=1.0, folds=1.0, tris=9000, name="Hijab", 
     m = b.base[b.used]; m = m[(np.abs(m[:, 0]) < .1) & (m[:, 2] > b.chin[2]) & (m[:, 1] > ch)]; low = m[:, 1].min() - ch + .07      # just above the edge of the chin
     line[:, 0] = np.where(line[:, 0] < 1.4, low + (line[:, 0] - .14) * (1.4 - low) / 1.26, line[:, 0])
     line[:, 0] = low + (line[:, 0] - low) * tall
-    k_ = np.linspace(0, 1, 13); g_ = np.linspace(0, 1, 90); line = np.stack([PchipInterpolator(k_, line[:, 0])(g_), PchipInterpolator(k_, line[:, 1])(g_) * wide], 1)
+    if opening is not None: line = np.array(opening, float); line[:, 0] = low + line[:, 0] * (line[-1, 0] - low) / line[-1, 0]
+    k_ = np.linspace(0, 1, len(line)); g_ = np.linspace(0, 1, 90); line = np.stack([PchipInterpolator(k_, line[:, 0])(g_), PchipInterpolator(k_, line[:, 1])(g_) * wide], 1)
     ring_ = np.vstack([line, line[::-1] * [1, -1]]); near_ = cKDTree(np.vstack([ring_[:-1] + (ring_[1:] - ring_[:-1]) * t for t in np.linspace(0, 1, 6)]))
 
     def hole(p):

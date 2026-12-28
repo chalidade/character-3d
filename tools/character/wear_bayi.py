@@ -39,8 +39,8 @@ def bayi(b):
                     [(hem - 1, .13), (seam - .2, .13), (seam, .11), (b.shoulder - .4, .10)], folds=.05, square=2.1)
     trousers(b, white * .97, [(0, -.04), (1, .0), (2, .05)], .30, b.waist - .2, rise=.03, folds=.008, tris=4000, size=256)     # white leggings, so nothing shows when she sits or crawls
     x, y_, z = np.moveaxis(r.x, -1, 0); full = 1 - ease(y_, hem, seam)
-    G = b.trunk(r.x, curve([(hem - 1, .80), (hem, .74), (b.knee, .62), (b.hip - .9, .56), (b.hip, .34), (seam - .3, .13), (seam, .10), (seam + 1, .10)]), square=2.05, loose=lambda q: ease(-q, -seam, -b.hip), back=lambda q: .16 * ease(-q, -seam + .3, -b.knee)) \
-        - .05 * full ** .6 * np.sin(np.arctan2(x, z) * 13 + .8 * np.sin(np.arctan2(x, z) * 3))      # gathered at the waist, falling in even folds
+    G = b.trunk(r.x, curve([(hem - 1, 1.62), (hem, 1.50), (b.knee, 1.10), (b.hip - .9, .78), (b.hip, .42), (seam - .3, .13), (seam, .10), (seam + 1, .10)]), square=2.05, loose=lambda q: ease(-q, -seam, -b.hip), back=lambda q: .16 * ease(-q, -seam + .3, -b.knee)) \
+        - .085 * full ** .7 * np.sin(np.arctan2(x, z) * 13 + .8 * np.sin(np.arctan2(x, z) * 3))      # gathered at the waist, falling in even folds
 
     def lace(P, N, low):
         x, y = P[..., 0], P[..., 1]; u = np.arctan2(x, P[..., 2]); d = low(P)
@@ -76,7 +76,7 @@ def bayi(b):
         k = ease(p[..., 2], nz - .5, nz + .4)
         return np.minimum(p[..., 1] - front * k - back * (1 - k), 3.0 - a)
     seam_ = lambda P: brown * (1 - .10 * bump(P[..., 0], .012) * (P[..., 2] > 0) * (P[..., 1] < ch - .1))[..., None]
-    scarf, H = hijab(b, r, F0, brown, drape, folds=.8, tris=11000, over=.10, wrap=False, wide=1.42, tall=1.14, hug_=1.0, paint=lambda P, N: seam_(P))
+    scarf, H = hijab(b, r, F0, brown, drape, folds=.8, tris=11000, over=.10, wrap=False, wide=1.0, tall=1.14, hug_=.9, opening=[(0, 0), (.03, .20), (.12, .42), (.32, .67), (.62, .84), (.95, .90), (1.25, .89), (1.52, .81), (1.80, .68), (2.05, .47), (2.28, .24), (2.40, .09), (2.43, 0)], paint=lambda P, N: seam_(P))
     ang = np.arctan2(r.x[..., 0], r.x[..., 2] - nz); d = drape(r.x)
     frill = H - .05 - ease(-d, -.05, .42) * (.17 + .11 * (1 - .75 * bump(np.abs(ang) - np.pi / 2, .5)) * np.sin(ang * 30 + 1.2 * np.sin(ang * 5)))
     b.add("Frill", r, frill, 9000, lambda P, N: (brown * (.96 + .05 * waves(P, (.6, .6, .6), 512))[..., None], -.012 * bump(drape(P) + .30, .012) - .014 * bump(drape(P) - .02, .014)),
@@ -88,10 +88,10 @@ def bayi(b):
 
     def out(d_):
         q = mid + d_ * t[:, None]; return mid + d_ * t[(r.at(H, q) > .01).argmax()]
-    beads = [block(out(unit(np.array([np.sin(a), np.cos(a), .10]))), (.055, .055, .055), 2, 14, 9) for a in np.linspace(-1.42, 1.42, 7)]
+    beads = [block(out(unit(np.array([np.sin(a), np.cos(a), .12]))), (.055, .055, .055), 2, 14, 9) for a in np.linspace(-1.42, 1.42, 7)]
     b.solid("Pearls", *join(*beads), head, (.90, .88, .85), .18)
     for s in (1, -1):
-        d_ = unit(np.array([s, -.12, .16])); o = out(d_); b.solid("Rosette", *rosette(o + d_ * .02, d_, Y, .56), head, brown * .92, .8)
+        d_ = unit(np.array([s, -.20, .30])); o = out(d_); d_ = unit(np.array([s * .80, .0, .60])); o = o + np.array([s * .14, 0, 0]); b.solid("Rosette", *rosette(o, d_, Y, .62), head, brown * .92, .8)
         b.solid("Gem", *join(*[block(o + d_ * .22 + [0, .06 * np.sin(a), .06 * np.cos(a)], (.032, .032, .032), 2, 8, 6) for a in np.arange(5) * 1.257]), head, (.80, .74, .70), .15)
     pos, nn, ww = b.drop(np.array([[0, b.shoulder - .70, 3.0]]), Z[None], [scarf], 3)
     n = unit(nn[0] * [0, 1, 1]); e = np.cross(n, X); M = np.stack([X, e, n]); b.solid("Tag", (lambda q: q[0] @ M + pos[0] + n * .03)(block([0, 0, 0], (.17, .075, .02), 8, 20, 8)), block([0, 0, 0], (.17, .075, .02), 8, 20, 8)[1], ww[0], (.88, .36, .52), .7)
