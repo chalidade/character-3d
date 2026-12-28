@@ -40,7 +40,7 @@ def tarp(cols, n=1024, seed=2):
 LOOK = dict(
     Steel=_flat((198, 201, 204), .3, .85), Metal=_flat((206, 206, 206), .35, .7), Iron=_flat((88, 88, 92), .5, .5), CastIron=_grain((46, 46, 48), (2, .10), (20, .05), rough=.7, metal=.35), Brass=_flat((206, 160, 72), .3, .85), Gold=_flat((226, 178, 60), .28, .8), Copper=_flat((190, 110, 70), .35, .8),
     Tin=_grain((158, 162, 165), (30, .05), (3, .04), seed=5, rough=.45, metal=.55), Ash=_grain((166, 170, 173), (40, .04), (3, .03), seed=5, rough=.42, metal=.6), Chrome=_flat((205, 207, 210), .16, .95),
-    Black=_flat((38, 38, 40), .5), Dark=_flat((62, 64, 68), .5), Rubber=_flat((44, 44, 46), .85), Tyre=_grain((40, 40, 42), (2, .08), (14, .05), rough=.88), Grey=_flat((140, 142, 146), .6), LightGrey=_flat((196, 198, 200), .5), White=_flat((236, 236, 230), .4, coat=.15), Cream=_flat((236, 222, 192), .6), Beige=_flat((206, 188, 158), .55),
+    Black=_flat((38, 38, 40), .5), Dark=_flat((62, 64, 68), .5), Hub=_flat((150, 152, 156), .45, .6), Rubber=_flat((44, 44, 46), .85), Tyre=_grain((40, 40, 42), (2, .08), (14, .05), rough=.88), Grey=_flat((140, 142, 146), .6), LightGrey=_flat((196, 198, 200), .5), White=_flat((236, 236, 230), .4, coat=.15), Cream=_flat((236, 222, 192), .6), Beige=_flat((206, 188, 158), .55),
     Red=_flat((186, 62, 52), .4, coat=.25), Orange=_flat((220, 118, 58), .45), Yellow=_flat((230, 186, 70), .45), Green=_flat((78, 138, 92), .5), Blue=_flat((82, 126, 172), .5, coat=.1), Sky=_flat((126, 178, 214), .5, coat=.1), Navy=_flat((44, 62, 96), .55), Pink=_flat((226, 128, 150), .5), Purple=_flat((122, 88, 168), .5), Teal=_flat((70, 140, 128), .55), Brown=_flat((110, 72, 46), .6), Lime=_flat((150, 180, 60), .5),
     GasGreen=_flat((146, 168, 66), .4, coat=.3), GasGrey=_flat((128, 130, 134), .45, .3), Glass=_flat((216, 230, 234), .04, .1, alpha=.22, double=True), Clear=_flat((226, 236, 240), .08, 0, alpha=.38, double=True), Water=_flat((120, 178, 206), .04, 0, alpha=.55, double=True), WaterBlue=_flat((112, 164, 208), .10, 0, alpha=.55, double=True), Ice=_flat((222, 238, 246), .10, 0, alpha=.72), Foam=_grain((246, 250, 252), (6, .03), (2, .03), rough=.8), Bag=_flat((240, 240, 238), .35, 0, alpha=.70, double=True), Bagged=_flat((240, 238, 232), .35, 0, alpha=.35, double=True),
     Wood=_wood((150, 100, 58)), Top=_wood((176, 122, 74), 9, rough=.55, coat=.1), Oak=_wood((196, 148, 96), 5, rough=.6), Teak=_wood((112, 70, 42), 6, rough=.65), Pale=_wood((214, 182, 136), 7), Board=_wood((142, 94, 54), 12), Crate=_wood((186, 146, 98), 8, rough=.85), Panel=_wood((168, 112, 64), 4),
@@ -76,6 +76,9 @@ class Lapak(Row):
             if len(self.T) > 1:
                 F_ = np.array([[0, 0, -1], [0, -1, 0], [1, 0, 0]], float); A = F_ @ Q @ F_.T; m = Mesh(m.p @ A.T * s + F_ @ t, m.t, m.n @ A.T, m.uv)
             w = np.stack([m.p[:, 2], -m.p[:, 1], -m.p[:, 0]], 1); self.lo, self.hi = np.minimum(self.lo, w.min(0)), np.maximum(self.hi, w.max(0)); self.B.add(node, mat, m)
+
+    def P(self, x0, x1, y0, y1, z0, z1, along="x", mat="Wood", bevel=.005):
+        self.plank(x0, x1, y0, y1, z0, z1, along, mat, bevel)
 
     @contextmanager
     def at(self, x=0, y=0, z=0, yaw=0, s=1., pitch=0, roll=0, node=None, solid=None):
