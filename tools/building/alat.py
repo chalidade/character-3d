@@ -449,6 +449,8 @@ def papan_kunci(H, w=.55, h=.42, rows=3, cols=8, stand=True, double=True):
     for r in range(rows):
         for c in range(cols):
             x, y = (c - (cols - 1) / 2) * w * .92 / cols, h * .93 - (r + .15) * h * .88 / rows; H.rod("Steel", (x, y, 0), (x, y + .003, .020), .0016, 4)
+            if rows * cols > 30:                                         # a big board: flat keys, or the file grows too large
+                l, g = min(.075, h * .55 / rows), min(.032, w * .6 / cols); H.sheet("Brass" if r < rows - 1 or c % 3 == 0 else "Tin", affinity.rotate(key_shape(l, g, 3, int(H.r.integers(90))), H.r.uniform(-7, 7), origin=(0, 0)), (x, y - g * .3, .009), R, UP); continue
             for k in range(2 if double else 1):
                 with H.at(x, y + .002, .007 + k * .007, 0, roll=H.r.uniform(-7, 7), solid=False):
                     H.kunci("Brass" if r < rows - 1 or c % 3 == 0 else "Tin", min(.075, h * .55 / rows), min(.032, w * .6 / cols), int(H.r.integers(90)), .0018)
