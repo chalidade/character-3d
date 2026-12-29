@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /**
  * A vehicle from tools/vehicle. Set `speed` (m/s) and `steer` (-1 right .. 1 left) and call `update(dt)`;
- * it rolls, turns its wheels and leans if it is a motorbike. Pass the rider to keep pedalling feet on the pedals. `info` holds its sizes, seat and grips in metres.
+ * it rolls, turns its wheels and leans if it has two wheels. Pass the rider to keep pedalling feet on the pedals. `info` holds its sizes, seat and grips in metres.
  */
 export class Vehicle {
   tempo = 128; // beats a minute of a sound truck's show
@@ -58,7 +58,7 @@ export class Vehicle {
       this.length = this.size.z / 2 - box.min.z;
     }
     this.speed = this.steer = this.angle = 0;
-    this.maxSteer = { motorbike: 0.5, becak: 0.6, car: 0.55 }[this.info.kind];
+    this.maxSteer = { motorbike: 0.5, bicycle: 0.6, becak: 0.6, car: 0.55 }[this.info.kind];
     this.open = {}; // how far each door is open, 0 to 1
     this.openGoal = {};
     this.standing = 1; // side stand: 1 down, 0 folded
@@ -135,6 +135,7 @@ export class Vehicle {
     if (parts.Crank) {
       this.crank += this.speed * dt / rear / 2.35; // the gear between pedals and wheel
       parts.Crank.rotation.x = this.crank;
+      for (const n of ['PedalL', 'PedalR']) if (parts[n]) parts[n].rotation.x = -this.crank; // they stay level
       if (rider?.activity === 'Pedal') {
         const turn = (this.crank - rider.info.Pedal.crank) / (Math.PI * 2);
         rider.actions.Pedal.timeScale = 0;
@@ -143,7 +144,7 @@ export class Vehicle {
     }
     this.standing += ((this.parked ? 1 : 0) - this.standing) * ease;
     if (parts.Stand) parts.Stand.rotation.x = info.standAngle * this.standing;
-    if (info.kind === 'motorbike') {
+    if (info.kind === 'motorbike' || info.kind === 'bicycle') {
       const lean = THREE.MathUtils.clamp(-Math.atan(yaw * this.speed / 9.8), -0.7, 0.7);
       this.body.rotation.z += (lean - this.body.rotation.z) * ease;
     }

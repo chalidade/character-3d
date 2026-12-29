@@ -138,9 +138,12 @@ def belut(H, l=.50):
     [H.lump("Mata2", (p[2, 0], .021, p[2, 2] + e * .008), .005, .0024, 0, 0, 1, 1, 0) for e in (-1, 1)]
 
 
-def tabung_(H, mat, p, r, seg=12, flat=1.):
+def tabung_(H, mat, p, r, seg=12, flat=1., atas=(0, 1., 0)):
     """A round body of changing thickness along a path."""
-    p, r = np.asarray(p, float), np.asarray(r, float); d = unit(np.gradient(p, axis=0)); up = np.array([0, 1., 0]); s = unit(np.cross(d, up) + 1e-9); u = np.cross(s, d); a = np.linspace(0, 2 * np.pi, seg + 1); g = np.array([p[i] + r[i] * (np.cos(a)[:, None] * s[i] + flat * np.sin(a)[:, None] * u[i]) for i in range(len(p))]); q, t, n, uv = skin(g)
+    p, r = np.asarray(p, float), np.asarray(r, float); g = np.gradient(p, axis=0)
+    if np.linalg.norm(p[0] - p[-1]) < 1e-6:
+        g[0] = g[-1] = p[1] - p[-2]                               # a closed ring
+    d = unit(g); up = np.array(atas, float); s = unit(np.cross(d, up) + 1e-9); u = np.cross(s, d); a = np.linspace(0, 2 * np.pi, seg + 1); g = np.array([p[i] + r[i] * (np.cos(a)[:, None] * s[i] + flat * np.sin(a)[:, None] * u[i]) for i in range(len(p))]); q, t, n, uv = skin(g)
     if ((q - np.repeat(p, seg + 1, 0)) * n).sum() < 0:
         t, n = t[:, ::-1], -n
     H.put(mat, turn_in(q, t, n, uv * [1, 3]))

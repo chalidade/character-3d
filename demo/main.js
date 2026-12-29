@@ -14,7 +14,7 @@ const $ = (s) => document.querySelector(s);
 const LABEL = { Idle: 'Diam', Walk: 'Jalan', Run: 'Lari', Spin: 'Berputar', Jump: 'Lompat', Wave: 'Melambai', Dance: 'Joget',
   SitDown: 'Mau duduk', SitIdle: 'Duduk', StandUp: 'Berdiri',
   Punch: 'Memukul', Kick: 'Menendang', HitReact: 'Kena pukul', Fall: 'Jatuh', Lying: 'Terbaring', GetUp: 'Bangun', HandsUp: 'Angkat tangan', Float: 'Melayang', Stretch: 'Meregang', Eat: 'Makan', Crow: 'Berkokok', Scold: 'Marah-marah', Cheer: 'Angkat ijazah', Salute: 'Hormat', Direct: 'Mengatur parkir', Phone: 'Menelepon', Count: 'Menghitung uang', Offer: 'Mempersilakan', Greet: 'Memberi salam', Selfie: 'Foto selfie', Peace: 'Pose dua jari', Sweep: 'Menyapu', Hoe: 'Mencangkul', Smoke: 'Merokok', Crawl: 'Merangkak', SitFloor: 'Duduk di lantai',
-  RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh becak', Drive: 'Menyetir' };
+  RideScooter: 'Naik motor', RideTrail: 'Naik motor', Pedal: 'Mengayuh', Drive: 'Menyetir' };
 
 const TYPE = { karakter: Character, baju: Character, hantu: Character, hewan: Character, kendaraan: Vehicle, bangunan: Building, perabot: Furniture, lapak: Furniture, properti: Furniture, perintilan: Furniture };
 const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch: 'Punch', kick: 'Kick', hit: 'HitReact', fall: 'Fall', hands: 'HandsUp', float: 'Float', stretch: 'Stretch', eat: 'Eat', crow: 'Crow',

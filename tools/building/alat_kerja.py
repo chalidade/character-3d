@@ -486,7 +486,7 @@ def roda_sepeda(H, r=.33, w=.022, jari=32, mat="Rubber", knob=False, rim="Roda",
     """A bicycle wheel in the plane of x and y, on a node when it must turn."""
     y = r if y is None else y
     def isi(H):
-        q = np.linspace(0, 2 * np.pi, 49); tabung_(H, mat, np.stack([(r - w * .55) * np.cos(q), (r - w * .55) * np.sin(q), 0 * q], 1), np.full(49, w * .55), 10); rr = r - w * 1.5; H.turned(rim, (0, 0, 0), F, [(-w * .42, rr + w * .35), (-w * .42, rr - w * .25), (0, rr - w * .55), (w * .42, rr - w * .25), (w * .42, rr + w * .35), (0, rr + w * .1), (-w * .42, rr + w * .35)], 48); H.turned("BajaGelap", (0, 0, -hub), F, [(0, 0), (0, .009), (hub * .3, .010), (hub * .4, .022), (hub * .55, .022), (hub * .6, .012), (hub * 1.4, .012), (hub * 1.45, .022), (hub * 1.6, .022), (hub * 1.7, .010), (hub * 2, .009), (hub * 2, 0)], 16)
+        q = np.linspace(0, 2 * np.pi, 49); tabung_(H, mat, np.stack([(r - w * .55) * np.cos(q), (r - w * .55) * np.sin(q), 0 * q], 1), np.full(49, w * .55), 10, atas=(0, 0, 1.)); rr = r - w * 1.5; H.turned(rim, (0, 0, 0), F, [(-w * .42, rr + w * .35), (-w * .42, rr - w * .25), (0, rr - w * .55), (w * .42, rr - w * .25), (w * .42, rr + w * .35), (0, rr + w * .1), (-w * .42, rr + w * .35)], 48); H.turned("BajaGelap", (0, 0, -hub), F, [(0, 0), (0, .009), (hub * .3, .010), (hub * .4, .022), (hub * .55, .022), (hub * .6, .012), (hub * 1.4, .012), (hub * 1.45, .022), (hub * 1.6, .022), (hub * 1.7, .010), (hub * 2, .009), (hub * 2, 0)], 16)
         for i in range(jari):
             q0 = i * 2 * np.pi / jari; e = 1 if i % 2 else -1; q1 = q0 + (.32 if (i // 2) % 2 else -.32); H.rod("Chrome", (.020 * np.cos(q1), .020 * np.sin(q1), e * hub * .5), (rr * np.cos(q0), rr * np.sin(q0), 0), .0011, 4)
         if knob:
