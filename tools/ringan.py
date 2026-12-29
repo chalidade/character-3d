@@ -26,7 +26,7 @@ DROP = {"Teeth", "Tongue", "Lashes", "Whiskers", "Buckle"}
 SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
-CARE = {**{f"anak-sd-{n}": dict(budget=13000, fine=dict(Skin=.13), lids=True) for n in ("cepak", "poni", "kuncir", "bob")},      # round faces that are seen from close by
+CARE = {**{f"anak-sd-{n}": dict(budget=13000, fine=dict(Skin=.13), lids=True, pad=8) for n in ("cepak", "poni", "kuncir", "bob")},      # round faces that are seen from close by
         **{n: dict(budget=13000, cap=.045, leave={"Bulu"}, fine=dict(Kepala=.3, Emas=.4, Teeth=.35, Daun=2., Ranting=2.)) for n in ("buto-ijo-klasik", "buto-ijo-raksasa", "buto-ijo-hutan", "genderuwo-hutan", "genderuwo-beringin", "genderuwo-pendekar")}, **{f"ular-{n}": dict(budget=9000) for n in ("sanca", "naga", "kobra")}, "ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
         **{f"banaspati-{n}": dict(budget=b, cap=.06, shine=True, fine=dict(Kepala=.3, Teeth=.5, Api=1.6, Kuku=.6)) for n, b in (("kepala", 13000), ("merangkak", 19000), ("raksasa", 20000))},
         **{f"pembunuh-{n}": dict(budget=12500, fine=dict(Mask=.12, Skin=.15)) for n in ("jubah", "taktis", "compang")}, **{f"biarawati-{n}": dict(budget=11500, fine=dict(Skin=.22, Wimpel=.35, Beads=.4, Kalung=.4, Untaian=.4)) for n in ("retak", "cakar", "bayangan")},
@@ -108,6 +108,8 @@ def light(src, out, lent):
             if "smile" in care and "smile" in part["morph"]: part["morph"]["smile"] = part["morph"]["smile"] * care["smile"]      # she also frowns with it, further than the lips can close
             if "lids" in care and name == "Skin":             # closed eyes seen from close by: no shade from the fold that the lids come out of
                 far = np.maximum(*(np.linalg.norm(part["morph"][n], axis=1) for n in ("blinkL", "blinkR"))); k = np.clip(far / (.25 * far.max()), 0, 1)[:, None]; part["COLOR_0"] = part["COLOR_0"] * (1 - k) + np.maximum(part["COLOR_0"], .92) * k
+            if m["name"] == "Hair":                           # locks seen edge on must not pick up the blurred colours of the clothes: only the middle of each strand picture
+                u = part["TEXCOORD_0"][:, 0] * 4; mid = np.clip(np.floor(u), 0, 3) + .5; part["TEXCOORD_0"] = np.stack([(mid + (u - mid) * .2) / 4, part["TEXCOORD_0"][:, 1]], 1)
             if name == "Skin":                                # a coarser shirt must not let the arm through
                 names = [g["nodes"][i]["name"] for i in g["skins"][0]["joints"]]; bare = np.array([any(k in n for k in ("Head", "Neck", "Hand", "Foot", "Toe")) for n in names])
                 own = (part["WEIGHTS_0"] * ~bare[part["JOINTS_0"].astype(int)]).sum(1, keepdims=True)
@@ -141,7 +143,7 @@ def light(src, out, lent):
     parts.sort(key=lambda p: -p["size"]); big = 2048; at = 0; sheet = Image.new("RGB", (big, big), (128, 128, 128)); lit = Image.new("RGB", (big, big)); used = [0, 0]
     for p in parts:
         n = p["size"]; k = at // 64; x = sum(((k >> 2 * b) & 1) << b for b in range(12)) * 8; y = sum(((k >> 2 * b + 1) & 1) << b for b in range(12)) * 8
-        at += n * n; pad = 2 if n > 8 else 0
+        at += n * n; pad = care.get("pad", 2) if n > 8 else 0
         for on, pic in ((sheet, p["pic"]), (lit, p["own"])):
             if pic: q = np.asarray(pic.resize((n - 2 * pad,) * 2, Image.LANCZOS)); on.paste(Image.fromarray(np.pad(q, ((pad, pad), (pad, pad), (0, 0)), mode="edge")), (x, y))
         p["to"] = (x + pad, y + pad, n - 2 * pad); used = [max(used[0], x + n), max(used[1], y + n)]
