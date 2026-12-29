@@ -1,4 +1,4 @@
-"""Two minibuses for the city routes, built the same way from their own outlines: angkot.py out.glb biru|merah.
+"""Two minibuses for the city routes, built the same way from their own outlines: angkot.py out.glb biru|merah|hijau.
 Pixels of the left view, enlarged six times."""
 import sys
 import numpy as np
@@ -34,17 +34,17 @@ RED = dict(
     grille=(592, 696), lamp=(610, 680, 200, 316), amber=(330, 364), bumper=None, plate=(734, 806), slot=(808, 832, 198), tail=[(282, 440, 372, 640)], handle=(585, 493), tailplate=(536, 606), garnish=(502, 526, 206),
     seat=(545, 605), folding=True)
 
-name = sys.argv[2]; D = dict(biru=BLUE, merah=RED)[name]; s_ = D["s"]
+name = sys.argv[2]; D = dict(biru=BLUE, merah=RED, hijau=BLUE)[name]; s_ = D["s"]
 q = lambda p: np.asarray(p, float) * s_                         # drawing to pixels of the build
 rect = lambda x0, y0, x1, y1, r=16: Polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).buffer(-r * s_).buffer(r * s_)
 FW, RW = (tuple(q(w)) for w in D["wheels"]); R = D["r"] * s_
 sk = Skin(curve(q(D["hull"]), 8, (0, len(D["hull"]) - 5)), [(*q((u, v)), (w + d) * s_) for u, d in ((60, -26), (300, -4), (700, 0), (1300, 0), (1650, -8)) for v, w in D["wide"]], (46, 38, 372 * s_, 3.0), (16, 250), 34, cell=16,
           folds=[(line(q([(170, D["handle"][1] + 14), (700, D["handle"][1] + 4), (1640, D["handle"][1] - 8)]), 9), 6, 30)])
-paint = (.15, .41, .67) if name == "biru" else (.56, .030, .026)
+paint = dict(biru=(.15, .41, .67), merah=(.56, .030, .026), hijau=(.030, .30, .085))[name]
 C = Car(.00236, D["middle"] * s_, D["ground"] * s_, paint, sk, (FW, RW), R, seat=(.10, .105, .115), light=(.17, .18, .19))
 B, add = C.B, C.B.add
 M = B.material
-M("Steel", (.52, .54, .56), .42, .6); M("PlateY", image=yellow_plate("B 1907 UK" if name == "biru" else "B 2107 WR"), rough=.5)
+M("Steel", (.52, .54, .56), .42, .6); M("PlateY", image=yellow_plate(dict(biru="B 1907 UK", merah="B 2107 WR", hijau="B 0014 AKT")[name]), rough=.5)
 mid = lambda p: p[:, 0] < 500 * s_
 aft = lambda p: p[:, 0] > 1400 * s_
 
@@ -209,6 +209,12 @@ if name == "biru":
     for s in (1, -1):
         stick(C, "Body", "Word", fit(a, (1290, 508), 66, s < 0), "side", s); stick(C, "DoorF" + "LR"[s < 0], "Small", fit(b, (388, 516), 24, s < 0), "side", s)
     stick(C, "Tailgate", "Sticker", fit(c, (0, 140), 60, True), "front", 1, 3)
+elif name == "hijau":
+    M("Merah", (.52, .018, .016), .32, .1, coat=1); M("Yellow", (.80, .54, .055), .32, .1, coat=1); y = lambda p, a, b: p[:, 1] - np.interp(p[:, 0], [60, 1650], [a, b]); bands(B, "Paint", ("Merah", lambda p: y(p, 640, 600)), ("Yellow", lambda p: y(p, 622, 582)))
+    a = words("TERMINAL - PASAR BARU", (246, 226, 90)); b = words("09", (246, 226, 90), edge=(24, 60, 34)); c = B_("RGBA", (1200, 120), (250, 250, 246, 255)); w = words("TERMINAL - PASAR BARU", (176, 24, 24), 84); c.alpha_composite(w, ((1200 - w.width) // 2, (120 - w.height) // 2)); M("Word", image=a, rough=.6); M("Route", image=b, rough=.6); M("Sticker", image=c, rough=.6)
+    for s in (1, -1):
+        stick(C, "Body", "Word", fit(a, (1318, 505), 40, s < 0), "side", s); stick(C, "DoorF" + "LR"[s < 0], "Route", fit(b, (380, 560), 84, s < 0), "side", s)
+    stick(C, "Tailgate", "Sticker", fit(c, (0, 136), 46, True), "front", 1, 3); stick(C, "Body", "Sticker", fit(c, (0, 164), 46), "front", -1, 3); stick(C, "Tailgate", "Route", fit(b, (-226, 560), 70, True), "front", 1)
 else:
     a = words("KOPERASI WARGA KOTA", (250, 206, 66), stretch=.86); b = words("07", (32, 60, 140), edge=(245, 245, 245)); w = words("WARGA KOTA", (245, 245, 245))
     M("Word", image=a, rough=.6); M("Route", image=b, rough=.6); M("Rear", image=w, rough=.6)

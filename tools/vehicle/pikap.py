@@ -196,7 +196,30 @@ def warung(out):
     H_.finish(out)
 
 
-ALL = {"pikap-bak": terbuka, "pikap-terpal": terpal, "pikap-warung": warung}
+def biru_tua(out):
+    """The plain working pickup, navy blue."""
+    H_ = Pick("00 1455 NVY", (.018, .040, .115)); H_.emblem(); H_.bed(); H_.guard(1.95); H_.finish(out)
+
+
+def boks(out):
+    """The box van: an aluminium body with ribs, corner posts and two doors at the back."""
+    H_ = Pick("00 1808 BOX", (.80, .80, .78)); H_.emblem(); H_.bed(tail=False); bx, M = H_.bx, H_.M; M("Boks", (.70, .72, .74), .42, .35); M("Sudut", (.46, .48, .50), .35, .6); w, y0, y1, z0, z1 = .90, FL - .06, 2.52, Z0 - .12, Z1 + .02
+    bx("Body", "Sudut", -w, w, y0 - .05, y0 + .02, z0, z1); bx("Body", "Boks", -w + .01, w - .01, y1 - .02, y1, z0 + .01, z1 - .01, .006); bx("Body", "Boks", -w + .02, w - .02, y0, y1, z1 - .03, z1 - .01, .004); bx("Body", "Under", -w + .05, w - .05, y0 + .02, y0 + .03, z0 + .05, z1 - .05, .002)
+    for s in (1, -1):
+        a, b = sorted((s * (w - .012), s * (w - .032))); bx("Body", "Boks", a, b, y0, y1, z0 + .02, z1 - .02, .004)
+        for z in np.linspace(z0 + .12, z1 - .12, 15): bx("Body", "Boks", *sorted((s * (w - .013), s * (w - .001))), y0 + .07, y1 - .07, z - .035, z + .035, .005)
+        for z in (z0 + .025, z1 - .025): bx("Body", "Sudut", *sorted((s * (w - .05), s * (w + .008))), y0, y1 + .01, z - .03, z + .03, .008)
+        for y in (y0 + .02, y1 - .015): bx("Body", "Sudut", *sorted((s * (w - .04), s * (w + .008))), y - .035, y + .035, z0, z1, .008)
+        for z in (z0 + .06, -.9, z1 - .06): bx("Body", "Red" if z < -2 else "Amber", *sorted((s * (w + .006), s * (w + .018))), y0 - .02, y0 + .015, z - .045, z + .045, .004)
+        n = "DoorB" + "LR"[s < 0]; H_.B.node(n, P(s * (w - .03), y0, z0 + .02), "Body", extras=dict(openAngle=round(s * 1.9, 2))); a, b = sorted((s * .006, s * (w - .05))); bx(n, "Boks", a, b, y0 + .05, y1 - .05, z0, z0 + .03, .006)      # rear doors
+        for q in ((a, b, y0 + .05, y0 + .11), (a, b, y1 - .11, y1 - .05), (a, a + .05, y0 + .05, y1 - .05), (b - .05, b, y0 + .05, y1 - .05)): bx(n, "Sudut", *q, z0 - .010, z0 + .002, .004)
+        for x in (s * .14, s * .30): H_.bar(n, "Chrome", (x, y0 + .02, z0 - .028), (x, y1 - .03, z0 - .028), .012); [bx(n, "Hook", x - .03, x + .03, y - .02, y + .02, z0 - .04, z0 - .008, .004) for y in (y0 + .16, 1.55, y1 - .16)]; H_.bar(n, "Hook", (x, 1.18, z0 - .04), (x + s * .13, 1.18, z0 - .045), .010)
+        [bx("Body", "Hook", *sorted((s * (w - .06), s * (w + .012))), y - .05, y + .05, z0 - .014, z0 + .004, .004) for y in (y0 + .25, 1.6, y1 - .25)]
+    for x in (-.6, 0, .6): bx("Body", "Red", x - .05, x + .05, y1 - .035, y1 - .008, z0 - .018, z0, .004)
+    H_.finish(out)
+
+
+ALL = {"pikap-biru-tua": biru_tua, "mobil-boks": boks, "pikap-bak": terbuka, "pikap-terpal": terpal, "pikap-warung": warung}
 if __name__ == "__main__":
     for n in sys.argv[2:] or ALL:
         ALL[n](f"{sys.argv[1]}/{n}.glb")

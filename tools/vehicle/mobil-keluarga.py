@@ -15,8 +15,12 @@ wide += [(u, v, w + d) for u, d in ((450, 0), (700, 0), (1100, 3), (1450, 0), (1
 ring = lambda c, r: LineString([(c[0] + r * np.cos(a), c[1] + r * np.sin(a)) for a in np.linspace(np.pi, 2 * np.pi, 30)])
 sk = Skin(hull, wide, (215, 62, 372, 3.0), (13, 250), lambda p: np.interp(p[:, 1], [150, 380, 520, 700, 760], [36, 38, 42, 34, 24]),
           folds=[(line([(540, 668), (760, 658), (960, 650), (1120, 632), (1222, 602)]), 9, 62), (line([(420, 470), (900, 428), (1400, 405), (1700, 398)]), 7, 60), (ring(FW, 172), 9, 40), (ring(RW, 172), 9, 40)])
-C = Car(.00236, 900, 885, (.26, .018, .021), sk, (FW, RW), R, seat=(.17, .15, .125), light=(.21, .18, .145))
+PUTIH = len(sys.argv) > 2 and sys.argv[2] == "putih"             # the same car in white
+C = Car(.00236, 900, 885, (.80, .80, .78) if PUTIH else (.26, .018, .021), sk, (FW, RW), R, seat=(.17, .15, .125), light=(.21, .18, .145))
 B, add = C.B, C.B.add
+if PUTIH:
+    from car import number_plate
+    B.material("Plate", image=number_plate("B 0707 KLG"), rough=.5)
 
 # --- doors and side windows --------------------------------------------------------------------
 fd = np.vstack([line([(517, 420), (600, 318), (720, 234), (850, 182), (988, 162)], 9)[:-1], line([(988, 162), (971, 380), (958, 560), (965, 719)], 9)[:-1], line([(965, 719), (560, 722), (536, 710), (522, 670), (512, 560), (517, 420)], 9)[:-1]])

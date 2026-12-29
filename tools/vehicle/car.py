@@ -279,4 +279,4 @@ class Car:
         for k, x in extras.items():
             d[k] = [at(*q) for q in x] if isinstance(x, list) else at(*x) if isinstance(x, tuple) else x
         d["name"] = path.split("/")[-1][:-4]
-        B.save(path, d, shade=lambda n: n not in ("Paint", "Black", "Lens", "Chrome", "Red", "Lamp", "Amber"), reach=.3)
+        B.save(path, d, shade=lambda n: n not in ("Paint", "Black", "Lens", "Chrome", "Red", "Lamp", "Amber", "Boks"), reach=.3)
