@@ -6,6 +6,8 @@ ARM = ("Arm", "ForeArm", "Hand")
 WAYS = {                                                     # upper arm, forearm, fingers, palm, curl; for the left arm, x mirrored for the right
     "cradle": ((.42, -.90, .10), (-.62, .10, .78), (-.95, .05, .30), (0, 1, .12), .30),
     "lantern": ((.20, -.96, .16), (-.02, -.18, .98), (0, -.10, 1), (-.35, -1, 0), .92),
+    "map": ((.30, -.95, -.04), (.10, -.93, .34), (0, -.88, .46), (-1, 0, .05), .22),        # a folder upright against the side
+    "cup": ((.22, -.97, .08), (-.12, .16, .98), (-.20, .08, .97), (-1, 0, .2), .62),            # a glass held upright in front
     "hang": ((.26, -.96, .05), (.06, -.98, .18), (0, -1, .10), (-1, 0, -.1), .92)}
 
 

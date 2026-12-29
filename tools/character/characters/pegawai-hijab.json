@@ -1,0 +1,10 @@
+{
+ "name": "pegawai-hijab",
+ "like": "mbak-hijab-cokelat",
+ "about": "Pegawai berhijab dari model sheet: hijab dan celana biru tua, batik biru, kartu pengenal, papan jepit di tangan kiri.",
+ "wear": "batik_dinas",
+ "carry": {
+  "Left": "map"
+ },
+ "clips": []
+}

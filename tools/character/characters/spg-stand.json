@@ -1,0 +1,12 @@
+{
+ "name": "spg-stand",
+ "like": "mbak-kaus-hitam",
+ "about": "SPG dari model sheet penjaga stand: polo biru tua berkerah merah, kartu pengenal, tas selempang, papan jepit, rambut dikuncir.",
+ "wear": "spg",
+ "carry": {
+  "Left": "cradle"
+ },
+ "clips": [
+  "Peace"
+ ]
+}

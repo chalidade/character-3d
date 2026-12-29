@@ -36,7 +36,7 @@ def leaf(base, way, out, l, w, curl=.25, n=9, lobes=0.):
 
 
 class Snake:
-    scale = 1.; N = 38; open0 = 26.; hl = 4.4; lift = 14.; tris = 26000; step = .046; eye_r = .040; slit = (.16, .74); tail_up = 0.; around = 42; belly_at = .70; teeth = "python"; mouth = 2.; hiss = 0.; plate = .75; fat = 1.18; big = 1.35
+    scale = 1.; N = 38; open0 = 26.; hl = 4.4; lift = 14.; tris = 26000; step = .046; eye_r = .040; slit = (.16, .74); tail_up = 0.; around = 42; belly_at = .70; teeth = "python"; mouth = 2.; hiss = 0.; plate = .75; fat = 1.18; big = 1.35; tiny = 1.; grid = (620, 56)
 
     # --- form
     def prepare(self):
@@ -54,7 +54,7 @@ class Snake:
         s, th = np.broadcast_arrays(A(s, float), A(th, float)); w, h = self.w_(s) + lift, self.h_(s) + lift; c = np.cos(th); k = np.where(c < 0, .84, 1.); return np.stack([w * np.sin(th) * (1 + .06 * np.sin(th) ** 2 * (c < 0)), self.lift + h * k * c, -s], -1)
 
     def trunk(self):
-        m, n = 620, 56; s = np.r_[np.linspace(-.15, self.L - .25, m), np.linspace(self.L - .22, self.L, 6)]; th = np.linspace(0, tau, n, endpoint=False); S, T = np.meshgrid(s, th, indexing="ij"); v = self.section(np.maximum(S, 0), T, -.012 * (S < .3)); v[..., 2] = -S; k = np.sqrt(np.clip((self.L - S) / .25, 0, 1)); v[..., 0] *= k; v[..., 1] = self.lift + (v[..., 1] - self.lift) * k; v = v.reshape(-1, 3); i = np.arange(len(s) * n).reshape(-1, n)
+        m, n = self.grid; s = np.r_[np.linspace(-.15, self.L - .25, m), np.linspace(self.L - .22, self.L, 6)]; th = np.linspace(0, tau, n, endpoint=False); S, T = np.meshgrid(s, th, indexing="ij"); v = self.section(np.maximum(S, 0), T, -.012 * (S < .3)); v[..., 2] = -S; k = np.sqrt(np.clip((self.L - S) / .25, 0, 1)); v[..., 0] *= k; v[..., 1] = self.lift + (v[..., 1] - self.lift) * k; v = v.reshape(-1, 3); i = np.arange(len(s) * n).reshape(-1, n)
         a, b, c, d = (x.ravel() for x in (i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:])); f = np.vstack([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]); return v, f if trimesh.Trimesh(v, f, process=False).volume > 0 else f[:, ::-1]
 
     def jaw_turn(self, p, deg):
@@ -157,7 +157,7 @@ class Snake:
         z = z0 - np.linspace(.0, self.L * .1 * self.scale * 1.05, n) - .12; return np.stack([amp * ease(z0 - z, .0, 1.0) * np.sin(tau * (z / lam + ph)), z], 1)
 
     def clips(self, only=True):
-        g = self.g; sc = self.scale; J = self.J; wanted = lambda n: only is True or n in only
+        g = self.g; sc = self.scale * self.tiny; J = self.J; wanted = lambda n: only is True or n in only
         def emit(name, fr, **x):
             q = A([f[0] for f in fr])
             for i in range(1, len(q)): q[i] = np.where((q[i] * q[i - 1]).sum(1)[:, None] < 0, -q[i], q[i])
@@ -174,7 +174,7 @@ class Snake:
             c0 = A(self.stand["go"], float)
             def f(t): c = c0.copy(); c[:, 0] += .10 * amp / .3 * np.sin(tau * t + 1.2) * np.linspace(1, .0, len(c)); return self.pose(c, self.wave(c0[-1, 2], t, lam, amp), self.mouth * .6, (7 * np.sin(tau * t + 1.8), self.gobow, 0), wag=8 * np.sin(tau * t))
             return f
-        v, lam, amp = self.walk; loop("Walk", lam / v, crawl(v, lam, amp), speed=v); v, lam, amp = self.run; loop("Run", lam / v, crawl(v, lam, amp), speed=v)
+        v, lam, amp = self.walk; loop("Walk", lam / v, crawl(v, lam, amp), speed=round(v * self.tiny, 3)); v, lam, amp = self.run; loop("Run", lam / v, crawl(v, lam, amp), speed=round(v * self.tiny, 3))
         rest = lambda k, t=0.: self.pose(sway(blend(k), 0, .008 * np.sin(tau * 2 * t), 0), ring, self.mouth * (1 - k), (6 * np.sin(tau * t) * k, bow * (1 - k) + 2 * k, 0), .8 * tongue(t) * k if t else 0, 14 * np.sin(t * 190), wag=6 * np.sin(tau * t))
         once("SitDown", 1.3, lambda t: rest(ease(t, .05, 1.25))); loop("SitIdle", 6., lambda t: rest(1, t), floor=True, back=0, seat=.05); once("StandUp", 1.1, lambda t: rest(1 - ease(t, .05, 1.05)))
         def bite(t): b = ease(t, 0, .26) * (1 - ease(t, .30, .40)); s = ease(t, .30, .43) * (1 - ease(t, .56, 1.05)); c = sway(blend(s, up, out), 0, .04 * b, -.16 * b * self.ring); return self.pose(c, ring, self.mouth + (58 - self.mouth) * ease(t, .20, .40) * (1 - ease(t, .47, .54)), (0, bow - 16 * b + (6 - bow) * s, 0))
@@ -192,7 +192,7 @@ class Snake:
     sway = 1.; reach_ = 1.; licks = (.22, .30, .74)
 
     def build(self, path, anim=True):
-        self.EYE = self.on_head(self.eye); self.ER = self.eye_r * self.hl; self.GAZE = unit(A(self.gaze, float)); self.hinge = self.on_head((0, *self.corner)); self.prepare(); self.g = g = GLB(); self.world = world = lambda p: p * .1 * self.scale; g.skeleton(self.names, self.parent, world(self.heads))
+        self.EYE = self.on_head(self.eye); self.ER = self.eye_r * self.hl; self.GAZE = unit(A(self.gaze, float)); self.hinge = self.on_head((0, *self.corner)); self.prepare(); self.g = g = GLB(); self.world = world = lambda p: p * .1 * self.scale * self.tiny; g.skeleton(self.names, self.parent, world(self.heads))
         jaw = lambda p, w: {"mouthOpen": (world((self.jaw_turn(p, 16) - p) * w[:, [self.J["Jaw"]]]), 0 * p)}
         def skin(name, v, f, w, paint, size): p = Piece(name, v, f, w, paint, size, self.gloss, thick=0, fine=.2); mat = g.material(name, g.texture(p.pic, quality=90), rough=self.gloss, normal=g.texture(p.bump, quality=88), nscale=1.); g.mesh(name, world(p.v), p.uv, [(tuple(a), tuple(b)) for a, b in zip(p.vm[p.t], p.t)], p.w, mat, p.n, jaw(p.v, p.w) if name == "Head skin" else None)
         v, f = self.trunk(); skin("Skin", v, f, self.along(v), self.body_paint, 2048)
@@ -200,7 +200,7 @@ class Snake:
         for s in (1, -1): m = trimesh.creation.icosphere(4, self.ER); keep = m.faces[(m.vertices[m.faces].mean(1) @ (self.GAZE * [s, 1, 1])) > -.3 * self.ER]; ve, fe = tidy(m.vertices, keep); ve = ve + self.EYE * [s, 1, 1]; Piece("Eyes", ve, fe, self.only("Head", ve), self.eyes, 256, .06, thick=0, fine=0).sew(g, world)
         self.tongue(); up, lo = self.bite(); self.add("Teeth", up, (.86, .80, .66), "Head", .35); self.add("Teeth", lo, (.86, .80, .66), "Jaw", .35); self.ornament()
         if anim: self.clips(anim)
-        g.occlude(lambda n: True, reach=.12 * self.scale); g.save(path); print(path, len(g.bin) // 1024, "KB,", sum(len(t) for _, _, _, t, _ in g.placed), "segitiga", flush=True)
+        g.occlude(lambda n: True, reach=.12 * self.scale * self.tiny); g.save(path); print(path, len(g.bin) // 1024, "KB,", sum(len(t) for _, _, _, t, _ in g.placed), "segitiga", flush=True)
 
 
 class Sanca(Snake):
@@ -312,7 +312,54 @@ class Kobra(Snake):
         e = drop(np.pi) + .62; links.append(self.gem(e, np.pi, .36, .02, .28, 1.35)); links += [leaf(self.section(e + .30, np.pi + k, .05), (k * 1.2, 0, -1), (0, -1, 0), .42, .13, .05) for k in (-.18, 0, .18)]; self.add("Emas", links, (.62, .38, .10), w, .35, .8); self.add("Permata hijau", [self.gem(e, np.pi, .23, .13, .45, 1.45)], (.015, .33, .16), w, .06)
 
 
-ALL = {k.name: k for k in (Sanca, Naga, Kobra)}
+class Raja(Kobra):
+    """The king cobra: olive brown with pale rings, a long narrow hood, no jewels."""
+    name = "ular-king-kobra"; cream = "c9b27c"; gloss = .46; iris = ("8a6418", "c99a34"); grid = (440, 44)
+    shape = [(0, .56, .50), (.8, .64, .50), (1.8, 1.00, .50), (3.2, 1.42, .52), (5.0, 1.46, .56), (7.0, 1.20, .66), (9.4, .96, .80), (12, .92, .88), (20, .98, .96), (32, .94, .92), (40, .66, .65), (46, .32, .31), (50, .07, .07)]
+    def pattern(self, s, th, P):
+        n = waves(P, (.35,) * 3, 5); c = mix(np.broadcast_to(hexa("5c5030"), P.shape), np.broadcast_to(hexa("766640"), P.shape), np.clip(.5 + .5 * n, 0, 1)); k = (s / 2.3 + .20 * np.cos(th)) % 1; b = ease(np.abs(k - .5), .33, .41); return mix(mix(c, hexa("c3ad72"), .85 * b), hexa("3a3220"), .55 * ease(np.abs(k - .5), .24, .32) * (1 - b))
+    def gild(self, col, edge, s, th): return col
+    def body_paint(self, P, N):
+        c, h = Snake.body_paint(self, P, N); s = np.clip(-P[..., 2], 0, self.L); front = ease(-N[..., 1], .05, .30) * ease(s, 1.0, 2.2) * (1 - ease(s, 7.0, 9.5)); bars = np.maximum(bump(s, 6.2, .32), bump(s, 7.7, .30)); return mix(c, hexa("4a3a22"), .8 * front * bars), h
+    def belly(self, s, at, P): return mix(np.broadcast_to(hexa(self.cream), P.shape), np.broadcast_to(hexa("9a8858"), P.shape), np.interp(s, [0, 12, 26], [0, .2, .8])) * (1 + .06 * waves(P, (.5,) * 3, 4))[..., None]
+    def head_pattern(self, m, u, P, N): x, y, z = np.moveaxis(m, -1, 0); c = mix(np.broadcast_to(hexa("5a4e2e"), P.shape), np.broadcast_to(hexa("7a6a40"), P.shape), np.clip(.5 + .4 * waves(m, (6,) * 3, 3), 0, 1)); k = np.exp(-((z - .10 + .3 * np.abs(x)) / .045) ** 2) * (y > .02); return mix(mix(c, hexa("c8b27a"), .7 * k), hexa("cdb886"), ease(-y, .05, .10))
+    def ornament(self): pass
+
+
+class Jawa(Raja):
+    """The Javan spitting cobra: nearly black, a wide hood."""
+    name = "ular-kobra-jawa"; tiny = .52; cream = "8a8478"; gloss = .4; iris = ("5a4a2a", "2a2012"); shape = Kobra.shape
+    def pattern(self, s, th, P): return mix(np.broadcast_to(hexa("211f22"), P.shape), np.broadcast_to(hexa("3b383c"), P.shape), np.clip(.4 + .4 * waves(P, (.35,) * 3, 5) + .3 * ease(np.abs(th), .9, 1.8), 0, 1))
+    def body_paint(self, P, N):
+        c, h = Snake.body_paint(self, P, N); s = np.clip(-P[..., 2], 0, self.L); front = ease(-N[..., 1], .05, .30) * ease(s, 1.0, 2.2) * (1 - ease(s, 6.0, 8.0)); x = np.abs(P[..., 0]); c = mix(c, hexa("5e5a55"), .5 * front); return mix(c, hexa("1b191b"), .9 * front * bump(s, 6.6, .55)), h
+    def belly(self, s, at, P): return mix(np.broadcast_to(hexa("8f897c"), P.shape), np.broadcast_to(hexa("4e4a48"), P.shape), np.interp(s, [0, 6, 14], [0, .3, 1.])) * (1 + .06 * waves(P, (.5,) * 3, 4))[..., None]
+    def head_pattern(self, m, u, P, N): x, y, z = np.moveaxis(m, -1, 0); c = mix(np.broadcast_to(hexa("232124"), P.shape), np.broadcast_to(hexa("423f42"), P.shape), np.clip(.4 + .4 * waves(m, (6,) * 3, 3), 0, 1)); return mix(c, hexa("8d877b"), ease(-y, .09, .14))
+
+
+class Hijau(Raja):
+    """The island pit viper: leaf green, a head like an arrow, a rust red tail."""
+    name = "ular-hijau"; tiny = .42; hl = 3.6; cream = "c4d978"; gloss = .44; iris = ("c9a21c", "e8cf4a"); slit = (.13, .74); eye_r = .044; hiss = 0.; mouth = 2.; around = 24; bow = 10.
+    shape = [(0, .56, .50), (1.0, .56, .52), (3, .74, .72), (8, .98, .96), (18, 1.16, 1.14), (30, 1.10, 1.08), (38, .74, .72), (44, .38, .37), (50, .08, .08)]; eye = (.182, .080, .56)
+    upper = [("b", (0, .02, .14), (.265, .150, .26), 0), ("b", (.20, -.01, .16), (.14, .115, .19), .07), ("r", [(0, .035, .3), (0, .025, .62), (0, .0, .82)], (.170, .125, .092), .08), ("r", [(.12, .0, .42), (.09, -.010, .68), (.045, -.010, .84)], (.110, .092, .075), .05), ("r", [(.12, .112, .40), (.165, .120, .55), (.115, .080, .70)], (.034, .034, .022), .05)]
+    lower = [("r", [(.21, -.090, .04), (.165, -.095, .33), (.090, -.085, .68), (.0, -.080, .81)], (.085, .062, .050, .046), 0), ("r", [(0, -.10, .1), (0, -.09, .5), (0, -.080, .79)], (.125, .088, .050), .06)]
+    def pattern(self, s, th, P): c = mix(np.broadcast_to(hexa("3f9a1e"), P.shape), np.broadcast_to(hexa("62bd30"), P.shape), np.clip(.5 + .5 * waves(P, (.35,) * 3, 5), 0, 1)); c = mix(c, hexa("d9e88a"), .75 * np.exp(-((np.abs(th) - self.belly_at * np.pi + .22) / .10) ** 2)); return mix(c, hexa("9a3f22"), ease(s, 38, 43) * (1 - .6 * ease(np.abs(th), 1.2, 1.9)))
+    def body_paint(self, P, N): return Snake.body_paint(self, P, N)
+    def belly(self, s, at, P): return np.broadcast_to(hexa(self.cream), P.shape) * (1 + .06 * waves(P, (.5,) * 3, 4))[..., None]
+    def head_pattern(self, m, u, P, N): y = m[..., 1]; c = mix(np.broadcast_to(hexa("3f9c1e"), P.shape), np.broadcast_to(hexa("66c234"), P.shape), np.clip(.5 + .5 * waves(m, (6,) * 3, 3), 0, 1)); return mix(c, hexa("cfe08a"), ease(-y, .02, .07))
+
+
+class Welang(Raja):
+    """The banded krait: broad black and yellow rings, a ridge along the back, a blunt tail."""
+    name = "ular-welang"; tiny = .5; hl = 2.7; cream = "e6cf7c"; gloss = .3; iris = ("120e0a", "120e0a"); slit = (.8, 2.); hiss = 0.; mouth = 1.; bow = 8.; around = 22; eye_r = .036
+    shape = [(0, .50, .44), (1.0, .54, .48), (3, .70, .72), (8, .90, .98), (18, 1.00, 1.10), (32, .98, 1.08), (41, .70, .78), (47, .44, .46), (49.4, .30, .30), (50, .16, .16)]
+    stand = dict(Kobra.stand, up=[(0, .42, .50), (0, .45, .40), (0, .44, .29), (0, .39, .20), (0, .32, .14), (0, .24, .11), (0, .16, .07), (0, .10, .0)])
+    def pattern(self, s, th, P): k = np.abs((s / 3.5) % 1 - .5); n = .02 * waves(P, (.6,) * 3, 5); c = mix(np.broadcast_to(hexa("1b1a1c"), P.shape), np.broadcast_to(hexa("dcb53c"), P.shape), ease(k + n, .235, .265)); return c
+    def body_paint(self, P, N): return Snake.body_paint(self, P, N)
+    def belly(self, s, at, P): return mix(np.broadcast_to(hexa(self.cream), P.shape), np.broadcast_to(hexa("2a2826"), P.shape), 1 - ease(np.abs((s / 3.5) % 1 - .5), .235, .265))
+    def head_pattern(self, m, u, P, N): x, y, z = np.moveaxis(m, -1, 0); c = np.broadcast_to(hexa("1d1b1d"), P.shape); v = np.exp(-((np.abs(x) - .02 - .32 * np.clip(.62 - z, 0, 1)) / .028) ** 2) * (z < .62); return mix(c, hexa("dcb84a"), np.clip(.9 * v + ease(-y, .03, .08), 0, 1))
+
+
+ALL = {k.name: k for k in (Sanca, Naga, Kobra, Raja, Jawa, Hijau, Welang)}
 if __name__ == "__main__":
     a = [v for v in sys.argv[2:] if v[0] != "-"]
     for n in a or ALL: ALL[n]().build(f"{sys.argv[1]}/{n}.glb", "--no-anim" not in sys.argv and ([v[2:] for v in sys.argv if v[:2] == "--"] or True))

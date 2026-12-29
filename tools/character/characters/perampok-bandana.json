@@ -1,0 +1,15 @@
+{
+ "name": "perampok-bandana",
+ "like": "pencopet",
+ "about": "Perampok berkerudung dari model sheet penjahat: jaket kulit cokelat, tudung, kain penutup muka, linggis.",
+ "wear": "perampok_bandana",
+ "clips": [
+  "Scold"
+ ],
+ "carry": {
+  "Left": "hang"
+ },
+ "hair": {
+  "style": "style"
+ }
+}

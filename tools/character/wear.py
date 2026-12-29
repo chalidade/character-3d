@@ -1669,7 +1669,7 @@ def peaked_cap(b, white, checks, strap, brim=(.05, .05, .055)):
     g = np.linspace(-1.22, 1.22, 31); e = np.cos(g / 1.22 * np.pi / 2) ** .55
     foot_ = 7.36 + .26 * ease(np.cos(g), -.8, .7)
     P_ = [np.stack([(a + .02 + .20 * e * k) * np.sin(g), foot_ + .05 - .27 * e * k ** 1.3, cz + (c + .02) * np.cos(g) + .66 * e * k], 1) for k in (0, .3, .6, .85, 1)]
-    v = np.vstack(P_); tri = np.array([p for i in range(4) for j in range(30) for p in ((i * 31 + j, (i + 1) * 31 + j, (i + 1) * 31 + j + 1), (i * 31 + j, (i + 1) * 31 + j + 1, i * 31 + j + 1))])
+    v = np.vstack(P_); tri = np.array([p for i in range(4) for j in range(30) for p in ((i * 31 + j, (i + 1) * 31 + j, (i + 1) * 31 + j + 1), (i * 31 + j, (i + 1) * 31 + j + 1, i * 31 + j + 1))]); f = f[:, ::-1] if back else f
     b.pieces.append(Piece("Peak", v, tri, np.tile(head, (len(v), 1)), lambda P, N: (np.array(brim) * np.ones(P.shape), 0 * P[..., 0]), size=128, thick=.03, turn=.03, rough=.16, fine=0))
     # gold strap with its two buttons
     path = np.stack([(a + .045) * np.sin(g), foot_ + .115 + 0 * g, cz + (c + .045) * np.cos(g)], 1)
@@ -2046,8 +2046,8 @@ def canvas_shoes(b, colour, sole=(.88, .87, .84)):
     shoes(b, colour, sole, top=.78, low=.46, mouth=.44, paint=side, thick=.20)
 
 
-def ball_cap(b, colour):
-    """A six-panel cap with a curved peak. Returns the height above its edge."""
+def ball_cap(b, colour, back=False):
+    """A six-panel cap with a curved peak, or worn back to front. Returns the height above its edge."""
     h = b.base[b.used]; h = h[(h[:, 1] > 7.35) & (h[:, 1] < 7.9)]
     a, z0, z1 = np.abs(h[:, 0]).max() + .17, h[:, 2].min() - .20, h[:, 2].max() + .13
     top = b.base[b.used][:, 1].max() + .17
@@ -2069,11 +2069,11 @@ def ball_cap(b, colour):
         seam = np.abs((an / (np.pi / 3) + 0) % 1 - .5 + .5 * 0) ; seam = np.minimum(an % (np.pi / 3), np.pi / 3 - an % (np.pi / 3)) * rad
         h_ = -.016 * bump(seam, .014) + .007 * bump(seam - .045, .01) - .012 * bump(y - .13, .012) + .006 * waves(P, (.7, .7, .7), 191)
         eye = np.hypot((np.minimum(an % (np.pi / 3), np.pi / 3 - an % (np.pi / 3)) - np.pi / 6) * rad, P[..., 1] - top + .42) < .035
-        gap = np.pi - np.abs(an); gap = ((gap * rad / .62) ** 2 + ((y - .24) / .46) ** 2 < 1) & (y > .24)             # the half moon above the strap
+        gap = np.abs(an) if back else np.pi - np.abs(an); gap = ((gap * rad / .62) ** 2 + ((y - .24) / .46) ** 2 < 1) & (y > .24)             # the half moon above the strap
         return np.where(gap[..., None], [.05, .045, .045], np.where(eye[..., None], col * .5, col * np.ones(P.shape))), h_ - .03 * gap
     b.pieces.append(Piece("Cap", v, f, np.tile(head, (len(v), 1)), twill, size=1024, thick=.03, turn=.04, rough=.85))
-    g = np.linspace(-1.12, 1.12, 31); e = np.cos(g / 1.12 * np.pi / 2) ** .7; ft = line(np.cos(g))
-    P_ = [np.stack([(a + .01 + .02 * e * k) * np.sin(g), ft + .05 - (.20 * k + .10 * k * k) * e - .34 * k ** .8 * np.sin(g) ** 2 * e ** .5, cz + (c + .01) * np.cos(g) + .90 * e * k], 1) for k in (0, .25, .5, .75, 1)]
+    g = np.linspace(-1.12, 1.12, 31); e = np.cos(g / 1.12 * np.pi / 2) ** .7; ft = line(np.cos(g) * (-1 if back else 1)); w = -1 if back else 1
+    P_ = [np.stack([(a + .01 + .02 * e * k) * np.sin(g), ft + .05 - (.20 * k + .10 * k * k) * e - .34 * k ** .8 * np.sin(g) ** 2 * e ** .5, cz + w * ((c + .01) * np.cos(g) + .90 * e * k)], 1) for k in (0, .25, .5, .75, 1)]
     v = np.vstack(P_); f = np.array([p for i in range(4) for j in range(30) for p in ((i * 31 + j, (i + 1) * 31 + j, (i + 1) * 31 + j + 1), (i * 31 + j, (i + 1) * 31 + j + 1, i * 31 + j + 1))])
     b.pieces.append(Piece("Peak", v, f, np.tile(head, (len(v), 1)), lambda P, N: (col * .92 * np.ones(P.shape), .005 * np.sin(np.hypot(P[..., 0], P[..., 2] - cz) * 60)), size=256, thick=.035, turn=.03, rough=.85))
     v, f = block([0, top + .01, cz - .06], (.07, .04, .07), 2, 12, 6); b.solid("CapButton", v, f, head, col, .8)

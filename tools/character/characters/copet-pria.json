@@ -1,0 +1,15 @@
+{
+ "name": "copet-pria",
+ "like": "pencopet",
+ "about": "Copet terminal dari model sheet penjahat: topi, kemeja kotak terbuka, tas dada, jins, dompet curian.",
+ "wear": "copet_pria",
+ "clips": [],
+ "carry": {
+  "Left": "hang"
+ },
+ "hair": {
+  "style": null,
+  "line": 222,
+  "crop": 0.05
+ }
+}

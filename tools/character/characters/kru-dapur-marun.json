@@ -1,0 +1,19 @@
+{
+ "name": "kru-dapur-marun",
+ "like": "dodi",
+ "about": "Kru dapur dari model sheet penjaga stand: kaus hitam, celemek marun, topi dibalik, penjepit makanan.",
+ "wear": "kru_marun",
+ "clips": [],
+ "carry": {
+  "Right": "hang"
+ },
+ "face_width": [
+  0.03,
+  0.05
+ ],
+ "hair": {
+  "style": null,
+  "line": 222,
+  "crop": 0.05
+ }
+}

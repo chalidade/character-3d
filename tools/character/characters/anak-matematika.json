@@ -1,0 +1,31 @@
+{
+ "name": "anak-matematika",
+ "like": "anak-sma",
+ "about": "Pembuat video matematika, orang karangan sendiri: sweter hitam, celana abu tua, ransel krem, buku catatan dan kalkulator di tangan kiri.",
+ "wear": "pintar",
+ "clips": [
+  "Peace",
+  "Greet"
+ ],
+ "carry": {
+  "Left": "map"
+ },
+ "hair": {
+  "style": "style",
+  "colour": [
+   1.75,
+   1.2,
+   0.85
+  ],
+  "strand": [
+   1.55,
+   1.05,
+   0.78
+  ]
+ },
+ "scale": 1.05,
+ "face_width": [
+  0.02,
+  0.045
+ ]
+}

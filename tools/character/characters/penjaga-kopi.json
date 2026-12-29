@@ -1,0 +1,10 @@
+{
+ "name": "penjaga-kopi",
+ "like": "mbak-hijab-cokelat",
+ "about": "Penjaga kuliner berhijab dari model sheet penjaga stand: kaus garis, celemek abu tua, tas pinggang, sarung tangan, es kopi.",
+ "wear": "penjual_kopi",
+ "clips": [],
+ "carry": {
+  "Left": "cup"
+ }
+}

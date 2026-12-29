@@ -23,6 +23,10 @@ import wear_keluarga  # noqa: F401  the parents, the station boss, passers-by
 import wear_perempuan  # noqa: F401  the young women
 import wear_lemari  # noqa: F401  the main character's wardrobe
 import wear_seram  # noqa: F401  the horror cast
+import wear_dinas  # noqa: F401  clerks with their papers, a burglar
+import wear_hitam  # noqa: F401  thugs, bookmakers, thieves
+import wear_stand  # noqa: F401  the crew of a stand
+import wear_kreator  # noqa: F401  the video makers
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -474,7 +478,7 @@ if style is not None:
         low = hair.fit(head_base)[:, 1] < face.mid[1] - style["trim"]; hair.faces = [f for f in hair.faces if not low[list(f[1])].any()]
     cap_img, cap_at = cap(hair.fit(head_base))
     skin = scalp(skin, SP, SC, cap_img, cap_at)
-if "beard" in who:
+if who.get("beard"):
     skin, beard_at = beard.paint(skin, SP, SC, face, **who["beard"])
 if WEAR and outfit.ink:                                # tattoos
     skin = outfit.ink(SP, skin)
@@ -601,6 +605,11 @@ def silvered(im):
 
 
 # --- hair -------------------------------------------------------------------
+def tinted(im):
+    k = style.get("strand") if style else None
+    return im if k is None else Image.fromarray(np.clip(np.asarray(im, float) * [*k, 1], 0, 255).astype(np.uint8), im.mode)
+
+
 if style is not None:
     hv = cap_at
     if WEAR and outfit.covered:                          # no hair poking through a hat
@@ -617,9 +626,9 @@ if style is not None and style.get("style", "style"):
         under = outfit.covered(grow(v)); f = [q for q in f if not under[list(q)].any()]
     hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
     g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
-           g.material("HairCap" if style.get("style") in ("cropped", "whorl") else "Hair", g.texture(silvered(strand_texture()) if who.get("silver") else strand_texture(tone=style.get("tone", 1)), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
+           g.material("HairCap" if style.get("style") in ("cropped", "whorl") else "Hair", g.texture(silvered(strand_texture()) if who.get("silver") else tinted(strand_texture(tone=style.get("tone", 1))), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
 
-if "beard" in who and any(q["density"] > .35 for q in who["beard"]["areas"]):      # strands move with the skin they grow on
+if who.get("beard") and any(q["density"] > .35 for q in who["beard"]["areas"]):      # strands move with the skin they grow on
     q = {k: who["beard"].get(k) for k in ("colour", "grey")}
     n0 = smooth_normals(head_base, [f[1] for f in base_faces if f[0] == "body"])
     v, uv, f, at, bn = beard.strands(beard_at, head_base, n0, [vi for vi, _ in body], face)

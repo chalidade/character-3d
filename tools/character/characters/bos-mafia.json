@@ -1,0 +1,19 @@
+{
+ "name": "bos-mafia",
+ "like": "pegawai-negeri",
+ "about": "Bos mafia dari model sheet dunia hitam: jas garis biru tua dengan rompi, dasi merah, sapu tangan, cerutu, rambut beruban.",
+ "wear": "bos_mafia",
+ "clips": [
+  "Smoke"
+ ],
+ "hair": {
+  "style": "swept",
+  "line": 236,
+  "crop": 0.05,
+  "colour": [
+   3.6,
+   3.6,
+   3.7
+  ]
+ }
+}

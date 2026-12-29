@@ -1,0 +1,14 @@
+{
+ "name": "pegawai-berkas",
+ "like": "dodi",
+ "about": "Pegawai negeri pembawa berkas dari model sheet: seragam khaki, kartu pengenal, map cokelat di tangan kiri.",
+ "wear": "berkas",
+ "clips": [],
+ "carry": {
+  "Left": "map"
+ },
+ "face_width": [
+  0.015,
+  0.03
+ ]
+}

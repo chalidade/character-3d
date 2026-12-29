@@ -1,0 +1,12 @@
+{
+ "name": "preman-jalanan",
+ "like": "bang-udin",
+ "about": "Preman pasar dari model sheet dunia hitam: kemeja kembang terbuka, kaus dalam, tato, kalung emas, tongkat kayu.",
+ "wear": "preman_jalanan",
+ "clips": [
+  "Scold"
+ ],
+ "carry": {
+  "Left": "hang"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "name": "streamer-game",
+ "like": "dodi",
+ "about": "Streamer game, orang karangan sendiri: kemeja denim terbuka, kaus hitam, jeans gelap, headset di leher, stik game di tangan kiri.",
+ "wear": "pemain",
+ "clips": [
+  "Selfie",
+  "Peace"
+ ],
+ "carry": {
+  "Left": "hang"
+ },
+ "face_width": [
+  0.05,
+  0.07
+ ]
+}

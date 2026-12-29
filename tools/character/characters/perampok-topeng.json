@@ -1,0 +1,12 @@
+{
+ "name": "perampok-topeng",
+ "like": "pemuda",
+ "about": "Perampok bertopeng dari model sheet penjahat: penutup kepala, jaket hijau zaitun, celana kargo, bot, golok.",
+ "wear": "perampok_topeng",
+ "clips": [
+  "Scold"
+ ],
+ "carry": {
+  "Left": "hang"
+ }
+}

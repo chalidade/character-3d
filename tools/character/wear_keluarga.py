@@ -334,7 +334,7 @@ def open_shirt(b, r, colour, hem, inner, paint, gap, sleeve=.88):
         for i in range(6):
             m, k, _ = button(P, (gap(b.shoulder - 1 - i * .55) + .08, b.shoulder - 1 - i * .55), .046); a[m] = np.array(colour) * .55; h = np.where(m, h + k, h)
         return paint(P, N, a, h)
-    p = blouse(b, r, S, hem, cloth, top=foot, cuff=sleeve, name="Shirt", tris=11000, size=2048, clips=(split, sleeve_end(b, sleeve, .4)) if sleeve < 1 else (split,), sp=.3); return p, S
+    p = blouse(b, r, S, hem, cloth, top=foot, cuff=sleeve, name="Shirt", tris=11000, size=2048, clips=(split, sleeve_end(b, sleeve, .4 if sleeve < 1 else .8)), sp=.3); return p, S
 
 
 def sack(size, seed, n=48):
