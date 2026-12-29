@@ -1,0 +1,10 @@
+{
+ "name": "maling-panjat",
+ "like": "pemuda",
+ "about": "Maling pemanjat pagar dari model sheet penjahat: tudung hitam, penutup muka, sabuk alat, obeng.",
+ "wear": "maling_panjat",
+ "clips": [],
+ "carry": {
+  "Left": "hang"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "name": "penjaga-pesanan",
+ "like": "mbak-hijab",
+ "about": "Penjaga kuliner berhijab dari model sheet penjaga stand: kaus garis, celemek abu tua, sarung tangan, buku pesanan.",
+ "wear": "penjual_catat",
+ "clips": [],
+ "carry": {
+  "Left": "cradle"
+ }
+}

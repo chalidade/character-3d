@@ -1,0 +1,13 @@
+{
+ "name": "spb-stand",
+ "like": "pengantar-makanan",
+ "about": "SPB dari model sheet penjaga stand: polo biru tua berkerah merah, jins, kartu pengenal, tablet.",
+ "wear": "spb",
+ "clips": [],
+ "carry": {
+  "Left": "cradle"
+ },
+ "hair": {
+  "style": "style"
+ }
+}

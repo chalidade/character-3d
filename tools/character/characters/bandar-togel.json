@@ -1,0 +1,13 @@
+{
+ "name": "bandar-togel",
+ "like": "pengantar-makanan",
+ "about": "Bandar togel dari model sheet dunia hitam: kemeja bermotif, tas pinggang, gelang emas, buku catatan.",
+ "wear": "bandar_togel",
+ "clips": [],
+ "carry": {
+  "Left": "cradle"
+ },
+ "hair": {
+  "style": "style"
+ }
+}

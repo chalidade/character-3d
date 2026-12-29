@@ -274,12 +274,13 @@ async function start() {
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
   const showActivity = (e) => {
-    $('#status').textContent = e.activity === 'Punch' && hero.info.SitIdle?.floor ? { Gigit: 'Menggigit', Seruduk: 'Menyeruduk', Patuk: 'Mematuk' }[hero.info.Punch.label] ?? 'Mencakar' : e.activity === 'Float' || e.activity === 'Stretch' ? { Terbang: 'Terbang', 'Rapikan bulu': 'Merapikan bulu' }[hero.info[e.activity].label] ?? LABEL[e.activity] : LABEL[e.activity];
+    $('#status').textContent = e.activity === 'Punch' && hero.info.SitIdle?.floor ? { Gigit: 'Menggigit', Seruduk: 'Menyeruduk', Patuk: 'Mematuk' }[hero.info.Punch.label] ?? 'Mencakar' : ['Float', 'Stretch', 'Wave'].includes(e.activity) && hero.info[e.activity] ? { 'Rapikan bulu': 'Merapikan bulu' }[hero.info[e.activity].label] ?? hero.info[e.activity].label ?? LABEL[e.activity] : LABEL[e.activity];
     const name = (b, text) => { $(`[data-do=${b}] span`).textContent = text; };
     name('sit', e.activity === 'SitIdle' ? 'Berdiri' : 'Duduk');
     const animal = hero.info.SitIdle?.floor;
     name('fall', e.activity === 'Lying' ? 'Bangun' : animal ? 'Rebahan' : 'Jatuh');
     name('float', hero.info.Float?.label ?? 'Melayang');
+    name('wave', hero.info.Wave?.label ?? 'Lambai');
     name('stretch', hero.info.Stretch?.label ?? 'Meregang');
     name('punch', animal ? hero.info.Punch?.label ?? 'Cakar' : 'Pukul');
     $('[data-do=float]').setAttribute('aria-pressed', hero.floating);

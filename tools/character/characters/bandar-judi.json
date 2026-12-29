@@ -1,0 +1,21 @@
+{
+ "name": "bandar-judi",
+ "like": "bapak-petani",
+ "about": "Bandar judi dari model sheet dunia hitam: kemeja batik cokelat emas, jam emas, celana kain, HP.",
+ "wear": "bandar_judi",
+ "clips": [
+  "Phone",
+  "Count"
+ ],
+ "hair": {
+  "style": "swept",
+  "line": 236,
+  "crop": 0.05,
+  "colour": [
+   0.62,
+   0.6,
+   0.6
+  ]
+ },
+ "beard": null
+}

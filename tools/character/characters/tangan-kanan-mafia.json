@@ -1,0 +1,10 @@
+{
+ "name": "tangan-kanan-mafia",
+ "like": "karyawan",
+ "about": "Tangan kanan bos mafia dari model sheet dunia hitam: mantel hitam panjang, kemeja putih, kacamata hitam, koper kulit.",
+ "wear": "tangan_kanan",
+ "clips": [],
+ "carry": {
+  "Left": "hang"
+ }
+}

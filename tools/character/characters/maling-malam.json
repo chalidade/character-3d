@@ -1,0 +1,10 @@
+{
+ "name": "maling-malam",
+ "like": "pemuda",
+ "about": "Maling malam dari model sheet penjahat: kupluk, penutup muka, karung di punggung, senter, celana kargo.",
+ "wear": "maling_malam",
+ "clips": [],
+ "carry": {
+  "Left": "lantern"
+ }
+}

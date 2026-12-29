@@ -1,0 +1,20 @@
+{
+ "name": "kru-dapur-merah",
+ "like": "anak-sma",
+ "about": "Kru dapur dari model sheet penjaga stand: kaus hitam, celemek merah, serbet, topi dibalik, penjepit makanan.",
+ "wear": "kru_merah",
+ "clips": [],
+ "carry": {
+  "Right": "hang"
+ },
+ "scale": 1.05,
+ "face_width": [
+  0.02,
+  0.045
+ ],
+ "hair": {
+  "style": null,
+  "line": 222,
+  "crop": 0.05
+ }
+}
