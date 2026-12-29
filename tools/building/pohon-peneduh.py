@@ -67,7 +67,7 @@ class Tree(Garden):
         rows += [axis(h + dy) + (rows[-1] - axis(h)) * k for dy, k in ((r1 * .35, .86), (r1 * .62, .60), (r1 * .75, .25))]; q = skin(A(rows)); fl = (q[2] * (q[0] - A([axis(y) for y in q[0][:, 1]])) * [1, 0, 1]).sum(1).mean() < 0; self.put("Bark", turn_in(q[0], q[1][:, ::-1] if fl else q[1], -q[2] if fl else q[2], np.stack([q[3][:, 0] * tex[0], q[0][:, 1] * tex[1]], 1)))
 
     def looks(self, bark, seed=2):
-        n = 1024; s = noise(n, (3, 1), seed=seed); s = np.asarray(Image.fromarray(s[: n // 9]).resize((n, n), Image.BICUBIC)); g = noise(n, (9, 1), seed=seed + 1); g = np.asarray(Image.fromarray(g[: n // 5]).resize((n, n), Image.BICUBIC)); self.M("Bark", image=image(bark, .13 * s - .26 * np.exp(-(g / .16) ** 2) + noise(n, (60, .06), (2, .05), seed=seed)), rough=.95)
+        n = 1024; s = noise(n, (3, 1), seed=seed); s = s[: n // 18]; s = np.asarray(Image.fromarray(np.vstack([s, s[::-1]])).resize((n, n), Image.BICUBIC)); g = noise(n, (9, 1), seed=seed + 1); g = g[: n // 10]; g = np.asarray(Image.fromarray(np.vstack([g, g[::-1]])).resize((n, n), Image.BICUBIC)); self.M("Bark", image=image(bark, .13 * s - .26 * np.exp(-(g / .16) ** 2) + noise(n, (60, .06), (2, .05), seed=seed)), rough=.95)
         self.M("Kerb", image=image((168, 168, 162), noise(512, (40, .06), (6, .05), (1, .05), seed=5)), rough=.93); self.M("Joint", (.16, .16, .15), .9); self.M("Iron", image=image((92, 96, 98), noise(256, (20, .10), (2, .06), seed=7)), rough=.55, metal=.6); self.M("Grass", (.16, .30, .06), .85, double=True); self.quiet += ["Grass"]
 
     def frame(self, w, t=.24, h=.15):
