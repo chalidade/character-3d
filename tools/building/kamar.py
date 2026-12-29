@@ -260,7 +260,7 @@ def kloset_duduk(H, mat="Keramik", tutup=True):
     H.put(mat, turn_in(p, tr, n, p[:, [0, 2]])); H.soft(mat, (0, .20, .14), (.22, .40, .20), .04); H.soft(mat, (0, .58, .10), (.40, .36, .17), .030); H.soft(mat, (0, .775, .10), (.43, .035, .195), .012); H.lathe("Chrome", (0, .792, .10), [(0, .026), (.006, .024), (.008, 0)], 20)
     H.solid("PutihE", Polygon(ring(.185, .245, 0, -.42)[:, [0, 2]]).difference(Polygon(ring(.115, .165, 0, -.43)[:, [0, 2]])), (0, .402, 0), R, B, .022, back=True); H.disc("AirBak", 0, .26, .43, .09, .002, 20)
     if tutup:
-        with H.at(0, .43, .195, pitch=-82, solid=False):
+        with H.at(0, .425, .215, pitch=-4, solid=False):
             H.solid("PutihE", Polygon(ring(.18, .235, 0, .235)[:, [0, 2]]), (0, 0, -.018), R, UP, .018, back=True)
     H.block(-.2, .2, 0, .66, .42); H.info["seats"].append([0, .42, .42, 0])
 
@@ -392,7 +392,7 @@ def papan_tanda(H, key, tulis, w=.46, h=.24, back=(40, 78, 140), pria=False, wan
                     d.rounded_rectangle((c - 13 * u, 33 * u, c + 13 * u, 62 * u), 5 * u, (255, 255, 255)); [d.rectangle((c + s * 5 * u - 4 * u, 60 * u, c + s * 5 * u + 4 * u, 90 * u), (255, 255, 255)) for s in (-1, 1)]
                 x += H_ * .48
         if tulis:
-            m = (x + W_) / 2 if x > H_ * .2 else W_ / 2; n = len(tulis); s = min((W_ - x) * (1.75 if n < 2 else 1.6) / max(map(len, tulis)), H_ * .62 / n); [d.text((m, H_ * (i + .5) / n * .9 + H_ * .05), t, (255, 255, 255), pt(s), "mm") for i, t in enumerate(tulis)]
+            m = (x + W_) / 2 if x > H_ * .2 else W_ / 2; n = len(tulis); s = min((W_ - x) * 1.36 / max(map(len, tulis)), H_ * .62 / n); [d.text((m, H_ * (i + .5) / n * .9 + H_ * .05), t, (255, 255, 255), pt(s), "mm") for i, t in enumerate(tulis)]
         return im
     H.box("PutihE", -w / 2 - .012, w / 2 + .012, -h / 2 - .012, h / 2 + .012, 0, tebal); H.pic(key, draw, (-w / 2, -h / 2, tebal + .001), R, w, h)
 
