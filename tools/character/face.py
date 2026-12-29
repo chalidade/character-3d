@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, CLEAN, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, BUTTON, WARM, SMALL, BROW
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, CLEAN, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, BUTTON, WARM, SMALL, BROW, DRAW
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
@@ -32,6 +32,7 @@ def use(portrait):
     BUTTON = portrait.get("button_nose", 0)                # 0..1: the folds of nostrils and nose tip ironed out too: the small round nose of a baby
     WARM = np.array(portrait.get("warm", [1, 1, 1]))       # colour the whole skin is multiplied with, for a drawing that comes out pale
     SMALL = portrait.get("small_mouth", 1)                 # the drawn mouth made this much narrower
+    DRAW = portrait.get("draw")                            # a child's face: brows and lips are not taken from the drawing but painted anew: see draw_features
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
 
@@ -50,7 +51,7 @@ def features(x, y, room=1., nose_=1.):
     """1 on the eyes, brows, nose tip and lips of the portrait, 0 on bare skin."""
     d = np.abs(x - EYES[:, 0].mean()); e = (EYES[1, 0] - EYES[0, 0]) / 2; nose = np.mean(NOSTRILS, 0)[1]
     spots = [((d - e) / 72, (y - EYES[0, 1]) / 36), ((d - e) / 86, (y - EYES[0, 1] + BROW[0]) / BROW[1]), (d / 60, (y - nose + 6) / 30), (d / (94 * SMALL), (y - MOUTH) / 40)]
-    return np.max([(1 - smooth(np.hypot(a, b) / room, .80, 1.35)) * k for (a, b), k in zip(spots, (1, 1, nose_, 1))], 0)
+    return np.max([(1 - smooth(np.hypot(a, b) / room, .80, 1.35)) * k for (a, b), k in zip(spots, (1, 0, 0, 0) if DRAW else (1, 1, nose_, 1))], 0)
 
 
 class Face:
@@ -104,6 +105,8 @@ class Face:
             calm = calm * (1 - blush * np.array([-.015, .055, .045])); k = (SOFT * (1 - f))[..., None]
             self.img = self.img * (1 - k) + calm * k
         self.img = self.img * WARM
+        if DRAW:
+            self.img = draw_features(self.img, **DRAW)
         if BUTTON:                                            # two small shadows instead of the ironed-out nostrils
             y, x = np.mgrid[0:958, 0:750]
             for nx, ny in NOSTRILS:
@@ -220,6 +223,8 @@ class Face:
         front = pos[(np.abs(pos[:, 0] - lip[0]) < .03) & (np.abs(pos[:, 1] - lip[1]) < .12), 2].max()
         depth = smooth(front - P[..., 2] - .10 * np.abs(rx) ** 2, .10, .22) * (1 - visible(P, C, self.k)) * (np.hypot(rx, ry) < 1) * (P[..., 2] > front - 1.1) * C
         depth = depth * ~((P[..., 1] < lip[1] - .10) & ((N[..., 1] < -.1) | (N[..., 0] * np.sign(P[..., 0] - lip[0]) > .05)))      # not the underside of the jaw
+        if DRAW:                                             # a child's flat throat comes close behind the lips
+            depth = depth * (P[..., 1] > lip[1] - .20) * (P[..., 2] > front - .75)
         depth = gaussian_filter(depth, .8)[..., None]
         out = out * (1 - depth) + np.array([.30, .085, .08]) * depth
         return np.clip(out, 0, 1), tone
@@ -336,6 +341,29 @@ def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips,
     line = np.exp(-((y - mid) / 2.0) ** 2) * (1 - smooth(np.abs(u), .82, 1.04))
     under = np.exp(-((y - low - 6) / 6) ** 2) * np.clip(1 - np.abs(u) / .6, 0, 1)
     return out * (1 - .45 * line - .13 * under)[..., None]
+
+
+def draw_features(img, lips=(62, 13, 17), curl=7, tint=(.86, .60, .57), brow=(64, 14, 6), brow_half=(58, 64), brow_dark=.80, blush=.0):
+    """Soft brows and a small closed mouth painted on clean skin, in portrait pixels.
+
+    lips: half width, height of the upper and of the lower lip. curl: how far the corners rise. tint: lip colour against the skin.
+    brow: height of the inner end above the eye, how far the arch rises over it, half thickness. brow_half: how far a brow reaches from the eye, inwards and outwards.
+    """
+    h, w = img.shape[:2]; y, x = np.mgrid[0:h, 0:w].astype(np.float32); cx = EYES[:, 0].mean(); d = np.abs(x - cx); e = (EYES[1, 0] - EYES[0, 0]) / 2
+    half, up, low = lips; u = (x - cx) / half; a = np.clip(np.abs(u), 0, 1); seam = MOUTH - curl * a ** 2
+    top = seam - up * (1 - a ** 2) ** .8 * (1 - .22 * np.exp(-(u / .16) ** 2)); bottom = seam + low * (1 - a ** 2) ** .8
+    k = smooth(y, top - 3, top + 3) * (1 - smooth(y, bottom - 5, bottom + 4)) * (1 - smooth(np.abs(u), .86, 1.02))
+    shade = np.where(y < seam, .92, 1.0 + .07 * np.exp(-((y - seam - low * .5) / (low * .25)) ** 2 - (u / .45) ** 2))
+    img = img * (1 - k[..., None] * (1 - np.array(tint) * shade[..., None]))
+    line = np.exp(-((y - seam) / 1.9) ** 2) * (1 - smooth(np.abs(u), .84, 1.06)); under = np.exp(-((y - bottom - 7) / 6) ** 2) * np.clip(1 - np.abs(u) / .6, 0, 1)
+    img = img * (1 - line[..., None] * np.array([.42, .55, .55]) - .07 * under[..., None])
+    t = (d - e + brow_half[0]) / sum(brow_half); q = np.clip(t, 0, 1); mid = EYES[0, 1] - brow[0] - brow[1] * np.sin(np.pi * q ** .85 * .82) + 1.5 * q
+    thick = brow[2] * (.80 + .45 * np.sin(np.pi * np.clip(q + .12, 0, 1))) * (1 - .55 * q ** 3)
+    rng = np.random.default_rng(3); hairs = gaussian_filter(rng.normal(size=(h, w)).astype(np.float32), (.8, 3)); hairs /= hairs.std()
+    k = np.exp(-(np.abs(y - mid) / thick) ** 2.6) * smooth(t, -.06, .14) * (1 - smooth(t, .90, 1.05)) * brow_dark * np.clip(1 + .14 * hairs, .5, 1.2)
+    img = img * (1 - np.clip(k, 0, 1)[..., None]) + np.array([.17, .115, .085]) * np.clip(k, 0, 1)[..., None]
+    red = blush * np.exp(-((d - e * 1.12) / 50) ** 2 - ((y - EYES[0, 1] - 100) / 38) ** 2)
+    return img * (1 - red[..., None] * np.array([0, .22, .20]))
 
 
 def close_eyes(img):

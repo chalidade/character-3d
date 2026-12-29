@@ -2,16 +2,29 @@
  "name": "anak-sd-cepak",
  "about": "Anak SD laki-laki dari model sheet: rambut cepak, seragam putih merah, dasi, ransel biru.",
  "scale": 0.97,
- "head": 1.26,
+ "head": 1.32,
  "targets": {
-  "eyes/l-eye-scale-incr": 0.4,
-  "eyes/r-eye-scale-incr": 0.4,
+  "eyes/l-eye-scale-incr": 1.0,
+  "eyes/r-eye-scale-incr": 1.0,
   "macrodetails/asian-male-child": 1,
   "macrodetails/universal-male-child-averagemuscle-averageweight": 1,
-  "expression/units/asian/mouth-corner-puller": 0.3,
+  "expression/units/asian/mouth-corner-puller": 0.16,
   "expression/units/asian/mouth-open": -0.12,
-  "eyes/l-eye-height2-decr": 0.2,
-  "eyes/r-eye-height2-decr": 0.2
+  "eyes/l-eye-height2-decr": 0,
+  "eyes/r-eye-height2-decr": 0,
+  "neck/neck-scale-horiz-decr": 1.0,
+  "neck/neck-scale-depth-decr": 0.8,
+  "mouth/mouth-scale-horiz-decr": 0.45,
+  "nose/nose-scale-horiz-decr": 0.45,
+  "nose/nose-volume-decr": 0.35,
+  "chin/chin-height-decr": 0.3,
+  "cheek/l-cheek-volume-incr": 0.4,
+  "cheek/r-cheek-volume-incr": 0.4,
+  "head/head-round": 0.35,
+  "eyes/l-eye-bag-decr": 0.8,
+  "eyes/r-eye-bag-decr": 0.8,
+  "chin/chin-width-incr": 0.4,
+  "neck/neck-double-decr": 0.6
  },
  "skin": "young_asian_male/young_lightskinned_male_diffuse3",
  "slim": {
@@ -45,7 +58,7 @@
    1.0,
    0.75
   ],
-  "size": 1.25,
+  "size": 1.6,
   "pupil": 0.46,
   "colour": [
    88,
@@ -54,8 +67,8 @@
   ]
  },
  "portrait": {
-  "soft": 0.8,
-  "small_mouth": 0.9,
+  "soft": 1,
+  "small_mouth": 1,
   "corner": [
    2309.5,
    276.8
@@ -104,28 +117,28 @@
     3,
     [
      261,
-     452
+     436
     ]
    ],
    [
     6787,
     [
      481,
-     452
+     436
     ]
    ],
    [
     1069,
     [
      261,
-     492
+     499
     ]
    ],
    [
     7761,
     [
      481,
-     492
+     499
     ]
    ],
    [
@@ -152,36 +165,36 @@
    [
     407,
     [
-     268,
-     634
+     309,
+     655
     ]
    ],
    [
     7167,
     [
-     474,
-     634
+     433,
+     655
     ]
    ],
    [
     362,
     [
      371,
-     626
+     641
     ]
    ],
    [
     468,
     [
      371,
-     660
+     661
     ]
    ],
    [
     591,
     [
      371,
-     712
+     686
     ]
    ],
    [
@@ -223,47 +236,47 @@
   "jaw": [
    [
     600,
-    225
+    209.2
    ],
    [
     620,
-    219
+    203.7
    ],
    [
     640,
-    213
+    198.1
    ],
    [
     660,
-    202
+    187.9
    ],
    [
     680,
-    187
+    173.9
    ],
    [
     700,
-    172
+    160.0
    ],
    [
     720,
-    150
+    146.8
    ],
    [
     740,
-    129
+    132.5
    ],
    [
     760,
-    103
+    110.8
    ],
    [
     780,
-    72
+    81.0
    ],
    [
     796,
-    48
+    55.8
    ]
   ],
   "skin_area": [
@@ -359,12 +372,12 @@
   "ink": 0.6,
   "nostrils": [
    [
-    335,
-    616
+    353,
+    600
    ],
    [
-    407,
-    616
+    389,
+    600
    ]
   ],
   "broad_jaw": [
@@ -373,270 +386,45 @@
   ],
   "even": 0.45,
   "lower_lash": 0.15,
-  "teeth_back": 0.3,
+  "teeth_back": 0.1,
   "lid": [
    438,
    448
   ],
-  "mouth": 664,
-  "smile": {
-   "area": [
-    [
-     252,
-     639
-    ],
-    [
-     326,
-     606
-    ],
-    [
-     371,
-     614
-    ],
-    [
-     416,
-     606
-    ],
-    [
-     498,
-     639
-    ],
-    [
-     457,
-     694
-    ],
-    [
-     416,
-     725
-    ],
-    [
-     371,
-     735
-    ],
-    [
-     326,
-     725
-    ],
-    [
-     283,
-     694
-    ]
-   ],
-   "seam": 662,
-   "corners": [
-    261,
-    490
-   ],
-   "half_width": 102,
-   "lips": [
-    20,
-    30
-   ],
-   "upper": [
-    [
-     261,
-     639
-    ],
-    [
-     326,
-     620
-    ],
-    [
-     371,
-     625
-    ],
-    [
-     416,
-     620
-    ],
-    [
-     490,
-     639
-    ]
-   ],
-   "teeth": [
-    [
-     [
-      261,
-      641
-     ],
-     [
-      294,
-      644
-     ],
-     [
-      371,
-      641
-     ],
-     [
-      452,
-      644
-     ],
-     [
-      490,
-      641
-     ]
-    ],
-    [
-     [
-      261,
-      644
-     ],
-     [
-      294,
-      667
-     ],
-     [
-      337,
-      677
-     ],
-     [
-      371,
-      680
-     ],
-     [
-      408,
-      677
-     ],
-     [
-      452,
-      667
-     ],
-     [
-      490,
-      644
-     ]
-    ]
-   ],
-   "lower": [
-    [
-     261,
-     646
-    ],
-    [
-     294,
-     687
-    ],
-    [
-     332,
-     713
-    ],
-    [
-     371,
-     722
-    ],
-    [
-     413,
-     713
-    ],
-    [
-     452,
-     687
-    ],
-    [
-     490,
-     646
-    ]
-   ],
-   "curl": 9,
-   "tint": [
-    1.05,
-    0.95,
-    0.92
-   ],
-   "bow": 0.26,
-   "shade": 0.93
+  "mouth": 661,
+  "button_nose": 0.8,
+  "draw": {
+   "blush": 0.18,
+   "brow_dark": 0.85
   },
-  "ease": {
-   "rows": [
-    [
-     0,
-     0
-    ],
-    [
-     475,
-     475
-    ],
-    [
-     500,
-     503
-    ],
-    [
-     586,
-     622
-    ],
-    [
-     662,
-     721
-    ],
-    [
-     800,
-     844
-    ],
-    [
-     958,
-     1002
-    ]
-   ],
-   "across": [
-    [
-     0,
-     0
-    ],
-    [
-     53,
-     56
-    ],
-    [
-     80,
-     102
-    ],
-    [
-     172,
-     175
-    ],
-    [
-     400,
-     400
-    ]
-   ],
-   "between": [
-    597,
-    751
-   ],
-   "set": {
-    "362": [
-     371,
-     695
-    ],
-    "468": [
-     371,
-     721
-    ],
-    "591": [
-     371,
-     748
-    ],
-    "407": [
-     291,
-     715
-    ],
-    "7167": [
-     451,
-     715
-    ]
-   }
-  }
+  "clean": 0.8
  },
  "wear": "sekolah",
  "peaceful": true,
- "hair": null,
+ "hair": {
+  "style": "whorl",
+  "line": 215,
+  "crop": 0.07,
+  "cut": {
+   "burn": 1.86,
+   "nape": 2.12
+  },
+  "trim": 0.42,
+  "temples": [
+   185,
+   250
+  ],
+  "tone": 0.72
+ },
  "school": {
   "bag": [
    0.22,
    0.4,
    0.58
-  ],
-  "hair": "cepak"
- }
+  ]
+ },
+ "neck": [
+  0.8,
+  0.86
+ ]
 }
