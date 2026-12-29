@@ -4,7 +4,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 
-def strand_texture(size=(1024, 1024), columns=4, seed=5):
+def strand_texture(size=(1024, 1024), columns=4, seed=5, tone=1):
     """Four strand clumps side by side, tapering to separate tips at the bottom."""
     w, h = size
     rng = np.random.default_rng(seed)
@@ -25,7 +25,7 @@ def strand_texture(size=(1024, 1024), columns=4, seed=5):
             d = np.abs(x[None] - (c + pull) * cw)
             alpha = np.maximum(alpha, np.clip(half - d + .5, 0, 1) * (v < end))
     lum = .16 + .055 * shade + .03 * np.exp(-((v - .35) / .16) ** 2)
-    rgb = np.clip(lum[..., None] * np.array([1.0, .96, .91]), .03, 1)
+    rgb = np.clip(tone * lum[..., None] * np.array([1.0, .96, .91]), .03, 1)
     return Image.fromarray((np.dstack([rgb, alpha]) * 255).astype(np.uint8))
 
 
@@ -144,4 +144,26 @@ class Strands:
                 front = max(0, (z - .55) / .45)
                 b = [a[0] * 1.04 + R.normal(0, .05), a[1] + .10 + .10 * front, a[2] + (.24 if z < .6 else -.18) + R.normal(0, .04)]
                 self.ribbon(a, b, R.uniform(.13, .20), R.uniform(.01, .035) + .05 * front, R.uniform(.0, .03) + .03 * front, n=6)
+        return np.array(self.v), np.array(self.uv), self.f
+
+    def whorl(self, front=1.34, side=1.66, burn=1.80, nape=2.25, length=.35, lift=(.02, .05), flick=.02, width=(.09, .15), turn=.25, sweep=0., rows=7, around=54, ragged=.05):
+        """A child's short hair: tufts that run out from the crown whorl in every direction, row over row, down to the hairline.
+
+        front, side, burn, nape: angle from straight up where the hair ends over the forehead, above the ear, before the ear and in the neck.
+        length: of a tuft, as a share of the way from crown to hairline. turn: how much the tufts bend round the whorl. sweep: the fringe combed sideways.
+        """
+        R = self.rng; whorl_ = np.array([.10, 1, -.42]); whorl_ /= np.linalg.norm(whorl_)
+        def end(az):
+            q = abs((az + np.pi) % (2 * np.pi) - np.pi)
+            return np.interp(q, [0, .62, .95, 1.22, 1.45, 1.9, 2.3, np.pi], [front, front + .03, (front + burn) / 2, burn, side, side + .10, nape - .08, nape])
+        def point(az, t):                                   # t 0 at the whorl, 1 at the hairline
+            th = end(az) + R.normal(0, ragged) * (t > .9); e = np.array([np.sin(th) * np.sin(az), np.cos(th), np.sin(th) * np.cos(az)])
+            return slerp(whorl_, e / np.linalg.norm(e), np.array([t]))[0]
+        for row in range(rows):                             # the lowest row first: the ones above lie over it
+            t1 = 1 - (1 - length * .55) * row / (rows - 1); n = int(around * (.35 + .65 * t1))
+            for i in range(n):
+                az = 2 * np.pi * (i + R.uniform(-.4, .4)) / n; t = min(t1 + R.normal(0, .03), 1.03); long_ = length * R.uniform(.85, 1.2)
+                fr = np.exp(-(((az + np.pi) % (2 * np.pi) - np.pi) / .8) ** 2)
+                a = point(az - turn * .5 - sweep * fr, max(t - long_, .02)); b = point(az + turn * .5 + sweep * fr * .35, t)
+                self.ribbon(a, b, R.uniform(*width), R.uniform(*lift), R.uniform(0, flick), n=8)
         return np.array(self.v), np.array(self.uv), self.f

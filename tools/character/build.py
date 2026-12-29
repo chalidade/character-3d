@@ -105,6 +105,12 @@ def grow(p):
 
 
 base = grow(base)
+if who.get("neck"):                                        # a child's neck is a thin stalk under a big round head: this much of its girth is left, across and in depth
+    lo, hi = at["Neck"] - [0, .30, 0], at["Head"]; t = (base[:, 1] - lo[1]) / (hi[1] - lo[1]); axis = lo + np.clip(t, 0, 1.2)[:, None] * (hi - lo); jaw_y = chin[1] - .05
+    k = smooth(t, 0, .4) * (1 - smooth(base[:, 1], jaw_y + .45, jaw_y + 1.0)) * (np.abs(base[:, 0]) < 1.2)
+    k *= 1 - smooth(base[:, 1], jaw_y - .12, jaw_y + .12) * smooth(base[:, 2], face.mid[2] - 1.15, face.mid[2] - .75)      # the chin and the front of the jaw stay
+    for ax, share in zip((0, 2), who["neck"]):
+        base[:, ax] += (axis[:, ax] - base[:, ax]) * (1 - share) * k
 chin_low = grow(np.array([[0, face.mid[1] - 1.236, face.mid[2]]]))[0]      # underside of the chin
 names, parent, heads, tails = load_rig(f"{RIG}/rig.mixamo.json", base, base_faces)
 names = [n.split(":")[1] for n in names]
@@ -387,6 +393,9 @@ def scalp(skin, P, C, cap_img, hv):
     soft = who["portrait"].get("clean", 0)
     root = 1 - smooth(d + (.012 + .010 * soft) * hairs, .012 - .012 * soft, .06 + .07 * soft)
     root = (root * (1 - smooth(np.abs(P[..., 0]), .74, .80)))[..., None]   # not on the ears
+    if "cut" in who.get("hair", {}):                     # nor in specks on the forehead under the hairline
+        rel = (P - face.mid) / face.k; line = who["hair"].get("line", 222); inner = who["hair"].get("temples", [120, 190])[0]
+        root = root * (1 - (1 - smooth(rel[..., 1], line - 18, line + 6)) * (1 - smooth(np.abs(rel[..., 0]), inner - 50, inner - 5)) * (P[..., 2] > face.mid[2] - .8))[..., None]
     return skin * (1 - .9 * root) + np.array([.10, .085, .075]) * .9 * root
 
 
@@ -465,6 +474,8 @@ if who.get("even_skin"):                                # legs and trunk in the 
     arms = (np.abs(SP[..., 0]) > 2.6) & (SC > 0); aim = np.median(skin[arms], 0); k = (1 - smooth(SP[..., 1], face.mid[1] - 4.5, face.mid[1] - 2.6))[..., None] * m[..., None] * who["even_skin"]; skin = np.clip(skin * (1 - k + k * aim / np.maximum(far, .05)), 0, 1)
 style = who.get("hair", {"style": "style"})             # None: covered by a scarf or a helmet
 if style is not None:
+    if "trim" in style:                                  # no long points of hair down the neck: the cap ends this far below the eyes
+        low = hair.fit(head_base)[:, 1] < face.mid[1] - style["trim"]; hair.faces = [f for f in hair.faces if not low[list(f[1])].any()]
     cap_img, cap_at = cap(hair.fit(head_base))
     skin = scalp(skin, SP, SC, cap_img, cap_at)
 if who.get("beard"):
@@ -606,16 +617,16 @@ if style is not None:
         hair.faces = [f for f in hair.faces if not under[list(f[1])].all()]
     centre = np.array([0, face.mid[1] + .25, hv[:, 2].mean()])
     radial = lambda p: (p - centre) / np.linalg.norm(p - centre, axis=1, keepdims=True)
-    add("HairCap", hair, g.material("HairCap", g.texture(silvered(cap_img) if who.get("silver") else cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
+    if hair.faces: add("HairCap", hair, g.material("HairCap", g.texture(silvered(cap_img) if who.get("silver") else cap_img, "PNG"), rough=.7, alpha="MASK", cutoff=.4, double=True), pos=grow(hv),
         normals=radial(hv))
     st = Strands(hv, centre)
 if style is not None and style.get("style", "style"):
-    v, uv, f = getattr(st, style.get("style", "style"))()
-    if WEAR and outfit.covered:
+    v, uv, f = getattr(st, style.get("style", "style"))(**style.get("cut", {}))
+    if WEAR and outfit.covered and not style.get("over"):      # `over`: strands laid over a hair shell cut by wear.py
         under = outfit.covered(grow(v)); f = [q for q in f if not under[list(q)].any()]
     hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
     g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
-           g.material("HairCap" if style.get("style") == "cropped" else "Hair", g.texture(silvered(strand_texture()) if who.get("silver") else tinted(strand_texture()), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
+           g.material("HairCap" if style.get("style") in ("cropped", "whorl") else "Hair", g.texture(silvered(strand_texture()) if who.get("silver") else tinted(strand_texture(tone=style.get("tone", 1))), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
 
 if who.get("beard") and any(q["density"] > .35 for q in who["beard"]["areas"]):      # strands move with the skin they grow on
     q = {k: who["beard"].get(k) for k in ("colour", "grey")}
@@ -696,6 +707,6 @@ if who.get("silver"):                                   # metallic paint over ev
         if m["name"] in ("Skin", "Trousers", "Hair", "HairCap", "Belt", "Buckle", "Tin"):
             m["pbrMetallicRoughness"].pop("metallicRoughnessTexture", None)
             m["pbrMetallicRoughness"].update(metallicFactor=.55, roughnessFactor=.36)
-g.occlude(lambda name: not name.startswith("Prop_") and name not in ("Hair", "Lashes", "Print") and not (SHORT and name.startswith("Cuff")))   # a hem would blacken the cloth it covers
+g.occlude(lambda name: not name.startswith("Prop_") and name not in ("Hair", "Lashes", "Print") and not (name == "HairCap" and "cut" in (style or {})) and not (SHORT and name.startswith("Cuff")))   # a hem would blacken the cloth it covers, the see-through edge of the cap the forehead
 g.save(args.out)
 print(args.out, len(g.bin) // 1024, "KB, height", round(world(base[:13380])[:, 1].max(), 3))

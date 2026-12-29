@@ -618,5 +618,7 @@
  "school": {
   "skirt": true,
   "hair": "bob"
- }
+ },
+ "neck": null,
+ "head": 1.26
 }

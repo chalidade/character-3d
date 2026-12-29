@@ -64,3 +64,11 @@ Setelan lain: `portrait.ease` memindahkan hidung, mulut, dan dagu dari potret ka
 ```
 python3 build.py --character characters/pemuda.json --src SUMBER --sheet LEMBAR --out x.glb --pattern pola-pria.npz
 ```
+
+## Wajah anak-anak
+
+`anak-sd-*.json` memakai cara yang sama untuk keempat anak, salin salah satunya untuk anak baru:
+
+- `portrait.draw`: alis dan bibir tidak diambil dari gambar, tapi dilukis ulang di kulit yang bersih (`lips`, `curl`, `brow`, `blush`). Titik wajah (`landmarks`, `jaw`) sama untuk semua anak; yang membedakan mereka lebar rahang, besar mata, mulut, dan alis.
+- `neck`: sisa lebar dan tebal leher, supaya kepala bulat berdiri di leher kecil. Bersama target `neck/neck-double-decr`.
+- `hair.style` `whorl`: rambut pendek berupa helai yang menyebar dari pusar kepala; bentuknya diatur di `hair.cut`. `hair.trim` memotong ujung rambut di tengkuk, `hair.tone` menggelapkannya.
