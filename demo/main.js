@@ -601,7 +601,7 @@ async function start() {
     const head = hero.object.getObjectByName('Head');
     const lying = hero.state === 'down';
     const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
-    const shown = !$('#gallery').hidden && !car && !house && !thing; // the window in the library: him alone, waist up, turning a little
+    const shown = !$('#gallery').hidden && !riding() && !house && !thing; // the window in the library: him alone, waist up, turning a little
     const view = shown ? { yaw: hero.heading + 0.3 + (still ? 0 : Math.sin(turn += dt * 0.5) * 0.25), pitch: 0.04, dist: 2.7 * near() } : cam;
     const h = hero.floating && hero.info.Float.speed ? head.getWorldPosition(at).y - p.y : riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - view.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (view.dist < 2 ? 0.42 : 0.3) : 0);
     const up = house ? THREE.MathUtils.clamp((view.dist - 13) * 0.3, 0, house.info.size[1] * 0.42) : 0; // from far away, look at the building instead of the feet
