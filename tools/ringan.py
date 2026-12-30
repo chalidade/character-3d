@@ -2,6 +2,8 @@
 
 One mesh, one picture, about a sixth of the triangles and half a megabyte. People keep the bones of
 character.glb and bring no clips: `Character.light()` lends them his. Ghosts and animals keep their own.
+With --fine: for a strong computer and seen from close by. Three times the triangles, the face in its own
+sharp picture, and hair and beard as see-through strands in a second mesh.
 """
 import ctypes
 import io
@@ -25,6 +27,8 @@ WIDE = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 DROP = {"Teeth", "Tongue", "Lashes", "Whiskers", "Buckle"}
 SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
+FINE = False
+STRANDS = {"Hair", "HairCap", "Beard", "Moustache", "Locks"}      # with FINE: kept see-through
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
 CARE = {**{f"anak-sd-{n}": dict(budget=14800, smile=.62, fine=dict(Skin=.12, BagStrap=.25, Shirt=.42, Collar=.45, Tie=.5, Skirt=1.4, Locks=.45, HairClip=.12, HairTie=.3, HairCap=.55), lids=True, pad=8, sharp={"Locks"}) for n in ("cepak", "poni", "kuncir", "bob")},      # round faces that are seen from close by
         "ular-welang": dict(budget=9000), **{n: dict(budget=13000, cap=.045, leave={"Bulu"}, fine=dict(Kepala=.3, Emas=.4, Teeth=.35, Daun=2., Ranting=2.)) for n in ("buto-ijo-klasik", "buto-ijo-raksasa", "buto-ijo-hutan", "genderuwo-hutan", "genderuwo-beringin", "genderuwo-pendekar")}, **{f"ular-{n}": dict(budget=9000) for n in ("sanca", "naga", "kobra")}, "ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
@@ -91,6 +95,46 @@ def collar(parts, name, low, around=72):
                 size=8, pic=Image.new("RGB", (8, 8), (244, 243, 238)), area=0, factor=np.ones(4))
 
 
+def face(skin, names):
+    """Cut the face out of the skin: its own part, with that corner of the picture at full size."""
+    head = names.index("Head"); on = (skin["WEIGHTS_0"] * (skin["JOINTS_0"] == head)).sum(1) > .5
+    t = skin["idx"].reshape(-1, 3); uv = skin["TEXCOORD_0"]; mine = on[t].all(1)
+    pos = skin["POSITION"]; front = pos[:, 2] > np.median(pos[on][:, 2]); core = uv[t[mine & front[t].all(1)]].reshape(-1, 2)
+    lo, hi = np.quantile(core, .02, 0), np.quantile(core, .98, 0); lo, hi = np.maximum(lo - .01, 0), np.minimum(hi + .01, 1); side = max(hi - lo)
+    if side > .6: return []
+    mine &= ((uv[t] >= lo) & (uv[t] <= hi)).all((1, 2)); w, h = skin["pic"].size
+    pic = skin["pic"].crop((int(lo[0] * w), int(lo[1] * h), int(np.ceil(hi[0] * w)), int(np.ceil(hi[1] * h))))
+    edge = np.zeros(len(uv), bool); edge[np.intersect1d(t[mine], t[~mine])] = True
+    mate = {}                                                 # doubled points along a seam belong to the edge too
+    for i in np.flatnonzero(edge): mate[tuple(np.round(pos[i], 5))] = True
+    edge |= np.fromiter((tuple(q) in mate for q in np.round(pos, 5)), bool, len(pos))
+    a = np.array([int(lo[0] * w) / w, int(lo[1] * h) / h]); b = np.array([np.ceil(hi[0] * w) / w, np.ceil(hi[1] * h) / h])
+    cut = {**skin, "name": "Face", "idx": t[mine].ravel(), "TEXCOORD_0": (uv - a) / (b - a), "pic": pic, "edge": edge}
+    skin["idx"] = t[~mine].ravel(); skin["edge"] = edge
+    return [cut]
+
+
+def hair(o, strands):
+    """Hair and beard with their see-through strands: a mesh of its own named Hair, one picture."""
+    strands.sort(key=lambda p: -p["size"]); big = max(p["size"] for p in strands); wide = big + (big // 2 if len(strands) > 1 else 0)
+    sheet = Image.new("RGBA", (wide, big)); at = [(0, 0), (big, 0), (big, big // 2)]; cols = {k: [] for k in ("p", "n", "u", "j", "w", "c")}; idx = []; n0 = 0
+    for p, (x, y) in zip(strands, at):
+        n = big if x == 0 else big // 2; sheet.paste(p["strand"].resize((n, n), Image.LANCZOS), (x, y)); f = p["factor"][:3]
+        pos = p["POSITION"].astype(np.float32); e = .0009; dst = np.zeros(len(p["idx"]), np.uint32)
+        k = mo.simplify_with_attributes(dst, p["idx"], pos, np.hstack([p["NORMAL"], p["TEXCOORD_0"]]).astype(np.float32), np.array([.0004] * 3 + [.03] * 2, np.float32), target_index_count=12, target_error=e, options=mo.SIMPLIFY_ERROR_ABSOLUTE)
+        keep, i = np.unique(dst[:k], return_inverse=True); idx.append(i.ravel() + n0); n0 += len(keep)
+        cols["p"].append(pos[keep]); cols["n"].append(p["NORMAL"][keep]); cols["u"].append((np.array([x, y]) + np.clip(p["TEXCOORD_0"][keep], .002, .998) * n) / (wide, big))
+        cols["j"].append(p["JOINTS_0"][keep]); cols["w"].append(p["WEIGHTS_0"][keep]); cols["c"].append(p["COLOR_0"][keep] * [*f, 1])
+    c = {k: np.vstack(v) for k, v in cols.items()}; b = io.BytesIO(); sheet.save(b, "PNG")
+    o.g["images"].append(dict(bufferView=o.view(b.getvalue()), mimeType="image/png")); o.g["textures"].append(dict(source=len(o.g["images"]) - 1, sampler=0))
+    o.g["materials"].append(dict(name="Hair", alphaMode="MASK", alphaCutoff=.42, doubleSided=True, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.6, baseColorTexture=dict(index=len(o.g["textures"]) - 1))))
+    w = np.round(c["w"] * 255).astype(int); w[np.arange(n0), c["w"].argmax(1)] += 255 - w.sum(1)
+    prim = dict(material=len(o.g["materials"]) - 1, indices=o.acc(np.concatenate(idx).astype(np.uint16), "SCALAR", 34963), attributes=dict(
+        POSITION=o.acc(c["p"].astype(np.float32), "VEC3", 34962, True), NORMAL=o.acc(c["n"].astype(np.float32), "VEC3", 34962), TEXCOORD_0=o.acc(c["u"].astype(np.float32), "VEC2", 34962),
+        JOINTS_0=o.acc(c["j"].astype(np.uint8), "VEC4", 34962), WEIGHTS_0=o.acc(w.astype(np.uint8), "VEC4", 34962, normalized=True), COLOR_0=o.acc(np.round(np.clip(c["c"], 0, 1) * 255).astype(np.uint8), "VEC4", 34962, normalized=True)))
+    o.g["meshes"].append(dict(name="Hair", primitives=[prim])); o.g["nodes"].append(dict(name="Hair", mesh=len(o.g["meshes"]) - 1, skin=0)); o.g["scenes"][0]["nodes"].append(len(o.g["nodes"]) - 1)
+
+
 def light(src, out, lent):
     """lent: names of the clips it can borrow, which are left out."""
     f = File(src); g = f.g; parts = []; care = CARE.get(Path(out).stem, {}); without = (DROP - {"Teeth"} if "shine" in care or any(m["name"] == "Kepala" for m in g["meshes"]) else DROP) | ALSO.get(Path(out).stem, ("", set()))[1] | care.get("leave", set())
@@ -117,7 +161,9 @@ def light(src, out, lent):
             pic, own, factor = None, None, np.array(pbr.get("baseColorFactor", [1, 1, 1, 1]))
             if "baseColorTexture" in pbr:
                 pic = f.image(pbr["baseColorTexture"]["index"])
-                if mat.get("alphaMode"):                      # strands and stubble: keep what is mostly solid
+                if FINE and mat.get("alphaMode") == "MASK" and name in STRANDS:
+                    part["strand"] = pic.convert("RGBA")
+                elif mat.get("alphaMode"):                      # strands and stubble: keep what is mostly solid
                     a = np.asarray(pic.convert("RGBA").resize((256, 256)))[..., 3] / 255
                     uv = part["TEXCOORD_0"][part["idx"]].reshape(-1, 3, 2).mean(1) % 1
                     part["idx"] = part["idx"].reshape(-1, 3)[a[(uv[:, 1] * 255).astype(int), (uv[:, 0] * 255).astype(int)] > .45].ravel()
@@ -136,12 +182,18 @@ def light(src, out, lent):
             if name.startswith(("Wing", "Covert", "Tail")) and pic is not None: size = 256
             if pic is None:
                 pic = Image.new("RGB", (8, 8), tuple(int(x * 255 + .5) for x in linear(factor[:3])))
+            if FINE and pic.size != (8, 8) and size < 1024: size *= 2
             part.update(size=size, pic=pic, own=own, area=area, factor=factor); parts.append(part)
+            if FINE and name == "Skin": parts.extend(face(part, [g["nodes"][i]["name"] for i in g["skins"][0]["joints"]]))
 
     if "collar" in care: parts.append(collar(parts, *care["collar"]))
 
+    strands = [p for p in parts if "strand" in p]; parts = [p for p in parts if "strand" not in p]
+    while FINE and sum(p["size"] ** 2 for p in parts) > 2048 ** 2:                 # clothes give way, the face doesn't
+        max((p for p in parts if p["name"] not in ("Skin", "Face")), key=lambda p: (p["size"], -p["area"]))["size"] //= 2
+
     # one picture: squares of 2^n fill a big square in reading order, largest first
-    parts.sort(key=lambda p: -p["size"]); big = 2048; at = 0; sheet = Image.new("RGB", (big, big), (128, 128, 128)); lit = Image.new("RGB", (big, big)); used = [0, 0]
+    parts.sort(key=lambda p: (-p["size"], p["name"] != "Skin")); big = 2048; at = 0; sheet = Image.new("RGB", (big, big), (128, 128, 128)); lit = Image.new("RGB", (big, big)); used = [0, 0]
     for p in parts:
         n = p["size"]; k = at // 64; x = sum(((k >> 2 * b) & 1) << b for b in range(12)) * 8; y = sum(((k >> 2 * b + 1) & 1) << b for b in range(12)) * 8
         at += n * n; pad = care.get("pad", 2) if n > 8 else 0
@@ -162,13 +214,14 @@ def light(src, out, lent):
         dst = np.zeros(len(p["idx"]), np.uint32); w = np.array([.4 * e] * 3 + [30 * e] * 2, np.float32)
         lips = np.linalg.norm(p["morph"]["smile"], axis=1) if "smile" in p["morph"] else np.zeros(len(pos)); keep = lips > max(.2 * lips.max(), 1e-6)   # else the inside of the mouth shows at its corners
         if "lids" in care and "blinkL" in p["morph"]: keep |= np.maximum(*(np.linalg.norm(p["morph"][n], axis=1) for n in ("blinkL", "blinkR"))) > .0008
+        if "edge" in p: keep |= p["edge"]
         keep = keep.astype(np.uint8)
         k = mo.simplify_with_attributes(dst, p["idx"], pos, attr, w, vertex_lock=keep, target_index_count=12, target_error=e, options=mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE)
         return dst[:k]
     lo, hi = .0004, care.get("cap", .02)                                       # the error that just fits the budget
     for _ in range(9):
         mid = (lo * hi) ** .5; cut = [thin(p, mid) for p in parts]
-        lo, hi = (mid, hi) if sum(map(len, cut)) / 3 > care.get("budget", BUDGET) else (lo, mid)
+        lo, hi = (mid, hi) if sum(map(len, cut)) / 3 > (BUDGET if FINE else care.get("budget", BUDGET)) else (lo, mid)
     cut = [thin(p, hi) for p in parts]
 
     cols = {k: [] for k in ("pos", "nor", "uv", "j", "w", "c")}; idx = []; morph = {n: [] for n in SHAPES if any(n in p["morph"] for p in parts)}; n0 = 0
@@ -191,10 +244,12 @@ def light(src, out, lent):
         o.g["nodes"].append(n)
     o.g["scenes"][0]["nodes"] = [new[i] for i in g["scenes"][0]["nodes"] if i in new]
     o.g["skins"].append(dict(joints=[new[j] for j in joints], skeleton=new[g["skins"][0].get("skeleton", joints[0])], inverseBindMatrices=o.acc(f.acc(g["skins"][0]["inverseBindMatrices"]).astype(np.float32), "MAT4")))
-    b = io.BytesIO(); sheet.save(b, "JPEG", quality=84)
-    if b.tell() > 390_000: b = io.BytesIO(); sheet.save(b, "JPEG", quality=78)      # a very busy picture: keep the file under a megabyte
+    b = io.BytesIO(); sheet.save(b, "JPEG", quality=90 if FINE else 84)
+    if b.tell() > 390_000 and not FINE: b = io.BytesIO(); sheet.save(b, "JPEG", quality=78)      # a very busy picture: keep the file under a megabyte
     o.g["images"].append(dict(bufferView=o.view(b.getvalue()), mimeType="image/jpeg")); o.g["textures"].append(dict(source=0, sampler=0))
     o.material("Light", dict(index=0), rough=.85, double=True)
+    if FINE:                                                  # where each part sits in the picture, as fractions, and whether it is skin
+        o.g["materials"][0]["extras"] = dict(parts=[[round(v, 5) for v in (p["to"][0] / used[0], p["to"][1] / used[1], (p["to"][0] + p["to"][2]) / used[0], (p["to"][1] + p["to"][2]) / used[1])] + [int(p["name"] in ("Skin", "Face"))] for p in parts if p["size"] > 8])
     if "shine" in care:
         o.g["materials"][0].update(emissiveTexture=o.texture(lit.crop((0, 0, *used)).resize((used[0] // 2, used[1] // 2), Image.LANCZOS), quality=80), emissiveFactor=[1, 1, 1])
     byte4 = lambda a, t, k: np.pad(np.round(a * k), ((0, 0), (0, 4 - a.shape[1]))).astype(t)
@@ -213,6 +268,7 @@ def light(src, out, lent):
         prim["targets"] = [dict(POSITION=o.sparse(np.vstack(v)[rank])) for v in morph.values()]
         m["weights"] = [0] * len(morph); m["extras"] = dict(targetNames=list(morph))
     o.g["meshes"].append(m); o.g["nodes"].append(dict(name="Body", mesh=0, skin=0)); o.g["scenes"][0]["nodes"].append(len(o.g["nodes"]) - 1)
+    if strands: hair(o, strands)
     o.g["extensionsUsed"] = o.g["extensionsRequired"] = ["KHR_mesh_quantization"]
     for a in g.get("animations", []):
         if a["name"] not in lent:
@@ -231,6 +287,7 @@ def light(src, out, lent):
 
 
 if __name__ == "__main__":
+    if "--fine" in sys.argv: sys.argv.remove("--fine"); FINE = True; BUDGET = 30000
     src, out, *names = sys.argv[1:]; Path(out).mkdir(parents=True, exist_ok=True)
     him = File(f"{src}/character.glb").g; bones = lambda g: [g["nodes"][j]["name"] for j in g["skins"][0]["joints"]]; clips = {a["name"] for a in him.get("animations", [])}
     for p in sorted(Path(src).glob("*.glb")):
