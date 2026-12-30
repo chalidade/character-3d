@@ -92,8 +92,8 @@ def ukur(n=8):
 
 g2 = lambda im, r=.92, **k: (lambda M, n: M(n, image=im() if callable(im) else im, rough=r, **k))
 LOOK.update(TanahKanal=g2(lambda: tanah((152, 118, 88), (132, 104, 82))), BatuTanah=g2(lambda: tanah((96, 100, 106), (82, 86, 92), 4)), Lumpur=g2(lambda: tanah((104, 88, 62), (128, 116, 96), 7)), PilBeton=g2(lambda: dinding()), DindingKanal=g2(lambda: dinding((172, 168, 158), seed=9, panel=2)),
-            Lantai=g2(lempeng), LantaiBata=g2(bata), BetonK=g2(lambda: stained((176, 172, 162), 12, amount=.45)), AlasK=g2(lambda: stained((188, 187, 182), 15, amount=.2)), RumputK=g_((122, 136, 74), seed=5, amp=1.5), Galvan=lambda M, n: M(n, lin((132, 138, 142)), .45, .55), Karat=g2(lambda: image((122, 72, 50), noise(512, (20, .14), (5, .10), (1, .07), seed=3)), .85, metal=.2), KaratG=g2(lambda: image((92, 56, 42), noise(512, (20, .16), (5, .12), (1, .08), seed=6)), .85, metal=.2),
-            AirKanal=lambda M, n: M(n, image=air(), rough=.07, alpha=.80, coat=1.), AirSisi=lambda M, n: M(n, lin((78, 136, 124)), .08, 0, alpha=.46, coat=1.), Busa=g2(busa, .4, alpha=1.), Arus=g2(arus, .15, alpha=1., double=True), Garis=lambda M, n: M(n, lin((206, 236, 238)), .2), KuningK=g2(lambda: stained((222, 178, 48), 5, amount=.5)), Pelampung=lambda M, n: M(n, lin((222, 104, 62)), .45, coat=.3), BatuBulat=g2(lambda: image((146, 140, 128), noise(512, (40, .10), (6, .06), (1, .05), seed=9))), Bening=lambda M, n: M(n, lin((214, 226, 224)), .1, 0, alpha=.4, coat=1.), TulisK=lambda M, n: M(n, lin((64, 62, 58)), .9), TulisM=lambda M, n: M(n, lin((176, 58, 44)), .9), LampuK=lambda M, n: M(n, lin((240, 236, 220)), .3))
+            Lantai=g2(lempeng), LantaiBata=g2(bata), BetonK=g2(lambda: stained((176, 172, 162), 12, amount=.45)), AlasK=g2(lambda: stained((188, 187, 182), 15, amount=.2)), RumputK=g_((122, 136, 74), seed=5, amp=1.5), Galvan=lambda M, n: M(n, lin((172, 176, 178)), .5, .3), Karat=g2(lambda: image((86, 50, 38), noise(512, (20, .14), (5, .10), (1, .07), seed=3)), .85, metal=.2), KaratG=g2(lambda: image((62, 40, 32), noise(512, (20, .16), (5, .12), (1, .08), seed=6)), .85, metal=.2),
+            AirKanal=lambda M, n: M(n, image=air(), rough=.12, alpha=.80, coat=.5), AirSisi=lambda M, n: M(n, lin((78, 136, 124)), .08, 0, alpha=.46, coat=1.), Busa=g2(busa, .4, alpha=1.), Arus=g2(arus, .15, alpha=1., double=True), Garis=lambda M, n: M(n, lin((206, 236, 238)), .2), KuningK=g2(lambda: stained((222, 178, 48), 5, amount=.5)), Pelampung=lambda M, n: M(n, lin((222, 104, 62)), .45, coat=.3), BatuBulat=g2(lambda: image((112, 106, 96), noise(512, (40, .10), (6, .06), (1, .05), seed=9))), Bening=lambda M, n: M(n, lin((214, 226, 224)), .1, 0, alpha=.4, coat=1.), TulisK=lambda M, n: M(n, lin((64, 62, 58)), .9), TulisM=lambda M, n: M(n, lin((176, 58, 44)), .9), LampuK=lambda M, n: M(n, lin((240, 236, 220)), .3))
 
 
 # --- the ground ---------------------------------------------------------------------------------------------------------------------------------
@@ -114,17 +114,18 @@ def potong(p, q, step=.16):
 
 def alas_modul(H, x, z, lebih=.45, bulat=None):
     """The concrete slab all stands on; bulat: its outline as a shape."""
-    s = bulat if bulat is not None else rect(-x - lebih, -z - lebih, x + lebih, z + lebih); H.solid("AlasK", s, (0, 0, 0), R, B, S0, tex=3.2); H.info["blocks"] += []
+    s = bulat if bulat is not None else rect(-x - lebih, -z - lebih, x + lebih, z + lebih); H.solid("AlasK", s, (0, 0, 0), R, B, S0, tex=3.2)
 
 
-def tepi(H, p, q, atas=T, seed=0):
-    """The cut through the ground between two corners (x, z), seen from the right of p to q."""
-    P = potong(p, q); strip(H, "BatuTanah", P, S0, lambda x, z: np.minimum(lapis(x, z), atas - .12), 2.); strip(H, "TanahKanal", P, lapis, atas - .12, 2.); strip(H, "BetonK", P, atas - .12, atas, 2.)
+def tepi(H, p, q, atas=T, P=None):
+    """The cut through the ground between two corners (x, z), seen from the right of p to q; atas: its height, a number or a function."""
+    P = potong(p, q) if P is None else P; top = atas if callable(atas) else lambda x, z: np.full(np.shape(x), float(atas)); mid = lambda x, z: np.minimum(lapis(x, z), top(x, z) - .12)
+    strip(H, "BatuTanah", P, S0, mid, 2.); strip(H, "TanahKanal", P, mid, lambda x, z: top(x, z) - .12, 2.); strip(H, "BetonK", P, lambda x, z: top(x, z) - .12, top, 2.)
 
 
 def kolam_air(H, area, cuts, bed=dasar, step=.25, y=W):
     """Water over a bed of mud: area in (x, -z); cuts: pairs of corners where the water is cut through."""
-    a = area.bounds; xs, zs = np.arange(a[0], a[2] + step, step), np.arange(a[1], a[3] + step, step); r = np.random.default_rng(3)
+    a = area.bounds; H.block(a[0], a[2], -a[3], -a[1], y); xs, zs = np.arange(a[0], a[2] + step, step), np.arange(a[1], a[3] + step, step); r = np.random.default_rng(3)
     P, Tt, k = [], [], 0
     for i in range(len(xs) - 1):
         for j in range(len(zs) - 1):
@@ -208,11 +209,11 @@ def rumput(H, x0, x1, z0, z1, n, y=T, seed=0, l=(.10, .24)):
 
 
 def batu(H, x, y, z, s, seed, mat="BatuBulat", flat=.75):
-    H.lump(mat, (x, y, z), s, s * .42, seed * 1.7, 0, flat, seed, .10)
+    H.lump(mat, (x, y, z), s, s * .42, seed * 1.7, 0, flat, seed, .055)
 
 
 def cincin(H, x, z, r, key=5):
-    n = f"Busa{key}"; LOOK.setdefault(n, g2(lambda: busa(key, seed=key + 1, pusat=.26 if key < 6 else .16), .4, alpha=1.)); H.quiet.append(n) if n not in H.quiet else 0; H.sheet(n, rect(0, 0, 1, 1), (x - r, W + .012, z + r), np.array(R) * 2 * r, np.array(B) * 2 * r, 1., .5) if False else H.put(n, turn_in([(x - r, W + .012, z + r), (x + r, W + .012, z + r), (x + r, W + .012, z - r), (x - r, W + .012, z - r)], [(0, 1, 2), (0, 2, 3)], np.tile(UPV, (4, 1)), [(.002, .002), (.998, .002), (.998, .998), (.002, .998)]))
+    n = f"Busa{key}"; LOOK.setdefault(n, g2(lambda: busa(key, seed=key + 1, pusat=.26 if key < 6 else .16), .4, alpha=1.)); H.quiet.append(n) if n not in H.quiet else 0; H.put(n, turn_in([(x - r, W + .012, z + r), (x + r, W + .012, z + r), (x + r, W + .012, z - r), (x - r, W + .012, z - r)], [(0, 1, 2), (0, 2, 3)], np.tile(UPV, (4, 1)), [(.002, .002), (.998, .002), (.998, .998), (.002, .998)]))
 
 
 def curahan(H, p, q, w0, w1, lengkung=.5, lapis_=3, seed=1):
@@ -223,8 +224,6 @@ def curahan(H, p, q, w0, w1, lengkung=.5, lapis_=3, seed=1):
         for v in t:
             c = p + (q - p) * np.array([v, v ** 1.9, v ** (1 - .35 * lengkung)]); w = (w0 + (w1 - w0) * v ** 1.4) * (1 - .16 * k); g.append(np.stack([c[0] + u * w, c[1] - .30 * w0 * (1 - u ** 2) * (1 - v) + .05 * k + .02 * np.sin(u * 7 + k), c[2] + .30 * w * (1 - u ** 2) * v ** .5 - .06 * k + .02 * np.sin(u * 9 + 5 * v + k)], 1))
         a, b, n, uv = skin(np.array(g), False); H.put("Arus", turn_in(a, b, n, uv * [1, .8] + [.27 * k, .1 * k]))
-    for i in range(26):
-        a = r.uniform(0, 6.3); d = w1 * r.uniform(.5, 1.5); H.lump("Putih" if "Putih" in LOOK else "White", (q[0] + d * np.cos(a), W + r.uniform(.0, .10), q[2] + d * .8 * np.sin(a)), r.uniform(.02, .06), .015, r.uniform(0, 3), 0, .9, i, .1)
 
 
 def sampah(H, items):
@@ -269,10 +268,10 @@ def tanggul(H, X=4., Z=4., wall=turap, kiri=True, kanan=True):
 @modul("kanal-lurus")
 def lurus(H):
     X = Z = 4.; alas_modul(H, X, Z); tanggul(H); water = rect(-X, -Z, X, -WALL).difference(rect(.9, -Z, X, -2.75)); kolam_air(H, water, [((-X, WALL + .12), (-X, Z)), ((-X, Z), (.9, Z)), ((X, 2.75), (X, WALL + .12))])
-    turap(H, [(X, 2.75), (.9, 2.75)]); turap(H, [(.9, 2.75), (.9, Z)], miring=.0, deep=.08); balok(H, [(X, 2.75), (.9, 2.75)], -.34, .20, T - .22, T + .03); balok(H, [(.9, 3.09), (.9, Z)], -.34, .12, T - .22, T + .03); trotoar(H, rect(.9, -Z, X, -2.75)); tepi(H, (.9, Z), (X, Z)); tepi(H, (X, Z), (X, 2.75)); lantai_atas(H, .9, X, 2.6, Z)
+    turap(H, [(X, 2.75), (.9, 2.75)]); turap(H, [(.9, 2.75), (.9, Z)], miring=.0, deep=.08); balok(H, [(X, 2.75), (.78, 2.75)], -.34, .20, T - .22, T + .03); balok(H, [(.9, 3.09), (.9, Z)], -.34, .12, T - .22, T + .03); trotoar(H, rect(.9, -Z, X, -2.75)); tepi(H, (.9, Z), (X, Z)); tepi(H, (X, Z), (X, 2.75)); lantai_atas(H, .9, X, 2.6, Z)
     pagar(H, [(1.55, WALL), (X, WALL)]); pagar(H, [(-X, WALL), (.75, WALL)]); pagar(H, [(X, 2.75), (1., 2.75)]); kerb(H, [(-X, -2.62), (X, -2.62)], (3.0, 4.6)); rumput(H, -X, X, -3.3, -2.8, 46, seed=2)
     tangga_besi(H, 1.15, WALL + .12, S0 + .7, T, 0); lampu_jalan(H, 0.2, -1.62)
-    c = np.array([-2.35, 2.12]); H.put("BetonK", turn_in(*skin(np.array([[(c[0] + r * np.cos(a), c[1] + r * np.sin(a), z) for a in np.linspace(0, 2 * np.pi, 29)] for z, r in ((WALL - .1, .34), (WALL + .42, .34), (WALL + .42, .37), (WALL + .52, .37), (WALL + .52, .37), (WALL + .52, .28), (WALL + .52, .28), (WALL - .1, .28))][::-1]), False, True))); H.disc("Black", 0, 0, 0, .001) if False else 0
+    c = np.array([-2.35, 2.12]); H.put("BetonK", turn_in(*skin(np.array([[(c[0] + r * np.cos(a), c[1] + r * np.sin(a), z) for a in np.linspace(0, 2 * np.pi, 29)] for z, r in ((WALL - .1, .34), (WALL + .42, .34), (WALL + .42, .37), (WALL + .52, .37), (WALL + .52, .37), (WALL + .52, .28), (WALL + .52, .28), (WALL - .1, .28))][::-1]), False, True)))
     H.solid("Black", Point(0, 0).buffer(.28, 16), (c[0], c[1], WALL + .16), R, UP, .01); curahan(H, (c[0], c[1] - .13, WALL + .46), (c[0], W, WALL + 1.02), .20, .24); cincin(H, c[0], WALL + 1.05, .95)
     a, b = np.array([-.35, WALL + .22]), np.array([.95, 3.3]); t = np.linspace(0, 1, 60); m = a + (b - a) * t[:, None] + np.array([-1.05, .55]) * (np.sin(np.pi * t) * (1 - .35 * t))[:, None]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(m, axis=0).T))]; at = lambda v: np.array([np.interp(v, s, m[:, i]) for i in (0, 1)]); H.bent("Black", [(x, W + .03, z) for x, z in m[::3]], .012, 6); k = int(s[-1] / .46)
     for i in range(k):                                                                                 # the floating boom
@@ -281,6 +280,117 @@ def lurus(H):
     for i in range(9):
         x, z = r.uniform(.4, 3.4), r.uniform(.2, 1.9); batu(H, x, W - .04 if i < 5 else dasar(x, z) + .05, z, r.uniform(.25, .55), i)
     sampah(H, [("papan", .1, 1.4, 60), ("botol", .5, 1.0, 20), ("gabus", -.1, 1.9, 35), ("daun", -2.6, 2.4, 0), ("kelapa", .2, 2.35, 0), ("daun", 2.6, .1, 80)])
+
+
+def tulisan(H, key, baris, o, w, h, warna, a=R, miring=0., wh=(900, 420), size=150):
+    """Words painted on a wall, worn by rain."""
+    im = Image.new("L", wh, 0); d = ImageDraw.Draw(im); k = len(baris)
+    for i, t in enumerate(baris):
+        d.text((wh[0] / 2, wh[1] * (i + .5) / k), t, 255, f_(size, BOLD), anchor="mm")
+    m = np.asarray(im, float) * np.clip(.86 + .30 * noise(1200, (5, 1), (1.2, .6), seed=len(key))[:wh[1], :wh[0]], .15, 1); im = Image.fromarray(np.dstack([np.full((*m.shape, 3), warna, np.uint8), m.astype(np.uint8)]), "RGBA"); H.pic(key, im, o, a, w, h, unit(np.array([[0, 1, -miring]], float))[0], rough=.9)
+
+
+@modul("kanal-tikungan")
+def tikungan(H):
+    C, r0, r1 = (4., 4.), 4. - WALL, 8.; kotak = rect(-4, -4, 4, 4); luar = Point(4, -4).buffer(r1, 48).intersection(kotak); cincin_ = lambda a, b: Point(4, -4).buffer(b, 48).difference(Point(4, -4).buffer(a, 48)).intersection(kotak)
+    alas_modul(H, 0, 0, bulat=luar.buffer(.45, join_style=2)); trotoar(H, cincin_(r0 + .02, r0 + 1.42)); H.sheet("RumputK", cincin_(r0 + 1.42, r0 + 2.15), (0, T, 0), R, B, 2.2, .8); trotoar(H, cincin_(r0 + 2.15, r1), y=T + .012); P = busur_(C, r0, 180, 270)
+    turap(H, P); balok(H, P, -.34, .20, T - .22, T + .03); pagar(H, P); kerb(H, busur_(C, r0 + 1.42, 180, 270)); kolam_air(H, Point(4, -4).buffer(r0, 48).intersection(kotak), [((WALL + .12, 4), (4, 4)), ((4, 4), (4, WALL + .12))])
+    tepi(H, (4, WALL + .02), (4, -4)); tepi(H, (-4, 4), (WALL + .02, 4)); tepi(H, 0, 0, P=busur_(C, r1, 270, 180, 80)); r = np.random.default_rng(4)
+    for _ in range(46):
+        a, q = np.radians(r.uniform(181, 269)), r0 + r.uniform(1.6, 2.1); x, z = C[0] + q * np.cos(a), C[1] + q * np.sin(a); rumput(H, x, x + .01, z, z + .01, 1, seed=int(r.integers(1e6)))
+    for x in np.arange(-4, 4, .5):
+        z0 = max(-4, 4 - np.sqrt(max(0, r1 ** 2 - (4 - x - .5) ** 2))); z1 = 4 if x + .5 <= WALL else 4 - np.sqrt(max(0, r0 ** 2 - (4 - x - .25) ** 2)); lantai_atas(H, x, x + .5, z0, z1)
+    for w in ((WALL, 4, 1), (4, WALL, 0)):
+        q = Polygon([(-.16, S0), (.13, S0), (.01, T - .22), (-.16, T - .22)]); H.sheet("BetonK", q, (WALL, 0, 4.006), R, UP, 2.) if w[2] else H.sheet("BetonK", affinity.scale(q, -1, 1, origin=(0, 0)), (4.006, 0, WALL), B, UP, 2.)
+    batu(H, 1.6, W - .05, 1.0, .42, 1); batu(H, 2.0, W - .07, 1.25, .30, 2); sampah(H, [("botol", .6, 2.2, 40), ("daun", 2.6, 2.6, 0), ("daun", 1.0, 3.1, 70), ("kelapa", 3.1, .6, 0)])
+
+
+@modul("kanal-outlet")
+def outlet(H):
+    X = Z = 4.; alas_modul(H, X, Z); tanggul(H, wall=tembok); gunduk = lambda x, z: sum(1.62 * np.exp(-((x - e * 4.) / 1.25) ** 2) for e in (-1, 1)) * np.clip(1 - (z - WALL) / 2.7, 0, 1); bed = lambda x, z: dasar(x, z) + gunduk(x, z)
+    kolam_air(H, rect(-X, -Z, X, -WALL), [((-X, WALL + .12), (-X, Z)), ((-X, Z), (X, Z)), ((X, Z), (X, WALL + .12))], bed); g = np.random.default_rng(3); k = 0
+    for x in np.arange(-3.86, 3.9, .335):                             # heaps of river stones on both sides
+        for j, z in enumerate(np.arange(WALL + .16, 1.6, .31)):
+            q = x + (.17 if j % 2 else 0); h = gunduk(q, z)
+            if h > .34 and abs(q) < 3.86:
+                k += 1; batu(H, q + g.normal(0, .02), bed(q, z) + .06, z + g.normal(0, .02), g.uniform(.36, .46), k, flat=.8)
+    c, y, z1 = -.35, 1.98, WALL + 1.0; k = .78
+    with H.at(c * (1 - k), 2.17 - y * k, WALL * (1 - k), 0, k, solid=False):
+        ring = lambda prof: turn_in(*skin(np.array([[(c + r * np.cos(a), y + r * np.sin(a), z) for a in np.linspace(0, 2 * np.pi, 41)] for z, r in prof][::-1]), False, True)); H.put("BetonK", ring([(WALL - .1, .74), (z1 - .16, .74), (z1 - .16, .74), (z1 - .16, .79), (z1 - .16, .79), (z1, .79), (z1, .79), (z1, .60), (z1, .60), (WALL - .1, .60)])); H.put("Karat", ring([(z1, .80), (z1 + .05, .80), (z1 + .05, .80), (z1 + .05, .585), (z1 + .05, .585), (z1 - .3, .585)]))
+        H.solid("Black", Point(0, 0).buffer(.62, 24), (c, y, WALL + .13), R, UP, .01); [H.rod("KaratG", (c + v, y - np.sqrt(.36 - v * v), WALL + .42), (c + v, y + np.sqrt(.36 - v * v), WALL + .42), .016, 6) for v in np.linspace(-.48, .48, 9)]
+        with H.at(c, y + .80, z1 + .08, 0, pitch=-76, solid=False):         # the flap valve, pushed open by the water
+            H.solid("Karat", Point(0, -.80).buffer(.74, 28), (0, 0, -.025), R, UP, .05, back=True); [H.box("KaratG", v - .035, v + .035, -1.46, .05, .025, .065) for v in (-.30, .30)]; H.box("KaratG", -.62, .62, -.86, -.78, .025, .055); H.rod("KaratG", (-.44, .02, 0), (.44, .02, 0), .035, 10);
+            for a in np.linspace(0, 2 * np.pi, 17)[:-1]: H.turned("KaratG", (.69 * np.cos(a), -.80 + .69 * np.sin(a), .025), (0, 0, 1), [(0, .026), (.016, .022), (.020, 0)], 8)
+        [H.box("KaratG", c + v - .05, c + v + .05, y + .70, y + .86, z1 - .04, z1 + .10) for v in (-.44, .44)]
+    curahan(H, (c, 1.93, WALL + .80), (c, W - .02, WALL + 1.42), .36, .44, seed=3); cincin(H, c, WALL + 1.6, 1.6, 7); m = .12 / (T - .22 - S0); tulisan(H, "outlet", ("OUTLET", "DRAINASE"), (-3.0, 1.98, WALL + .12 * (T - .22 - 1.98) / (T - .22 - S0) + .012), 1.35, .62, (58, 56, 52), miring=m)
+    tangga_besi(H, 1.75, WALL + .10, W - .3, T, 0); pagar(H, [(-X, WALL), (1.38, WALL)]); pagar(H, [(2.12, WALL), (X, WALL)]); kerb(H, [(-X, -2.62), (X, -2.62)], (3.4, 5.)); rumput(H, -X, X, -3.3, -2.8, 46, seed=6); batu(H, -1.3, W - .06, 2.7, .42, 91); batu(H, 1.9, W - .08, 2.1, .36, 92); batu(H, 2.5, W - .10, 1.7, .44, 93); sampah(H, [("daun", -2.2, 3.1, 30), ("botol", 1.2, 3.0, 70)])
+
+
+@modul("kanal-pintu-air")
+def pintu_air(H):
+    X = 3.; k = -1.4; m = .30; alas_modul(H, X, X); darat = rect(-X, -X, X, X).difference(rect(k, -X, X, -k)); trotoar(H, darat, tex=2.4); e = 1.75; water = rect(k, -X, X, -k).difference(rect(e, -X, X, -e)); y0 = W + .26
+    tembok(H, [(k, k), (X, k)], miring=m, y1=T - .16); tembok(H, [(k, X), (k, k)], miring=m, y1=T - .16); balok(H, [(k, k), (X, k)], -.26, .10, T - .16, T + .03); balok(H, [(k, X), (k, k)], -.26, .10, T - .16, T + .03)
+    kolam_air(H, water, [((k + m, X), (e, X)), ((X, e), (X, k + m))]); tepi(H, (-X, -X), (-X, X)); tepi(H, (-X, X), (k + .02, X)); tepi(H, (X, k + .02), (X, -X)); tepi(H, (X, -X), (-X, -X)); q = Polygon([(-.16, S0), (m, S0), (.0, T - .16), (-.16, T - .16)]); H.sheet("BetonK", q, (k, 0, X + .006), R, UP, 2.); H.sheet("BetonK", affinity.scale(q, -1, 1, origin=(0, 0)), (X + .006, 0, k), B, UP, 2.)
+    H.box("BetonK", e, X, y0 - .22, y0, e, X, 2.); H.box("BetonK", e - .10, X, y0, y0 + .07, e - .10, e + .22, 2.); H.box("BetonK", e - .10, e + .22, y0, y0 + .07, e + .22, X, 2.); tembok(H, [(X, e), (e, e)], y1=y0 - .2, miring=.1); tembok(H, [(e, e), (e, X)], y1=y0 - .2, miring=.1); tepi(H, (e, X), (X, X), y0 - .1); tepi(H, (X, X), (X, e), y0 - .1); H.block(e, X, e, X, y0)
+    lantai_atas(H, -X, k + .1, -X, X); lantai_atas(H, k + .1, X, -X, k + .1); c, w, zf = .75, .68, k + m + .10; H.solid("Black", rect(-w + .1, S0, w - .1, W + .55), (c, 0, k + .16), R, UP, .02)            # the gate: channel posts, a rusty leaf on a screw, a hand wheel
+    for s in (-1, 1):
+        H.box("Galvan", c + s * w - .09, c + s * w + .09, S0, T + .95, zf - .30, zf - .22); H.box("Galvan", c + s * w - .09, c + s * w + .09, S0, T + .95, zf - .02, zf + .05); H.box("Galvan", c + s * (w + .06) - .03, c + s * (w + .06) + .03, S0, T + .95, zf - .22, zf - .02); [H.box("KaratG", c + s * w - .12, c + s * w + .12, v, v + .05, zf + .05, zf + .06) for v in (T - .5, T + .4)]
+    H.box("Galvan", c - w - .12, c + w + .12, T + .95, T + 1.12, zf - .33, zf + .08); H.box("Galvan", c - w + .09, c + w - .09, T + .15, T + .22, zf - .26, zf - .20); H.lathe("KaratG", (c, T + 1.12, zf - .12), [(0, .11), (.05, .11), (.06, .06), (.16, .05), (.16, 0)], 16); H.rod("Steel", (c, T + 1.2, zf - .12), (c, T + 1.72, zf - .12), .020, 10)
+    ring = np.array([(c + .30 * np.cos(a), T + 1.34, zf - .12 + .30 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 33)]); H.bent("KaratG", ring, .024, 8, step=.05); [H.rod("KaratG", (c, T + 1.31, zf - .12), ring[i], .015, 7) for i in range(0, 32, 5)]; H.lathe("KaratG", (c, T + 1.27, zf - .12), [(0, .055), (.10, .055), (.11, 0)], 14)
+    H.pivot("Daun", (c, 0, zf - .12), openShift=[0, .95, 0]); old = H.into; H.into = "Daun"; H.box("Karat", c - w + .06, c + w - .06, S0 + .5, W + .72, zf - .15, zf - .11, 1.); [H.box("KaratG", c - w + .06, c + w - .06, v, v + .07, zf - .11, zf - .05) for v in (S0 + .55, W - .1, W + .30, W + .65)]; [H.box("KaratG", v - .03, v + .03, S0 + .5, W + .70, zf - .11, zf - .06) for v in (c - .3, c + .3)]; H.rod("Steel", (c, W + .70, zf - .12), (c, T + 1.1, zf - .12), .020, 10); H.box("KaratG", c - .09, c + .09, W + .66, W + .84, zf - .15, zf - .07); H.into = old
+    at = lambda y: k + m * (T - .16 - y) / (T - .16 - S0) + .02; yy = S0 + .95; H.pic("ukur", ukur, (2.1, yy, at(yy)), R, .34, 1.44, unit(np.array([[0, 1, -m / (T - .16 - S0)]]))[0], rough=.5, frame="White", deep=.012)
+    tangga_besi(H, k + .16, .55, S0 + .6, T, 90, lengkung=.55); lx, lz = k - .30, 1.75; H.lathe("Galvan", (lx, T, lz), [(0, .09), (.02, .09), (.03, .035), (.42, .035), (.44, .10), (.48, .10), (.48, 0)], 18); H.lump("LampuK", (lx, T + .62, lz), .24, .10, 0, 0, 1.2, 1, .0); H.lathe("Lamp", (lx, T + .50, lz), [(0, .03), (.10, .045), (.16, 0)], 10)
+    for i in range(6):
+        a = i * np.pi / 6; t = np.linspace(-.12, np.pi + .12, 13); H.bent("KaratG", [(lx + .15 * np.cos(v) * np.cos(a), T + .60 + .20 * np.sin(v), lz + .15 * np.cos(v) * np.sin(a)) for v in t], .007, 5, step=.05)
+    for h, r_ in ((.60, .15), (.70, .13)): H.bent("KaratG", [(lx + r_ * np.cos(a), T + h, lz + r_ * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 19)], .007, 5, step=.05)
+    H.block(lx - .12, lx + .12, lz - .12, lz + .12, T + .8, T); sampah(H, [("daun", -.2, 1.6, 0), ("botol", .7, .9, 60)]); return dict(use=dict(on="Buka pintu air", off="Tutup pintu air"))
+
+
+def pelampung(H, x, y, z, r=.27):
+    """A lifebuoy hung on a wall."""
+    for i in range(8):
+        a = np.linspace(i * np.pi / 4, (i + 1) * np.pi / 4, 7) + np.pi / 8; H.bent("White" if i % 2 else "Red", [(x + r * np.cos(v), y + r * np.sin(v), z) for v in a], .062, 12, step=.06)
+    H.bent("Rope", [(x + (r + .07 + .02 * np.sin(4 * v)) * np.cos(v), y + (r + .07 + .02 * np.sin(4 * v)) * np.sin(v), z + .03) for v in np.linspace(0, 2 * np.pi, 33)], .009, 6, step=.05); H.rod("Steel", (x, y + r - .02, z - .08), (x, y + r - .02, z + .04), .012, 6)
+
+
+def bolder(H, x, y, z):
+    H.lathe("KaratG", (x, y, z), [(0, .16), (.03, .16), (.04, .10), (.20, .085), (.23, .15), (.29, .16), (.31, .12), (.32, 0)], 20); H.block(x - .13, x + .13, z - .13, z + .13, y + .32, y)
+
+
+def tangga_beton(H, x0, x1, za, zb, ya, yb, n):
+    """Steps down from the height ya at za to yb at zb (towards the viewer)."""
+    H.box("BetonK", x0, x1, yb - .1, ya, za - .06, za, 2., skip="db")
+    for i in range(1, n):
+        y = ya + (yb - ya) * i / n; z = za + (zb - za) * (i - 1) / (n - 1); H.box("BetonK", x0, x1, yb - .1, y, z, zb if i == n - 1 else z + (zb - za) / (n - 1), 2., skip="dblr"); H.box("Lantai", x0, x1, y - .035, y + .002, z - .0, z + (zb - za) / (n - 1) + .025, 3., skip="d")
+
+
+@modul("kanal-tangga")
+def tangga(H):
+    X = Z = 4.; Q = W + .28; zq, zw, xr, s0, s1, st = -1.6, .20, 1.9, -3.76, -2.2, -3.2; alas_modul(H, X, Z); atas = unary_union([rect(-X, -zq, X, Z), rect(xr, -Z, X, -zq)]).difference(rect(-X, -zq, s1, -st)); trotoar(H, atas, "LantaiBata", tex=2.); trotoar(H, rect(-X, -zw, xr, -zq), y=Q, tex=2.4)
+    lereng = lambda x, z: np.interp(z, [st, zq], [T, Q]); wall = dict(miring=.05); tembok(H, [(s1, zq), (xr, zq)], **wall); balok(H, [(s1 - .0, zq), (xr, zq)], -.30, .14, T - .2, T + .03); tembok(H, [(xr, zq), (xr, Z)], **wall); balok(H, [(xr, zq + .0), (xr, Z)], -.30, .14, T - .2, T + .03); tembok(H, [(s1, st), (s1, zq)], y1=T, miring=0.); balok(H, [(s1, st), (s1, zq)], -.30, .0, T - .1, T + .03); H.sheet("BetonK", rect(0, .0, .30, .03), (xr, T, zq), R, UP)
+    tangga_beton(H, s0, s1, st, zq, T, Q, 8); H.solid("BetonK", Polygon([(-st, S0 + .8), (-st + .30, S0 + .8), (-st + .30, T + .10), (-st, T + .10), (-zq - .06, Q + .16), (-zq - .06, Q - .3)]), (-X, 0, 0), B, UP, s0 + X, tex=2.)
+    tembok(H, [(-X, zw), (xr, zw)], y1=Q - .16, miring=.10); balok(H, [(-X, zw), (xr, zw)], -.34, .10, Q - .18, Q + .02); H.sheet("KuningK", rect(-X, -zw - .06, xr, -zw + .12), (0, Q + .024, 0), R, B, 1.5, .5); kolam_air(H, rect(-X, -Z, xr, -zw), [((-X, zw + .10), (-X, Z)), ((-X, Z), (xr - .05, Z))])
+    tepi(H, (-X, -Z), (-X, st)); tepi(H, (-X, st), (-X, zq), lereng); tepi(H, (-X, zq), (-X, zw + .01), Q); tepi(H, (xr + .01, Z), (X, Z)); tepi(H, (X, Z), (X, -Z)); tepi(H, (X, -Z), (-X, -Z)); H.sheet("BetonK", Polygon([(-.16, S0), (.10, S0), (.0, Q - .16), (-.16, Q - .16)]), (-X - .006, 0, zw), F, UP, 2.)
+    H.box("BetonK", xr, X, T, T + .012, zq - .34, zq - .12, 2.); pagar(H, [(s1, zq), (xr, zq)], ujung=(.1, .0)); pagar(H, [(xr, zq + .1), (xr, Z)]); lampu_jalan(H, xr + .42, zq - .5, yaw=-45); [bolder(H, x, Q, zw - .62) for x in (-3.1, .2)]; [tangga_besi(H, x, zw + .06, W - .6, Q, 0, lengkung=.38, mat="KaratG") for x in (-1.5, 1.05)]
+    pelampung(H, -1.0, 2.42, zq + .13); tulisan(H, "awas", ("HATI-HATI,", "TEPI KANAL LICIN"), (-.35, 2.18, zq + .045), 1.5, .44, (172, 48, 38), wh=(1100, 320), size=118)
+    p = [(xr - .22, W - .5, 1.0), (xr - .22, 2.42, 1.0), (xr - .22, 2.42, Z + .16), (X + .12, 2.42, Z + .16)]; H.bent("Karat", bend(p, .16, 8), .095, 14, step=.06)
+    for q, d in (((xr - .22, 2.0, 1.0), UP), ((xr - .22, 2.42, 1.7), F), ((xr - .22, 2.42, 2.7), F), ((xr - .22, 2.42, 3.6), F), ((2.4, 2.42, Z + .16), R), ((3.5, 2.42, Z + .16), R)): H.turned("KaratG", np.array(q) - np.array(d, float) * .035, d, [(0, 0), (0, .125), (.07, .125), (.07, 0)], 16)
+    H.turned("KaratG", (X + .06, 2.42, Z + .16), R, [(0, 0), (0, .14), (.07, .14), (.07, .08), (.03, .08), (.03, 0)], 16); [H.box("KaratG", xr - .22, xr - .02, 2.40, 2.44, z - .03, z + .03) for z in (1.75, 2.75, 3.65)]
+    lantai_atas(H, -X, X, -Z, st); lantai_atas(H, s1, X, st, zq + .1); lantai_atas(H, xr - .1, X, zq, Z); lantai_atas(H, -X, xr, zq, zw + .1, Q); H.floor(s0, s1, st, zq, T, Q, "z"); H.block(-X, s0, st, zq, T); sampah(H, [("papan", -1.0, 1.7, 15), ("gabus", .1, 2.3, 40), ("kotak", -1.5, 3.0, 65), ("daun", -2.8, 1.2, 0), ("daun", .8, 3.2, 60), ("botol", -3.1, 2.6, 20), ("kelapa", 1.0, 1.5, 0)])
+
+
+@modul("kanal-dok")
+def dok(H):
+    X = 3.; Q = W + .45; zu, zw, a, b, zn = -1.3, .9, .3, 1.5, .02; alas_modul(H, X, X); trotoar(H, rect(-X, -zu, X, X)); trotoar(H, rect(-X, -zw, X, -zu).difference(rect(a, -zw, b, -zn)), y=Q, tex=2.6); tembok(H, [(-X, zu), (X, zu)], miring=.04, y1=T - .18); balok(H, [(-X, zu), (X, zu)], -.40, .08, T - .18, T + .03)
+    for p, q in (((-X, zw), (a, zw)), ((b, zw), (X, zw))): tembok(H, [p, q], y1=Q - .14, miring=.16); balok(H, [p, q], -.30, .06, Q - .16, Q + .02)
+    for p, q in (((a, zw), (a, zn)), ((a, zn), (b, zn)), ((b, zn), (b, zw))): tembok(H, [p, q], y1=Q, miring=0.)
+    tangga_beton(H, a, b, zn, zw + .12, Q, W + .02, 5); kolam_air(H, rect(-X, -X, X, -zw).union(rect(a, -zw, b, -zn)), [((-X, zw + .16), (-X, X)), ((-X, X), (X, X)), ((X, X), (X, zw + .16))])
+    tepi(H, (-X, -X), (-X, zu)); tepi(H, (-X, zu), (-X, zw), Q); tepi(H, (X, zw), (X, zu), Q); tepi(H, (X, zu), (X, -X)); tepi(H, (X, -X), (-X, -X)); q = Polygon([(-.16, S0), (.16, S0), (.0, Q - .14), (-.16, Q - .14)]); H.sheet("BetonK", q, (-X - .006, 0, zw), F, UP, 2.); H.sheet("BetonK", affinity.scale(q, -1, 1, origin=(0, 0)), (X + .006, 0, zw), B, UP, 2.)
+    tangga_besi(H, -1.7, zu + .06, Q + .02, T, 0, lengkung=.62)
+    for x in (-.75, 2.25):                                              # mooring rings on their plates
+        with H.at(x, Q, .28, 20, solid=False):
+            H.box("KaratG", -.15, .15, 0, .025, -.11, .11); H.bent("KaratG", [(-.07, .02, 0), (-.06, .11, 0), (0, .14, 0), (.06, .11, 0), (.07, .02, 0)], .020, 8, step=.03); H.bent("KaratG", [(.0 + .012 * np.sin(v), .10 + .13 * np.sin(v) * .35 - .02, .13 + .13 * np.cos(v)) for v in np.linspace(0, 2 * np.pi, 25)], .018, 8, step=.03); [H.lathe("Steel", (u, .025, v), [(0, .018), (.012, 0)], 6) for u in (-.12, .12) for v in (-.08, .08)]
+    batu(H, -.9, W - .05, 2.0, .40, 4); batu(H, 1.7, W - .05, 1.7, .34, 6); batu(H, 1.35, W - .08, 1.95, .26, 7); sampah(H, [("daun", .4, 2.4, 0), ("botol", -2.0, 1.7, 50)]); lantai_atas(H, -X, X, -X, zu + .06); lantai_atas(H, -X, a, zu, zw, Q); lantai_atas(H, b, X, zu, zw, Q); lantai_atas(H, a, b, zu, zn, Q); H.floor(a, b, zn, zw + .1, Q, W, "z")
 
 
 if __name__ == "__main__":
