@@ -6,6 +6,7 @@ import { Building } from '../src/building.js';
 import { Horeg } from './horeg.js';
 import { Sirene } from './sirene.js';
 import { Furniture } from '../src/furniture.js';
+import { Pustaka } from './pustaka.js';
 import { JENIS, KATALOG } from './katalog.js';
 import { bytes, model } from './pak.js';
 import { Bedah, MODE } from './bedah.js';
@@ -24,7 +25,25 @@ const CLIP = { sit: 'SitDown', jump: 'Jump', wave: 'Wave', dance: 'Dance', punch
 const item = (id) => KATALOG.find((k) => k.id === id);
 
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const wanted = location.hash.slice(1).split('+').map(item).filter(Boolean);
+const first = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? (matchMedia('(pointer: coarse)').matches ? 'pemuda' : 'pemuda-detail'); // the close-up copy is 15 MB in all: phones get it only when asked
+// the library is there at once; what is pressed before the first person has arrived waits for him
+let ready = null, waiting = null;
+const later = (what) => () => { if (ready) ready[what](); else { waiting = [what]; lib.say(`Sebentar, ${item(first).nama} masih dimuat`); } };
+const lib = new Pustaka({ pick: (id) => { if (ready) ready.choose(id); else { waiting = ['choose', id]; lib.progress(id); lib.say(`Sebentar, menyiapkan ${item(id).nama}`); } }, close: later('close') });
+const title = (id) => { $('#name').textContent = $('#hero').textContent = item(id).nama; $('#face').src = $('#poster').src = `./gambar/${id}.jpg`; };
+title(first);
+lib.mark([first, 'taman']);
+if (!wanted.length) { $('#gallery').hidden = false; $('#load').hidden = true; }
+const failed = (e) => {
+  console.error(e);
+  $('#gallery').hidden = true;
+  $('#load').hidden = false;
+  $('#load').textContent = 'Karakter gagal dimuat. Coba muat ulang halaman, atau pakai browser yang mendukung WebGL.';
+};
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (e) { failed(e); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -41,8 +60,16 @@ sun.shadow.radius = 3;
 scene.add(sun, sun.target);
 
 function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
+  const shown = !$('#gallery').hidden, box = shown ? $('#stage') : document.documentElement; // in the library the 3D world is a window at the top
+  const w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  // what covers a part of the picture pushes him to the middle of the rest
+  const sheet = !shown && document.body.classList.contains('sheet') && $('#dock').getBoundingClientRect(), side = sheet && sheet.height > h * 0.9;
+  if (shown) camera.setViewOffset(w, h, -w * (w > 700 ? 0.2 : 0.24), 0, w, h);
+  else if (sheet) camera.setViewOffset(w, h, side ? sheet.width / 2 : 0, side ? 0 : sheet.height / 2, w, h);
+  else camera.clearViewOffset();
   camera.fov = camera.aspect < 0.8 ? 50 : 38;
   camera.updateProjectionMatrix();
 }
@@ -87,9 +114,8 @@ async function start() {
     .then(async (b) => TYPE[item(id).jenis].load(b, item(id).jenis === 'baju' || item(id).gerak ? { clips: await wearer() } : {})).catch((e) => { delete loaded[id]; throw e; });
   let owner; // the wardrobe is Pemuda's: his clothes and his close-up copy come without movements and borrow them from him
   const wearer = () => owner ??= load('pemuda');
-  let busy = (text) => { $('#load').textContent = text; };
-  const wanted = location.hash.slice(1).split('+').map(item).filter(Boolean);
-  let who = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? (matchMedia('(pointer: coarse)').matches ? 'pemuda' : 'pemuda-detail'); // the close-up copy is 15 MB in all: phones get it only when asked
+  let busy = (text) => { $('#load').textContent = text; if (waiting) lib.say(text); };
+  let who = first;
   let [hero, sky] = await Promise.all([load(who), bytes('./park.hdr.jpg').then(loadSky)]);
   scene.add(hero.object);
   scene.environment = skyLight(sky);
@@ -127,7 +153,7 @@ async function start() {
     eat: () => hero.eat(),
     crow: () => hero.act('Crow'),
     scold: () => hero.act('Scold'), cheer: () => hero.act('Cheer'), salute: () => hero.act('Salute'), direct: () => hero.act('Direct'), phone: () => hero.act('Phone'), count: () => hero.act('Count'), offer: () => hero.act('Offer'), greet: () => hero.act('Greet'), selfie: () => hero.act('Selfie'), peace: () => hero.act('Peace'), sweep: () => hero.act('Sweep'), hoe: () => hero.act('Hoe'), smoke: () => hero.act('Smoke'),
-    clothes: () => { if (dressed()) { gallery(true); $('[data-filter=baju]').click(); } },
+    clothes: () => { if (dressed()) { gallery(true); lib.show('baju'); } },
     use: () => { usable()?.use(); play(); showUse(); },
     float: () => hero.float(!hero.floating),
     crawl: () => hero.crawl(!hero.crawling),
@@ -202,7 +228,12 @@ async function start() {
     KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!$('#gallery').hidden) { if (e.code === 'Escape') gallery(false); return; }
+    if (!$('#gallery').hidden) { 
+      if (e.code === 'Escape') { if (lib.search.value) lib.clear(); else gallery(false); }
+      if (e.code === 'Slash' && document.activeElement !== lib.search) { e.preventDefault(); lib.search.focus(); }
+      return;
+    }
+    if (e.code === 'Escape') openSheet(false);
     if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
     if (!e.repeat && bind[e.code]) { run(bind[e.code]); press(bind[e.code]); }
     keys.add(e.code);
@@ -229,13 +260,23 @@ async function start() {
     b?.classList.add('lit');
     setTimeout(() => b?.classList.remove('lit'), 140);
   };
+  // on a phone: the stick, one big button, and everything else behind "Aksi"
+  const openSheet = (on) => {
+    document.body.classList.toggle('sheet', on);
+    $('#more').setAttribute('aria-expanded', on);
+    resize();
+  };
+  $('#more').addEventListener('click', () => openSheet(true));
+  $('#less').addEventListener('click', () => openSheet(false));
+  $('#main').addEventListener('click', () => run(riding() ? 'ride' : 'jump'));
   $('#near').addEventListener('click', (e) => { run('ride'); e.currentTarget.blur(); });
   $('#dock').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.bedah) showPart(b.dataset.bedah === bedah.mode ? null : b.dataset.bedah);
     else if (b.dataset.tab) { showTab(b.dataset.tab); lookAtFace(b.dataset.tab === 'ekspresi' && !riding()); }
-    else run(b.dataset.do ?? b.dataset.face);
+    else if (b.dataset.do || b.dataset.face) run(b.dataset.do ?? b.dataset.face);
+    if (b.dataset.do === 'ride') openSheet(false); // both hands on the wheel
     b.blur(); // so the space bar keeps meaning "jump"
   });
   const showTab = (name) => {
@@ -246,8 +287,9 @@ async function start() {
 
   const useTouch = (on) => {
     document.body.classList.toggle('touch', on);
+    openSheet(false);
     $('#tip').textContent = on
-      ? 'Geser lingkaran untuk jalan, dorong sampai tepi untuk lari. Geser layar untuk memutar kamera.'
+      ? 'Geser lingkaran untuk jalan, dorong sampai tepi untuk lari. Geser layar untuk melihat sekeliling.'
       : 'W A S D atau panah untuk jalan. Seret mouse untuk memutar kamera, scroll untuk zoom.';
   };
   useTouch(matchMedia('(pointer: coarse)').matches);
@@ -275,7 +317,7 @@ async function start() {
 
   const fingers = new Map();
   let pinch = 0;
-  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); pinch = 0; });
+  canvas.addEventListener('pointerdown', (e) => { if (!$('#gallery').hidden) return; canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); pinch = 0; });
   canvas.addEventListener('pointermove', (e) => {
     const old = fingers.get(e.pointerId);
     if (!old) return;
@@ -294,7 +336,7 @@ async function start() {
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
   const zoom = (k) => { cam.dist = THREE.MathUtils.clamp(cam.dist * k, 0.9 * near(), house ? Math.max(40, house.info.size[1] * 2.6) : 16); };
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { if (!$('#gallery').hidden) return; e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
 
   const showActivity = (e) => {
     $('#status').textContent = e.activity === 'Punch' && hero.info.SitIdle?.floor ? { Gigit: 'Menggigit', Seruduk: 'Menyeruduk', Patuk: 'Mematuk' }[hero.info.Punch.label] ?? 'Mencakar' : ['Float', 'Stretch', 'Wave'].includes(e.activity) && hero.info[e.activity] ? { 'Rapikan bulu': 'Merapikan bulu' }[hero.info[e.activity].label] ?? hero.info[e.activity].label ?? LABEL[e.activity] : LABEL[e.activity];
@@ -309,19 +351,21 @@ async function start() {
     $('[data-do=float]').setAttribute('aria-pressed', hero.floating);
     $('[data-do=crawl]').setAttribute('aria-pressed', !!hero.crawling);
     name('ride', riding() ? 'Turun' : 'Naik');
+    $('#main span').textContent = riding() ? 'Turun' : 'Lompat';
+    $('#main').hidden = !riding() && !hero.actions.Jump;
+    $('#main').classList.toggle('off', riding());
   };
   hero.addEventListener('activity', showActivity);
 
   // --- the front page: pick who and what is on stage -----------------------
   const mark = () => {
-    for (const b of document.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', b.dataset.id === who || b.dataset.id === carItem?.id || b.dataset.id === thingItem?.id || b.dataset.id === (houseItem?.id ?? 'taman'));
-    $('#name').textContent = item(who).nama;
-    $('#face').src = `./gambar/${who}.jpg`;
-    if (car) $('#near span').textContent = `Naik ${carItem.nama.toLowerCase()}`;
+    lib.mark([who, carItem?.id, thingItem?.id, houseItem?.id ?? 'taman']);
+    title(who);
+    if (car) $('#near i').textContent = carItem.nama.toLowerCase();
     $('[data-tab=kendaraan]').hidden = !['ride', 'doors', 'boot'].some((n) => needs[n]()); // a ghost can't ride a motorbike
     for (const n in needs) for (const b of document.querySelectorAll(`[data-do=${n}]`)) b.hidden = !needs[n]();
     $('[data-do=clothes]').hidden = !dressed();
-    for (const n in CLIP) $(`[data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
+    for (const n in CLIP) $(`#dock [data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
     for (const b of document.querySelectorAll('[data-face]')) b.hidden = !Object.keys(EXPRESSIONS[b.dataset.face])[b.dataset.side ? 'every' : 'some']((n) => n in hero.face);
     $('[data-tab=bedah]').hidden = !hero.object.getObjectByName('Body')?.isSkinnedMesh; // the taking apart was made for people
     if ($('[data-tab=kendaraan]').hidden && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
@@ -329,37 +373,10 @@ async function start() {
   };
   function gallery(open) {
     $('#gallery').hidden = !open;
-    if (open) { keys.clear(); freeStick(); $('#gallery h1').focus(); }
-  }
-  for (const jenis in JENIS) {
-    const h = document.createElement('h2');
-    h.textContent = JENIS[jenis];
-    const row = document.createElement('div');
-    row.className = 'cards';
-    h.dataset.kind = row.dataset.kind = jenis;
-    for (const k of [...(jenis === 'baju' ? [{ ...item('pemuda'), nama: 'Baju biasa' }] : []), ...KATALOG.filter((k) => k.jenis === jenis)]) {
-      const b = document.createElement('button');
-      b.dataset.id = k.id;
-      const pic = new Image(320, 320);
-      Object.assign(pic, { src: `./gambar/${k.id}.jpg`, alt: '', loading: 'lazy' });
-      b.append(pic, Object.assign(document.createElement('span'), { textContent: k.nama }));
-      row.append(b);
-    }
-    $('#cards').append(h, row);
+    if (open) { openSheet(false); lookAtFace(false); showPart(null); keys.clear(); freeStick(); $('#stage').prepend(canvas); $('#gallery h1').focus({ preventScroll: true }); } else document.body.prepend(canvas);
+    resize();
   }
   const dressed = () => 'baju' in JENIS && (who === 'pemuda' || item(who).gerak || item(who).jenis === 'baju');
-  for (const [id, text] of [['', 'Semua'], ...Object.entries(JENIS)]) {
-    const b = Object.assign(document.createElement('button'), { textContent: text });
-    b.setAttribute('aria-pressed', !id);
-    b.dataset.filter = id;
-    b.addEventListener('click', () => {
-      for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
-      for (const el of document.querySelectorAll('[data-kind]')) el.hidden = Boolean(id) && el.dataset.kind !== id;
-      $('#gallery').scrollTop = 0;
-    });
-    $('#kinds').append(b);
-  }
-
   /** Phones run out of memory: keep what is on stage and the last few, let go of the rest. */
   const recent = [];
   async function tidy() {
@@ -489,26 +506,22 @@ async function start() {
   async function choose(id) {
     if (choosing) return;
     choosing = true;
-    const card = $(`.cards [data-id="${id}"]`);
-    card.classList.add('loading');
-    busy = (text, part) => { $('#busy').textContent = text; card.style.setProperty('--done', part); };
-    $('#busy').hidden = false;
+    busy = (text, part) => { lib.say(text); lib.progress(id, part); };
+    lib.progress(id); lib.say(`Menyiapkan ${item(id).nama}`);
     try {
       await ({ kendaraan: bring, bangunan: build, perabot: place, lapak: place, properti: place, perintilan: place }[item(id).jenis] ?? swap)(id);
-      $('#busy').hidden = true;
+      lib.say(null);
       gallery(false);
     } catch (e) {
       console.error(e);
-      $('#busy').textContent = `${item(id).nama} gagal dimuat. Cek koneksi, lalu coba lagi.`;
+      lib.say(`${item(id).nama} gagal dimuat. Cek koneksi, lalu coba lagi.`);
     }
-    card.classList.remove('loading');
+    lib.progress(null);
     mark();
     await tidy();
     choosing = false;
   }
-  $('#cards').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); });
   $('#open').addEventListener('click', () => gallery(true));
-  $('#close').addEventListener('click', () => gallery(false));
 
   // --- loop ----------------------------------------------------------------
   const down = (...c) => (c.some((k) => keys.has(k)) ? 1 : 0);
@@ -588,29 +601,33 @@ async function start() {
     const head = hero.object.getObjectByName('Head');
     const lying = hero.state === 'down';
     const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
-    const h = hero.floating && hero.info.Float.speed ? head.getWorldPosition(at).y - p.y : riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - cam.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (cam.dist < 2 ? 0.42 : 0.3) : 0);
-    const up = house ? THREE.MathUtils.clamp((cam.dist - 13) * 0.3, 0, house.info.size[1] * 0.42) : 0; // from far away, look at the building instead of the feet
+    const shown = !$('#gallery').hidden && !car && !house && !thing; // the window in the library: him alone, waist up, turning a little
+    const view = shown ? { yaw: hero.heading + 0.3 + (still ? 0 : Math.sin(turn += dt * 0.5) * 0.25), pitch: 0.04, dist: 2.7 * near() } : cam;
+    const h = hero.floating && hero.info.Float.speed ? head.getWorldPosition(at).y - p.y : riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - view.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (view.dist < 2 ? 0.42 : 0.3) : 0);
+    const up = house ? THREE.MathUtils.clamp((view.dist - 13) * 0.3, 0, house.info.size[1] * 0.42) : 0; // from far away, look at the building instead of the feet
     cam.look.lerp(new THREE.Vector3(spot.x, h + up + (riding() ? 0 : p.y), spot.z).addScaledVector(
       new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 * tall() : 0), 1 - Math.exp(-8 * dt));
-    camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
-    camera.position.multiplyScalar(house ? Math.max(house.clear(cam.look, camera.position, cam.dist) - 0.2, 0.6) : cam.dist).add(cam.look);
+    camera.position.set(Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch));
+    camera.position.multiplyScalar(house ? Math.max(house.clear(cam.look, camera.position, view.dist) - 0.2, 0.6) : view.dist).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15 * near());
     camera.lookAt(cam.look);
-    const close = THREE.MathUtils.clamp(cam.dist / 80, 0.05, 2);
+    const close = THREE.MathUtils.clamp(view.dist / 80, 0.05, 2);
     if (Math.abs(camera.near / close - 1) > 0.05) { camera.near = close; camera.updateProjectionMatrix(); }
     sun.target.position.copy(spot);
     sun.position.copy(spot).addScaledVector(SUN, house ? Math.max(32, house.info.size[1] * 1.5) : 12);
-    const reach = THREE.MathUtils.clamp(cam.dist * (house ? 1.5 : 0.9), 1.25 * near(), house ? Math.max(24, house.info.size[1] * 0.75) : 9); // spend the shadow map on what is in view
+    const reach = THREE.MathUtils.clamp(view.dist * (house ? 1.5 : 0.9), 1.25 * near(), house ? Math.max(24, house.info.size[1] * 0.75) : 9); // spend the shadow map on what is in view
     const box = sun.shadow.camera;
     if (Math.abs(box.right - reach) > 0.05) {
       Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach, far: Math.max(70, reach * 4) });
       box.updateProjectionMatrix();
     }
-    $('#near').hidden = !needs.ride() || hero.state !== 'free' || faceCam || !$('[data-panel=kendaraan]').hidden || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
+    $('#near').hidden = !needs.ride() || hero.state !== 'free' || faceCam || (document.body.classList.contains('touch') ? document.body.classList.contains('sheet') : !$('[data-panel=kendaraan]').hidden) || Math.hypot(p.x - car.position.x, p.z - car.position.z) > car.size.z / 2 + 1.6;
     feet.visible = !riding();
     feet.scale.setScalar(near());
     feet.position.set(spot.x, p.y + 0.006, spot.z);
   }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let turn = 0;
   const draw = () => { if (!bedah.draw()) renderer.render(scene, camera); };
   let last = performance.now();
   let slow = 0;
@@ -620,20 +637,22 @@ async function start() {
     renderer.setPixelRatio(Math.max(renderer.getPixelRatio() * 0.8, 1));
     slow = 0;
   };
-  const frame = (now) => { ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
+  const frame = (now) => { if (!$('#gallery').hidden && !lib.stageSeen) { last = now; return; } ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
   window.demo = { hero, car, house, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
   for (const k of ['bangunan', 'kendaraan', 'perabot', 'lapak', 'properti', 'perintilan']) {
-    const first = wanted.find((w) => w.jenis === k);
-    if (first) await choose(first.id);
+    const one = wanted.find((w) => w.jenis === k);
+    if (one) await choose(one.id);
   }
   mark();
+  showActivity(hero);
   gallery(!wanted.length);
+  $('#stage').classList.add('live');
   $('#load').hidden = true;
+  ready = { choose, close: () => gallery(false) };
+  lib.say(null);
+  if (waiting) ready[waiting[0]](waiting[1]);
+  else if (!wanted.length && !still) run('wave');
 }
 
-start().catch((e) => {
-  console.error(e);
-  $('#load').hidden = false;
-  $('#load').textContent = 'Karakter gagal dimuat. Coba muat ulang halaman, atau pakai browser yang mendukung WebGL.';
-});
+start().catch(failed);

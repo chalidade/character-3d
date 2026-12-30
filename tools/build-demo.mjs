@@ -16,6 +16,7 @@ await mkdir(new URL('dist/', root), { recursive: true });
 await writeFile(new URL('dist/index.html', root), html);
 await Promise.all([
   cp(new URL('demo/park.hdr.jpg', root), new URL('dist/park.hdr.jpg', root)),
+  cp(new URL('demo/huruf/', root), new URL('dist/huruf/', root), { recursive: true }),
   cp(new URL('demo/pindah.html', root), new URL('dist/pindah.html', root)),      // simpanan game dari alamat lama
   ...KATALOG.map((k) => cp(new URL(`demo/gambar/${k.id}.jpg`, root), new URL(`dist/gambar/${k.id}.jpg`, root))),
 ]);
