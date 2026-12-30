@@ -129,5 +129,6 @@
  "stout": [0.16, 0.05],
  "face_width": [0.04, 0.08],
  "wear": "ibu",
- "clips": ["Greet", "Sweep"]
+ "clips": ["Greet", "Sweep"],
+ "detail": {"age": 0.4}
 }

@@ -126,5 +126,6 @@
   "jaw_base": [4.72, 4.92]
  },
  "wear": "bu_tini",
- "clips": ["Offer", "Count"]
+ "clips": ["Offer", "Count"],
+ "detail": {"age": 0.3}
 }

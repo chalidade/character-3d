@@ -111,7 +111,7 @@ async function start() {
   const { dataset } = document.documentElement;
   const loaded = {}; // promises, by id
   const load = (id) => loaded[id] ??= model(dataset.assets, item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
-    .then(async (b) => TYPE[item(id).jenis].load(b, item(id).jenis === 'baju' || item(id).gerak ? { clips: await wearer() } : {})).catch((e) => { delete loaded[id]; throw e; });
+    .then(async (b) => TYPE[item(id).jenis].load(b, item(id).jenis === 'baju' || item(id).gerak || item(id).pinjam ? { clips: await wearer() } : {})).catch((e) => { delete loaded[id]; throw e; });
   let owner; // the wardrobe is Pemuda's: his clothes and his close-up copy come without movements and borrow them from him
   const wearer = () => owner ??= load('pemuda');
   let busy = (text) => { $('#load').textContent = text; if (waiting) lib.say(text); };

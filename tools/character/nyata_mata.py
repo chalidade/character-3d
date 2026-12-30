@@ -46,7 +46,8 @@ def wet(g, part, colour):
 
 def jaw(t):
     """The borrowed face shapes bent the teeth. The upper row belongs to the skull and stays; the lower one goes down with the jaw. Both sit a little lower, so that a laugh shows the upper row."""
-    P = t.mesh.pos; key, inv = np.unique(P.round(5), axis=0, return_inverse=True); inv = inv.ravel(); up = np.arange(len(key)); tri = inv[np.asarray(t.mesh.tri).reshape(-1, 3)]
+    like = t.shapes.pop("like", None)                          # the same teeth where the main character has them
+    P = like if like is not None else t.mesh.pos; key, inv = np.unique(P.round(5), axis=0, return_inverse=True); inv = inv.ravel(); up = np.arange(len(key)); tri = inv[np.asarray(t.mesh.tri).reshape(-1, 3)]
     while True:      # which corners hang together: each crown is its own piece
         low = up[tri].min(1); new = up.copy(); np.minimum.at(new, tri.ravel(), np.repeat(low, 3)); new = new[new]
         if (new == up).all(): break
@@ -55,7 +56,7 @@ def jaw(t):
     for c in np.unique(piece):
         on = piece == c; lo, hi = P[on, 1].min(), P[on, 1].max(); upper[on] = (lo + hi) / 2 > 1.5615 if hi - lo < .02 else P[on, 1] > 1.562
     d = np.zeros_like(P); d[~upper] = [0, -.0225, -.010]; t.shapes.clear(); t.shapes["mouthOpen"] = d      # nothing else moves them, and every shape costs memory on a phone
-    P += np.where(upper[:, None], [0, -.0050, .0015], [0, -.0055, -.0010])
+    t.mesh.pos += np.where(upper[:, None], [0, -.0050, .0015], [0, -.0055, -.0010])
 
 
 def build(g, part, pic):
