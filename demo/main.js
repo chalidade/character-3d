@@ -165,7 +165,7 @@ async function start() {
     for (const b of document.querySelectorAll('[data-face]')) b.setAttribute('aria-pressed', b.dataset.face === next);
   };
   const tall = () => hero.height / 1.5; // 1 for a grown-up; the camera comes down to a cat
-  const near = () => Math.max(tall(), hero.height < 0.15 ? 0.12 : 0.4); // closer still to a chick or a sparrow
+  const near = () => Math.max(tall(), hero.height < 0.06 ? 0.06 : hero.height < 0.15 ? 0.12 : 0.4); // closer still to a chick or a sparrow
   let faceCam = false;
   const lookAtFace = (on = !faceCam) => {
     if (on === faceCam) return;

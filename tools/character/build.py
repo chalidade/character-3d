@@ -625,7 +625,7 @@ if style is not None and style.get("style", "style"):
     if WEAR and outfit.covered and not style.get("over"):      # `over`: strands laid over a hair shell cut by wear.py
         under = outfit.covered(grow(v)); f = [q for q in f if not under[list(q)].any()]
     hw = np.zeros((len(v), len(names))); hw[:, J["Head"]] = 1
-    g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
+    if f: g.mesh("Hair", world(grow(v)), uv, [(q, q) for q in f], hw,
            g.material("HairCap" if style.get("style") in ("cropped", "whorl") else "Hair", g.texture(silvered(strand_texture()) if who.get("silver") else tinted(strand_texture(tone=style.get("tone", 1))), "PNG"), rough=.6, alpha="MASK", cutoff=.45, double=True), radial(v))
 
 if who.get("beard") and any(q["density"] > .35 for q in who["beard"]["areas"]):      # strands move with the skin they grow on

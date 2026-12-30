@@ -1475,7 +1475,7 @@ def kemeja(b, r, colour, bottom, tuck=None, sleeve=.80, rooms=None, arms=None, e
             if pocket is None:
                 m, k, _ = button(P, (px, b.shoulder + py + .20), .042); a[m] = buttons; h = np.where(m, h + k, h)
         return extra(P, N, a, h) if extra else (a, h)
-    p = b.add(name, r, S, tris, cloth, [foot, vee, low, sleeve_end(b, sleeve, 1.2 if long else .4)], weigh=None if tuck else skirted(b, .3), size=size, calm=8)
+    p = b.add(name, r, S, tris, cloth, [foot, vee, low, sleeve_end(b, sleeve, 1.2 if sleeve > 1.4 else .8 if long else .4)], weigh=None if tuck else skirted(b, .3), size=size, calm=8)
     if collar_:
         shirt_collar(b, r, S, collar_colour or colour, neck_v, close=close)
     if epaulettes is not None:

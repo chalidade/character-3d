@@ -8,14 +8,7 @@
   "Count"
  ],
  "hair": {
-  "style": "swept",
-  "line": 236,
-  "crop": 0.05,
-  "colour": [
-   0.62,
-   0.6,
-   0.6
-  ]
+  "style": "style"
  },
  "beard": null
 }

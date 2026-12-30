@@ -193,8 +193,7 @@ def om_gun(b):
     b.solid("Beads", *join(*beads), b.bone(RightHand=.5, RightForeArm=.5), (.33, .15, .09), .35)
     finger_ring(b, "Left", "Ring", GOLD, (.10, .22, .17)); finger_ring(b, "Right", "Middle", GOLD, (.35, .07, .08)); finger_ring(b, "Right", "Pinky", GOLD)
     shoes(b, (.27, .165, .11), (.12, .09, .075), top=.72, low=.44, mouth=.42, rough=.38, paint=lambda P, N, c, h, t: (np.where((np.abs(t.u(P) - .52) < .045)[..., None], c * .75, c), h + .02 * (np.abs(t.u(P) - .52) < .045) - .014 * bump(t.u(P) - .74, .014)))
-    smoke = [(*tube(np.array([[z, .92, .10] for z in (.28, .05)]), .040, 9, 1, np.tile(Y, (2, 1))), (.80, .55, .30), .8), (*tube(np.array([[z, .92, .10] for z in (.05, -.42)]), .040, 9, 1, np.tile(Y, (2, 1))), (.93, .92, .89), .8), (*tube(np.array([[z, .92, .10] for z in (-.42, -.48)]), [.041, .026], 9, 1, np.tile(Y, (2, 1))), (.75, .30, .14), .9)]
-    held(b, "Cigarette", "Right", smoke); notes(b)
+    from wear_more import smoke; smoke(b, [([(.28, .040), (.05, .040)], (.80, .55, .30), .8), ([(.05, .040), (-.42, .040)], (.93, .92, .89), .8), ([(-.42, .041), (-.48, .026)], (.75, .30, .14), .9)]); notes(b)
 
 
 def worn_denim(b, fade=.30, dirt_=0.):
