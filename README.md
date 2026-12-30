@@ -13,7 +13,7 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `src/vehicle.js`: kontrol kendaraan untuk three.js.
 - `src/building.js`: bangunan yang bisa didatangi: dinding, tangga, dan bendera berkibar.
 - `src/materials.js`: pori kulit, cahaya yang menembus kulit, kilau rambut dan mata, serta anyaman kain. Dipasang otomatis oleh `Character.load()`.
-- `demo/`: pustaka aset (`demo/pustaka.js`: cari, saring, dan pilih) dan dunia 3D untuk mencoba semua gerakannya. Di layar sentuh, semua tombol selain "Lompat" ada di laci "Aksi". Aset baru didaftarkan di `demo/katalog.js`, dengan gambar di `demo/gambar/`.
+- `demo/`: pustaka aset (`demo/pustaka.js`: cari, saring, dan pilih) dan dunia 3D untuk mencoba semua gerakannya. Tombol "Traktir kopi" menuju teer.id/chalidade, dan `demo/pratinjau.jpg` adalah gambar yang muncul saat link dibagikan. Di layar sentuh, semua tombol selain "Lompat" ada di laci "Aksi". Aset baru didaftarkan di `demo/katalog.js`, dengan gambar di `demo/gambar/`.
 - `assets/pocong.glb`, `kuntilanak.glb`: hantu, bisa `float()` (melayang). Pocong punya rangka dan gerakan sendiri: dia melompat, dan tidak bisa duduk atau memukul.
 - `assets/kucing-oren.glb`: kucing berkaki empat dengan rangka dan gerakan sendiri (jalan, lari, duduk di lantai, lompat, mencakar, meregang, rebahan). Dikendalikan lewat `Character` yang sama.
 - `assets/anjing-{kampung,kintamani,hitam}.glb`, `anak-anjing.glb`: anjing dengan rangka dan gerakan sendiri (jalan, lari, duduk, lompat, menggigit, meregang, makan, rebahan).
