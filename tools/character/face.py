@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates
 
 def use(portrait):
     """Take the portrait measurements of one character (see README for what each one means)."""
-    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, CLEAN, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, BUTTON, WARM, SMALL, BROW, DRAW
+    global CROP, ZOOM, EYES, LANDMARKS, JAW, FACE, INK, NOSTRILS, CLEAN, SMILE, LID, BROAD, EVEN, LOWER_LASH, MOUTH, PLAIN, RIMS, JAW_BASE, SOCKETS, EASE, SOFT, BUTTON, WARM, SMALL, BROW, DRAW, THROAT
     CROP, ZOOM = np.array(portrait["corner"]), portrait["zoom"]
     EYES = np.array(portrait["eyes"])                      # iris centres
     LANDMARKS = portrait["landmarks"]                      # (mesh vertex, or position from the eye midpoint in dm, and portrait position)
@@ -32,6 +32,7 @@ def use(portrait):
     BUTTON = portrait.get("button_nose", 0)                # 0..1: the folds of nostrils and nose tip ironed out too: the small round nose of a baby
     WARM = np.array(portrait.get("warm", [1, 1, 1]))       # colour the whole skin is multiplied with, for a drawing that comes out pale
     SMALL = portrait.get("small_mouth", 1)                 # the drawn mouth made this much narrower
+    THROAT = portrait.get("flat_throat")                   # a child's flat throat comes close behind the lips: keep the dark of the mouth off it
     DRAW = portrait.get("draw")                            # a child's face: brows and lips are not taken from the drawing but painted anew: see draw_features
     SMILE = portrait.get("smile")                          # set when the portrait shows teeth: see close_mouth
 
@@ -223,7 +224,7 @@ class Face:
         front = pos[(np.abs(pos[:, 0] - lip[0]) < .03) & (np.abs(pos[:, 1] - lip[1]) < .12), 2].max()
         depth = smooth(front - P[..., 2] - .10 * np.abs(rx) ** 2, .10, .22) * (1 - visible(P, C, self.k)) * (np.hypot(rx, ry) < 1) * (P[..., 2] > front - 1.1) * C
         depth = depth * ~((P[..., 1] < lip[1] - .10) & ((N[..., 1] < -.1) | (N[..., 0] * np.sign(P[..., 0] - lip[0]) > .05)))      # not the underside of the jaw
-        if DRAW:                                             # a child's flat throat comes close behind the lips
+        if DRAW or THROAT:                                   # a child's flat throat comes close behind the lips
             depth = depth * (P[..., 1] > lip[1] - .20) * (P[..., 2] > front - .75)
         depth = gaussian_filter(depth, .8)[..., None]
         out = out * (1 - depth) + np.array([.30, .085, .08]) * depth
