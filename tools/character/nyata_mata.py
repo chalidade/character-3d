@@ -44,6 +44,21 @@ def wet(g, part, colour):
     g.mesh("Basah", v, np.zeros((len(v), 2)), [(t, t) for t in tri], body.w[near], m, n, {k: (d[near], np.zeros_like(v)) for k, d in body.shapes.items()})
 
 
+def jaw(t):
+    """The borrowed face shapes bent the teeth. The upper row belongs to the skull and stays; the lower one goes down with the jaw. Both sit a little lower, so that a laugh shows the upper row."""
+    P = t.mesh.pos; key, inv = np.unique(P.round(5), axis=0, return_inverse=True); inv = inv.ravel(); up = np.arange(len(key)); tri = inv[np.asarray(t.mesh.tri).reshape(-1, 3)]
+    while True:      # which corners hang together: each crown is its own piece
+        low = up[tri].min(1); new = up.copy(); np.minimum.at(new, tri.ravel(), np.repeat(low, 3)); new = new[new]
+        if (new == up).all(): break
+        up = new
+    piece = up[inv]; upper = np.zeros(len(P), bool)
+    for c in np.unique(piece):
+        on = piece == c; lo, hi = P[on, 1].min(), P[on, 1].max(); upper[on] = (lo + hi) / 2 > 1.5615 if hi - lo < .02 else P[on, 1] > 1.562
+    for n, d in t.shapes.items(): d[:] = 0
+    if "mouthOpen" in t.shapes: t.shapes["mouthOpen"][~upper] = [0, -.0225, -.010]
+    P += np.where(upper[:, None], [0, -.0050, .0015], [0, -.0055, -.0010])
+
+
 def build(g, part, pic):
     m = g.material("Eyes", g.texture(picture(pic("Eyes")), quality=92), rough=.06); g.g["materials"][m]["extras"] = dict(detail=1); e = part["Eyes"].finer(3); P = e.mesh.pos
     for name, axis, a in (("lookLeft", 1, .36), ("lookRight", 1, -.36), ("lookUp", 0, -.26), ("lookDown", 0, .26)):      # his left; small turns of the eyeballs
@@ -52,6 +67,7 @@ def build(g, part, pic):
             on = P[:, 0] * sg > 0; q = P[on]; mid = (q.min(0) + q.max(0)) / 2; r = np.ptp(q[:, 0]) / 2; mid[2] = q[:, 2].max() - r * 1.05; d[on] = (q - mid) @ R.T + mid - q
         e.shapes[name] = d
     e.put(g, m); wet(g, part, None)
+    jaw(part["Teeth"])
     part["Tongue"].mesh.pos += [0, -.0065, -.006]            # it lay against the upper teeth and hid them
     for n, r in (("Teeth", .28), ("Tongue", .42)): part[n].put(g, g.material(n, g.texture(Image.fromarray(np.uint8(255 * (pic(n)[..., :3] / 255.) ** (.62 if n == 'Teeth' else 1)))), rough=r))
     part["Lashes"].put(g, g.material("Lashes", g.texture(Image.fromarray(pic("Lashes")), "PNG"), rough=.9, alpha="BLEND", double=True))

@@ -1,6 +1,7 @@
 /** Everything on the front page. `file` is in assets/, the picture is demo/gambar/<id>.jpg. */
 export const KATALOG = [
   { id: 'pemuda', nama: 'Pemuda', jenis: 'karakter', file: 'character.glb' },
+  { id: 'pemuda-detail', nama: 'Pemuda versi detail', jenis: 'karakter', file: 'pemuda-detail.glb', gerak: 'pemuda' },
   { id: 'ranger', nama: 'Penjaga safari', jenis: 'karakter', file: 'penjaga-safari.glb' },
   { id: 'bapak-koko', nama: 'Bapak koko', jenis: 'karakter', file: 'bapak-koko.glb' },
   { id: 'bapak-rompi', nama: 'Bapak rompi', jenis: 'karakter', file: 'bapak-rompi.glb' },

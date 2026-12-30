@@ -15,7 +15,7 @@ const SPIN_RATE = 2.6; // rad/s when turning on the spot
 const LIMBS = [['Arm', 'ForeArm', 'Hand'], ['UpLeg', 'Leg', 'Foot']];
 
 /** Move the end of an arm or leg to a point (world space). It keeps bending the way it does, and the hand or foot keeps its direction. */
-function reach(root, mid, end, goal) {
+export function reach(root, mid, end, goal) {
   const at = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
   const facing = (o) => o.getWorldQuaternion(new THREE.Quaternion());
   const turn = (o, from, to) => { // by the angle between two world directions

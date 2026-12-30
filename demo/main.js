@@ -8,6 +8,7 @@ import { Sirene } from './sirene.js';
 import { Furniture } from '../src/furniture.js';
 import { JENIS, KATALOG } from './katalog.js';
 import { bytes, model } from './pak.js';
+import { Bedah, MODE } from './bedah.js';
 import { SUN, buildWorld, softSpot } from './world.js';
 
 const $ = (s) => document.querySelector(s);
@@ -83,12 +84,12 @@ async function start() {
   const { dataset } = document.documentElement;
   const loaded = {}; // promises, by id
   const load = (id) => loaded[id] ??= model(dataset.assets, item(id).file, (mb, part) => { busy(`Memuat ${item(id).nama}, ${mb.toFixed(1).replace('.', ',')} MB`, part); })
-    .then(async (b) => TYPE[item(id).jenis].load(b, item(id).jenis === 'baju' ? { clips: await wearer() } : {})).catch((e) => { delete loaded[id]; throw e; });
-  let owner; // the wardrobe is Pemuda's: his clothes come without movements and borrow them from him
+    .then(async (b) => TYPE[item(id).jenis].load(b, item(id).jenis === 'baju' || item(id).gerak ? { clips: await wearer() } : {})).catch((e) => { delete loaded[id]; throw e; });
+  let owner; // the wardrobe is Pemuda's: his clothes and his close-up copy come without movements and borrow them from him
   const wearer = () => owner ??= load('pemuda');
   let busy = (text) => { $('#load').textContent = text; };
   const wanted = location.hash.slice(1).split('+').map(item).filter(Boolean);
-  let who = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? 'pemuda';
+  let who = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? (matchMedia('(pointer: coarse)').matches ? 'pemuda' : 'pemuda-detail'); // the close-up copy is 15 MB in all: phones get it only when asked
   let [hero, sky] = await Promise.all([load(who), bytes('./park.hdr.jpg').then(loadSky)]);
   scene.add(hero.object);
   scene.environment = skyLight(sky);
@@ -178,7 +179,24 @@ async function start() {
   };
   act.look = () => lookAtFace();
   act.talk = () => hero.talk(4);
-  for (const f of ['happy', 'sad', 'angry', 'surprised']) act[f] = () => setFace(f);
+  const bedah = new Bedah({ renderer, scene, camera, sun, sky: () => world.photo });
+  const showPart = (id) => {
+    const on = bedah.set(id, hero);
+    for (const b of document.querySelectorAll('[data-bedah]')) b.setAttribute('aria-pressed', b.dataset.bedah === on);
+    $('#caption').hidden = !on;
+    if (!on) return;
+    if (riding()) getOff();
+    lookAtFace(false);
+    const m = MODE[on];
+    if (m.near) lookAtFace(true); else Object.assign(cam, { yaw: hero.heading + 0.35, pitch: 0.06, dist: (m.dist ?? 2.9) * near() * (camera.aspect < 0.8 ? 1.25 : 1) });
+  };
+  for (const [id, m] of Object.entries(MODE)) {
+    const b = document.createElement('button');
+    b.dataset.bedah = id; b.setAttribute('aria-pressed', false);
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg><span>${m.nama}</span>`;
+    $('[data-panel=bedah]').append(b);
+  }
+  for (const f of ['happy', 'sad', 'angry', 'surprised', 'laughing', 'afraid', 'disgusted', 'sleepy', 'smug', 'wink']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
     KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
@@ -215,13 +233,15 @@ async function start() {
   $('#dock').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.tab) { showTab(b.dataset.tab); lookAtFace(b.dataset.tab === 'ekspresi' && !riding()); }
+    if (b.dataset.bedah) showPart(b.dataset.bedah === bedah.mode ? null : b.dataset.bedah);
+    else if (b.dataset.tab) { showTab(b.dataset.tab); lookAtFace(b.dataset.tab === 'ekspresi' && !riding()); }
     else run(b.dataset.do ?? b.dataset.face);
     b.blur(); // so the space bar keeps meaning "jump"
   });
   const showTab = (name) => {
     for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === name);
     for (const p of document.querySelectorAll('[data-panel]')) p.hidden = p.dataset.panel !== name;
+    if (name !== 'bedah') showPart(null);
   };
 
   const useTouch = (on) => {
@@ -302,7 +322,8 @@ async function start() {
     for (const n in needs) for (const b of document.querySelectorAll(`[data-do=${n}]`)) b.hidden = !needs[n]();
     $('[data-do=clothes]').hidden = !dressed();
     for (const n in CLIP) $(`[data-do=${n}]`).hidden = !hero.actions[CLIP[n]];
-    for (const b of document.querySelectorAll('[data-face]')) b.hidden = !Object.keys(EXPRESSIONS[b.dataset.face]).some((n) => n in hero.face);
+    for (const b of document.querySelectorAll('[data-face]')) b.hidden = !Object.keys(EXPRESSIONS[b.dataset.face])[b.dataset.side ? 'every' : 'some']((n) => n in hero.face);
+    $('[data-tab=bedah]').hidden = !hero.object.getObjectByName('Body')?.isSkinnedMesh; // the taking apart was made for people
     if ($('[data-tab=kendaraan]').hidden && !$('[data-panel=kendaraan]').hidden) showTab('gerakan');
     history.replaceState(null, '', `#${who}${carItem ? `+${carItem.id}` : ''}${houseItem ? `+${houseItem.id}` : ''}${thingItem ? `+${thingItem.id}` : ''}`);
   };
@@ -326,7 +347,7 @@ async function start() {
     }
     $('#cards').append(h, row);
   }
-  const dressed = () => 'baju' in JENIS && (who === 'pemuda' || item(who).jenis === 'baju');
+  const dressed = () => 'baju' in JENIS && (who === 'pemuda' || item(who).gerak || item(who).jenis === 'baju');
   for (const [id, text] of [['', 'Semua'], ...Object.entries(JENIS)]) {
     const b = Object.assign(document.createElement('button'), { textContent: text });
     b.setAttribute('aria-pressed', !id);
@@ -357,6 +378,8 @@ async function start() {
   async function swap(name) {
     if (name === who) return;
     const next = await load(name);
+    const part = bedah.mode;
+    showPart(null);
     if (riding()) getOff();
     if (['free', 'action', 'pose', 'down', 'getUp'].includes(hero.state)) next.position.copy(hero.position);
     else next.position.set(0, 0, 1.5); // the old one was on a bench
@@ -373,6 +396,7 @@ async function start() {
     window.demo.hero = hero;
     if (!riding()) { faceCam = false; Object.assign(cam, { pitch: 0.1, dist: 4.2 * near() }); }
     showActivity(hero);
+    if (part) showPart(part);
   }
   async function bring(name) {
     if (name === carItem?.id) return;
@@ -538,7 +562,9 @@ async function start() {
     if ((x || y) && !$('#tip').hidden && !$('#tip').classList.contains('gone')) learnt();
     if (car) car.update(dt, hero);
     if (music) { if (music.beat) car.beat = music.beat; music.loudness(document.hidden ? 0 : 0.5 / (1 + hero.position.distanceTo(car.position) / 9)); }
+    bedah.before();
     hero.update(dt);
+    $('#caption').innerHTML = bedah.after(dt) ?? $('#caption').innerHTML;
     if (hero.speed > 0.3 && faceCam) lookAtFace(false); // step back when he walks off
 
     // keep him on the square and out of the furniture
@@ -585,7 +611,7 @@ async function start() {
     feet.scale.setScalar(near());
     feet.position.set(spot.x, p.y + 0.006, spot.z);
   }
-  const draw = () => renderer.render(scene, camera);
+  const draw = () => { if (!bedah.draw()) renderer.render(scene, camera); };
   let last = performance.now();
   let slow = 0;
   const ease = (ms) => { // a phone that can't keep up gets fewer pixels, not a stutter

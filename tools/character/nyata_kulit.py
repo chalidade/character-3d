@@ -82,11 +82,12 @@ def paint(old, R, hit, side):
     ck = blur(cv2.dilate(corner.astype(np.float32), np.ones((9, 9))), 5)[..., None] * .8
     skin = skin * (1 + face * (flat / np.maximum(r, .05) - 1) * (1 - lip * .6))[..., None]; skin = skin * (1 - ck) + np.float32([.56, .36, .30]) * ck
     row, col = np.mgrid[0:side, 0:side].astype(np.float32) * (4096 / side); seam = np.hypot((col - 1517) / 44, (row - 2052) / 205); skin = skin * (1 - .72 * (1 - smooth(seam, .55, 1.05)))[..., None]      # the inner side of the lips is in the dark
+    moss = spot(0, 1.574, .020, .008); skin *= np.exp(moss[..., None] * np.float32([.10, .02, .03]))      # the drawing's shade under the nose is green
     # --- living skin: blood, freckles, a hint of beard
     warm = .55 * spot(0, 1.590, .016, .014) + .50 * spot(.040, 1.583, .020, .017) + .25 * spot(0, 1.518, .02, .01) + .5 * head * smooth(ax, .078, .086) * (Y > 1.56) + .5 * tip
     blood = warm + .16 * noise(rng, shape, 70) * head + .10 * noise(rng, shape, 22) + .05 * noise(rng, shape, 7) + .15 * hand * noise(rng, shape, 45); skin *= np.exp(blood[..., None] * np.float32([.012, -.034, -.036]))
     skin *= np.exp(-(.34 * spot(.034, 1.606, .018, .007))[..., None] * np.float32([.10, .13, .07]))                    # thin skin under the eyes
-    beard = (spot(0, 1.5735, .026, .006) * .9 + spot(0, 1.512, .034, .018) * .7 + .4 * spot(.045, 1.535, .02, .025)) * (1 - lip); skin *= np.exp(-beard[..., None] * np.float32([.034, .034, .026]))
+    beard = (spot(0, 1.5735, .026, .006) * .3 + spot(0, 1.512, .034, .018) * .7 + .4 * spot(.045, 1.535, .02, .025)) * (1 - lip); skin *= np.exp(-beard[..., None] * np.float32([.034, .034, .026]))
     skin *= (1 + .013 * noise(rng, shape, 3) + .012 * noise(rng, shape, 12))[..., None]
     look = (clean > .9) * face > .5; skin *= (first[look].mean(0) / skin[look].mean(0) * 1.03)      # as light as the face he approved
     d1, d2 = cells(rng, shape, 15); pore = np.exp(-(d1 / .16) ** 2); net = np.exp(-((d2 - d1) / .13) ** 2)
@@ -102,17 +103,18 @@ def paint(old, R, hit, side):
     for lo, hi in ((0, side // 2), (side // 2, side)):
         ok = np.where(np.isfinite(mid_x[lo:hi]))[0] + lo; lean[lo:hi] = -np.polyval(np.polyder(np.polyfit(ok, mid_x[ok], 3)), np.clip(rows[lo:hi], ok[0], ok[-1])) * (1 if lo else -1)
     for y, x in seeds:
-        if rng.random() > smooth(dens[y, x], .2, .7): continue
-        out = 1 if X[y, x] > 0 else -1; t = np.clip((abs(X[y, x]) - .012) / .046, 0, 1); low = (dens[y, min(x + 22, side - 1)] < dens[y, max(x - 22, 0)]) * 1.
-        a = np.interp(t, [0, .2, .55, 1], [.95, .42, .10, .0]) + np.arctan(lean[y]) + .20 * (low - .5) + rng.normal(0, .10); L = np.interp(t, [0, .3, .8, 1], [46, 70, 60, 36]) * rng.uniform(.65, 1.15); bend = rng.normal(-.12, .12)
+        out = 1 if X[y, x] > 0 else -1; t = np.clip((abs(X[y, x]) - .012) / .046, 0, 1)
+        if rng.random() > smooth(dens[y, x], .2, .7) * smooth(t, -.16, .22): continue      # sparse at the nose, as in the drawing
+        low = (dens[y, min(x + 22, side - 1)] < dens[y, max(x - 22, 0)]) * 1.
+        a = np.interp(t, [0, .2, .55, 1], [.62, .30, .08, .0]) + np.arctan(lean[y]) + .20 * (low - .5) + rng.normal(0, .10); L = np.interp(t, [0, .3, .8, 1], [30, 58, 54, 34]) * rng.uniform(.65, 1.15); bend = rng.normal(-.12, .12)
         s = np.linspace(0, 1, 7); ang = a + bend * s; p = np.stack([x - np.cumsum(np.sin(ang)) * L / 7, y + out * np.cumsum(np.cos(ang)) * L / 7], 1); lines.append((p.astype(np.float32), rng.uniform(.45, .85), rng.uniform(.5, .95)))
     brows = strokes(shape, lines); shade = blur(brow_ink, 5) * .62
     skin = skin * (1 - shade[..., None]) + np.float32([.24, .17, .13]) * shade[..., None]; tone = np.float32([.075, .058, .050]); skin = skin * (1 - brows[..., None]) + tone * brows[..., None]
     # --- roots of the hair: a soft edge of single hairs, not a mask
     full = wide(cv2.morphologyEx(root.astype(np.float32), cv2.MORPH_CLOSE, np.ones((41, 41))), 38) * head; full = smooth(full + .05 * noise(rng, shape, 40) * (full > .02), .22, 1.0)
-    seeds = np.argwhere((full[::6, ::6] > .02) & (full[::6, ::6] < .97)) * 6; seeds = seeds[rng.random(len(seeds)) < 1.]; lines = []
+    seeds = np.argwhere((full[::6, ::6] > .10) & (full[::6, ::6] < .97)) * 6; seeds = seeds[rng.random(len(seeds)) < 1.]; lines = []
     for y, x in seeds:
-        if rng.random() > .3 + 1.6 * full[y, x]: continue
+        if rng.random() > .05 + 1.8 * full[y, x]: continue
         side_ = np.clip((y - 2048) / 1000, -1, 1); a = (np.pi - side_ * .55 if abs(y - 2048) < 900 else -np.sign(side_) * 2.0) + rng.normal(0, .22); L = rng.uniform(35, 90); s = np.linspace(0, 1, 6); ang = a + rng.normal(0, .25) * s
         lines.append((np.stack([x + np.cos(ang) * L * s, y + np.sin(ang) * L * s], 1).astype(np.float32), rng.uniform(.4, .75), rng.uniform(.3, .75)))
     fine = strokes(shape, lines); cover = np.maximum(smooth(full, .30, .95) * .95, fine); skin = skin * (1 - cover[..., None]) + tone * 1.15 * cover[..., None]

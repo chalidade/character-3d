@@ -110,7 +110,7 @@ export function buildWorld(scene, seatHeight, sky) {
   const all = { seats: [...seats], obstacles: [...obstacles] };
   const gone = (p) => inTheWay.some((o) => Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1);
   return {
-    seats, obstacles, radius: ROAD - 0.4,
+    seats, obstacles, radius: ROAD - 0.4, photo,
     yard(on, size = 1) {
       const k = Math.max(1, size); // the sky moves back for tall buildings
       photo.scale.setScalar(k);
