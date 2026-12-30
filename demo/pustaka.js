@@ -1,10 +1,8 @@
 import { JENIS, KATALOG } from './katalog.js';
 
 const $ = (s) => document.querySelector(s);
-const GRID = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z';
 const NEXT = 'M9 5l7 7-7 7';
 const SHELF = 12; // cards in a row on the first view; the rest is one press away
-const FACE = { baju: 'pemuda-batik', bangunan: 'warung-bu-tini', lapak: 'gerobak-bakso', perabot: 'televisi', properti: 'pohon-kelapa', perintilan: 'perintilan-payung' }; // what stands for a kind in the list
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const make = (tag, props = {}, ...inside) => { const el = Object.assign(document.createElement(tag), props); el.append(...inside); return el; };
@@ -18,9 +16,8 @@ export class Pustaka {
     this.lists = Object.fromEntries(Object.keys(JENIS).map((jenis) => [jenis,
       [...(jenis === 'baju' ? [{ ...KATALOG.find((k) => k.id === 'pemuda'), nama: 'Baju biasa' }] : []), ...KATALOG.filter((k) => k.jenis === jenis)]]));
     $('#total').textContent = this.models;
-    for (const [id, text] of [['', 'Semua aset'], ...Object.entries(JENIS)]) {
-      const b = make('button', { type: 'button' }, id ? picture(FACE[id] ?? this.lists[id][0].id) : make('i', { innerHTML: icon(GRID) }),
-        make('span', { textContent: text }), make('small', { textContent: id ? this.lists[id].length : this.models }));
+    for (const [id, text] of [['', 'Semua'], ...Object.entries(JENIS)]) {
+      const b = make('button', { type: 'button', className: 'sign' }, make('span', { textContent: text }), make('small', { textContent: id ? this.lists[id].length : this.models }));
       b.dataset.filter = id;
       b.addEventListener('click', () => this.show(id));
       $('#kinds').append(b);
@@ -62,7 +59,7 @@ export class Pustaka {
     $('#wipe').hidden = !this.search.value;
     $('#stage').hidden = kind !== '';
     for (const b of document.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', b.dataset.filter === kind);
-    const title = (text, n) => make('h2', {}, text, make('small', { textContent: n }));
+    const title = (text, n) => make('h2', { className: 'sign' }, text, make('small', { textContent: n }));
     const grid = (list, note) => make('div', { className: 'cards grid' }, ...list.map((k) => this.card(k, note?.(k))));
     const out = [];
     if (words.length) {

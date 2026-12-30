@@ -60,15 +60,14 @@ sun.shadow.radius = 3;
 scene.add(sun, sun.target);
 
 function resize() {
-  const shown = !$('#gallery').hidden, box = shown ? $('#stage') : document.documentElement; // in the library the 3D world is a window at the top
+  const shown = !$('#gallery').hidden, box = shown ? $('#win') : document.documentElement; // in the library the 3D world is a window at the top
   const w = box.clientWidth, h = box.clientHeight;
   if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   // what covers a part of the picture pushes him to the middle of the rest
   const sheet = !shown && document.body.classList.contains('sheet') && $('#dock').getBoundingClientRect(), side = sheet && sheet.height > h * 0.9;
-  if (shown) camera.setViewOffset(w, h, -w * (w > 700 ? 0.2 : 0.24), 0, w, h);
-  else if (sheet) camera.setViewOffset(w, h, side ? sheet.width / 2 : 0, side ? 0 : sheet.height / 2, w, h);
+  if (sheet) camera.setViewOffset(w, h, side ? sheet.width / 2 : 0, side ? 0 : sheet.height / 2, w, h);
   else camera.clearViewOffset();
   camera.fov = camera.aspect < 0.8 ? 50 : 38;
   camera.updateProjectionMatrix();
@@ -373,7 +372,7 @@ async function start() {
   };
   function gallery(open) {
     $('#gallery').hidden = !open;
-    if (open) { openSheet(false); lookAtFace(false); showPart(null); keys.clear(); freeStick(); $('#stage').prepend(canvas); $('#gallery h1').focus({ preventScroll: true }); } else document.body.prepend(canvas);
+    if (open) { openSheet(false); lookAtFace(false); showPart(null); keys.clear(); freeStick(); $('#win').prepend(canvas); $('#gallery h1').focus({ preventScroll: true }); } else document.body.prepend(canvas);
     resize();
   }
   const dressed = () => 'baju' in JENIS && (who === 'pemuda' || item(who).gerak || item(who).jenis === 'baju');
