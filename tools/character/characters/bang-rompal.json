@@ -1,6 +1,7 @@
 {
  "name": "bang-rompal",
  "about": "Bang Rompal, preman pinjaman, dari model sheet: kemeja bunga, kaus dalam, kalung emas, celana pendek, rambut gondrong disisir ke belakang.",
+ "detail": {"scars": [[[[-0.0385, 1.7045], [-0.0418, 1.696], [-0.0425, 1.687], [-0.0405, 1.676], [-0.0412, 1.669]], 0.0011]]},
  "scale": 1.07,
  "head": 1.13,
  "face_width": [0.03, 0.02],
