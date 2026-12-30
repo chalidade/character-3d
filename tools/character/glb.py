@@ -38,9 +38,10 @@ class GLB:
 
     def sparse(self, a):
         """VEC3 accessor that stores only the rows that are not zero."""
-        a = a.astype(np.float32)
-        i = np.where(np.abs(a).max(1) > 1e-6)[0]
-        d = dict(componentType=5126, count=len(a), type="VEC3", min=a.min(0).tolist(), max=a.max(0).tolist())
+        small = a.dtype == np.int8                              # directions: bytes, read as -1..1
+        a = a if small else a.astype(np.float32)
+        i = np.where(np.abs(a.astype(np.float32)).max(1) > 1e-6)[0]
+        d = dict(componentType=5120 if small else 5126, count=len(a), type="VEC3", min=a.min(0).tolist(), max=a.max(0).tolist(), **(dict(normalized=True) if small else {}))
         if len(i):
             d["sparse"] = dict(count=len(i), indices=dict(bufferView=self.view(i.astype(np.uint32).tobytes()), componentType=5125),
                                values=dict(bufferView=self.view(a[i].tobytes())))

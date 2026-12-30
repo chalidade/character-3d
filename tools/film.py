@@ -16,7 +16,9 @@ SIDE = dict(Body=1024)      # pictures of the other parts get CLOTH
 CLOTH = 768
 
 
-def film(src, out):
+def film(src, out, side=SIDE, cloth=CLOTH, quality=86, creases=False):
+    """creases: keep how the light turns on a moving face too, not only where it moves."""
+    sides = side
     f = File(src); g = f.g; o = GLB(); o.g["asset"]["generator"] = "character-3d tools/film.py"
     o.g["nodes"] = g["nodes"]; o.g["scenes"] = g["scenes"]; o.g["samplers"] = g.get("samplers", o.g.get("samplers", []))
     o.g["skins"] = [dict(s, inverseBindMatrices=o.acc(f.acc(s["inverseBindMatrices"]).astype(np.float32), "MAT4")) for s in g["skins"]]
@@ -24,9 +26,9 @@ def film(src, out):
     for m in g["meshes"]:
         q = g["materials"][m["primitives"][0]["material"]]; pbr = q["pbrMetallicRoughness"]
         for t in (pbr.get("baseColorTexture"), pbr.get("metallicRoughnessTexture"), q.get("normalTexture")):
-            if t: i = g["textures"][t["index"]]["source"]; side[i] = max(side.get(i, 0), SIDE.get(m["name"], CLOTH))
+            if t: i = g["textures"][t["index"]]["source"]; side[i] = max(side.get(i, 0), sides.get(m["name"], cloth))
     for i in range(len(g["images"])):
-        pic = f.image(next(k for k, t in enumerate(g["textures"]) if t["source"] == i)); pic.thumbnail((side.get(i, 64),) * 2); b = io.BytesIO(); pic.save(b, "WEBP", quality=86, method=6)
+        pic = f.image(next(k for k, t in enumerate(g["textures"]) if t["source"] == i)); pic.thumbnail((side.get(i, 64),) * 2); b = io.BytesIO(); pic.save(b, "WEBP", quality=quality, method=4 if creases else 6)
         o.g["images"].append(dict(bufferView=o.view(b.getvalue()), mimeType="image/webp"))
     o.g["textures"] = [dict({k: v for k, v in t.items() if k != "source"}, extensions=dict(EXT_texture_webp=dict(source=t["source"]))) for t in g["textures"]]
     o.g["materials"] = g["materials"]
@@ -46,7 +48,7 @@ def film(src, out):
                 TEXCOORD_0=o.acc(np.round(uv * 65535).astype(np.uint16), "VEC2", 34962, normalized=True) if uv.min() >= 0 and uv.max() <= 1 else o.acc(uv.astype(np.float32), "VEC2", 34962),
                 JOINTS_0=packed(j, "VEC4"), WEIGHTS_0=packed(w.astype(np.uint8), "VEC4", True)))
             if "COLOR_0" in a: q["attributes"]["COLOR_0"] = packed(byte4(np.clip(a["COLOR_0"], 0, 1), np.uint8, 255), "VEC4", True)
-            if "targets" in p: q["targets"] = [dict(POSITION=o.sparse(np.where(np.abs(d) < 2e-5, 0, d))) for d in (f.acc(t["POSITION"]) for t in p["targets"])]
+            if "targets" in p: q["targets"] = [dict(POSITION=o.sparse(np.where(np.abs(d) < 2e-5, 0, d)), **(dict(NORMAL=o.sparse(np.clip(np.round(f.acc(t["NORMAL"]) * 127), -127, 127).astype(np.int8))) if creases else {})) for t, d in ((t, f.acc(t["POSITION"])) for t in p["targets"])]
             n["primitives"].append(q)
     o.g["extensionsUsed"] = o.g["extensionsRequired"] = ["KHR_mesh_quantization", "EXT_texture_webp"]
     o.save(out); print(Path(out).name, Path(out).stat().st_size >> 10, "KB")
