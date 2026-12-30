@@ -85,6 +85,16 @@ def plain(skin, X, Y, Z, on, head, brow, who):
     return skin, beard, line
 
 
+def scarred(X, Y, line, wide_, rng):
+    """An old cut along `line` ([x, y] in metres on the main character's face): how much of a spot is scar, and how much is its edge."""
+    p = np.float32(line); best = np.full(X.shape, 1., np.float32); along = np.zeros(X.shape, np.float32); n = len(p) - 1
+    for i in range(n):
+        d = p[i + 1] - p[i]; t = np.clip(((X - p[i, 0]) * d[0] + (Y - p[i, 1]) * d[1]) / (d @ d), 0, 1); r = np.hypot(X - p[i, 0] - t * d[0], Y - p[i, 1] - t * d[1])
+        near = r < best; best = np.where(near, r, best); along = np.where(near, (i + t) / n, along)
+    w = wide_ * (.25 + .75 * np.sin(np.pi * np.clip(along, .02, .98)) ** .7) * (1 + .22 * noise(rng, X.shape, 26)); r = best / np.maximum(w, 1e-5)
+    return np.exp(-r ** 4), np.exp(-((r - 1.45) / .5) ** 2)
+
+
 def paint(old, R, hit, side, who=None):
     """who: None for the main character, else what `nyata.know` found out about this person."""
     rng = np.random.default_rng(3); up = lambda a: cv2.resize(a, (side, side), interpolation=cv2.INTER_LINEAR)
@@ -140,6 +150,10 @@ def paint(old, R, hit, side, who=None):
     for y, x in dots[rng.random(len(dots)) < .008]: a = rng.normal(0, .5); lines.append((np.float32([[x, y], [x + 5 * np.cos(a), y + 5 * np.sin(a)]]), .55, .22 * min(1, beard[y, x])))
     skin *= 1 - strokes(shape, lines)[..., None] * .8
     for x, y, s in ((.0335, 1.5705, 5.5), (-.047, 1.602, 4), (-.018, 1.523, 3.5)) if not who else who['moles']: skin *= 1 - (.5 * np.exp(-((np.hypot((X - x) * 16500, (Y - y) * 16500) / s) ** 2)) * face)[..., None] * np.float32([.7, 1, 1])
+    cut = rim = np.zeros(shape, np.float32)
+    for line, w in (who or {}).get('scars', ()):                                          # healed skin is pale, pink, smooth and a little sunken
+        c, e = scarred(X, Y, line, w, np.random.default_rng(11)); cut = np.maximum(cut, c * face); rim = np.maximum(rim, e * face)
+    if cut.any(): skin = skin * (1 - .75 * cut[..., None]) + skin * np.float32([1.16, 1.10, 1.10]) * .75 * cut[..., None]; skin *= np.exp(-rim[..., None] * np.float32([.12, .26, .24]))
     # --- brows, hair by hair. In this picture down the face is right, and his left is down
     dens = blur(brow_ink, 7); lines = []; seeds = np.argwhere(dens[::3, ::3] > .10) * 3; seeds = seeds[rng.random(len(seeds)) < (.17 if not who or not who['woman'] else .30)]; rng.shuffle(seeds)
     thin = np.clip(blur(np.repeat((brow_ink > .5).sum(1).astype(np.float32)[:, None], 3, 1), 12)[:, 1] / 95, .34, 1) if who else np.ones(side)      # a narrow brow has short hairs that lie along it
@@ -169,8 +183,9 @@ def paint(old, R, hit, side, who=None):
     if who:
         up_, other = creases(side); h -= (who['age'] * (8.0 * up_ + 3.5 * other) + 15 * blur(folds, 4) * (.6 + .6 * who['age'])) * (1 - full) * (1 - smooth(blur(brow_ink, 12), .02, .2))
         if who['beard']: h += whisker * .9
+        h = h * (1 - .8 * cut) - 9 * blur(cut, 5) + 3.5 * blur(rim, 4)
     old_l = blur(skin, 2.).mean(-1); h += np.clip(old_l - blur(old_l, 14), -.05, .05) * 34 * (hand + (0 if who else .10) * (1 - hand) * (1 - beard)) * (1 - full) * (1 - smooth(blur(brow_ink, 12), .02, .2))
     h = blur(h.astype(np.float32), .8); gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, scale=1 / 8), cv2.Sobel(h, cv2.CV_32F, 0, 1, scale=1 / 8); n = np.dstack([-gx * .42, gy * .42, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    rough = .56 - .15 * oily - .16 * lip + .05 * noise(rng, shape, 9) * bare + .10 * pore * face + .12 * net * .5 + .05 * lip * crease - .10 * spot(.034, 1.617, .02, .004) + .25 * np.maximum(full, brows * .6); rough += .10 * (1 - smooth(Y, 1.50, 1.53)) * (1 - hand); rough = np.clip(rough, .24, .95)
+    rough = .56 - .15 * oily - .16 * lip + .05 * noise(rng, shape, 9) * bare + .10 * pore * face + .12 * net * .5 + .05 * lip * crease - .10 * spot(.034, 1.617, .02, .004) + .25 * np.maximum(full, brows * .6); rough += .10 * (1 - smooth(Y, 1.50, 1.53)) * (1 - hand); rough -= .14 * cut; rough = np.clip(rough, .24, .95)
     pic = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); small = cv2.resize(np.dstack([np.ones_like(rough), rough, lip]), (side // 2, side // 2), interpolation=cv2.INTER_AREA); up_, other = creases(side) if not who else (up_, other); small[..., 0], small[..., 2] = (cv2.resize(a, (side // 2, side // 2), interpolation=cv2.INTER_AREA) for a in (up_, other))
     return pic(skin), pic(n * .5 + .5), pic(small)
