@@ -57,6 +57,17 @@ Pakaian, rambut, topi, dan sepatu baru ditulis sebagai fungsi `@outfit` di `wear
 
 Setelan lain: `portrait.ease` memindahkan hidung, mulut, dan dagu dari potret kartun ke tempat aslinya di wajah model (`rows`, `across`, `set`), dan `flat` menurunkan ujung bibir yang digambar melengkung. `beard.stubble` untuk jenggot tipis. `peaceful` untuk anak-anak: tanpa gerakan berkelahi. `silver` mengecat semuanya jadi logam. Pakaian yang lebih baru ada di `wear_more.py`.
 
+## Versi detail untuk dilihat dari dekat
+
+`nyata.py` mengubah karakter yang sudah jadi menjadi versi detail: segitiga lebih rapat, kulit 4096 titik dengan pori, alis dan brewok helai demi helai, kerutan sebagai relief, mata berlapis, dan kain bertenun.
+
+    python3 tools/character/nyata.py assets/ibu.glb assets/ibu-detail.glb
+
+- Berlaku untuk semua karakter orang di `characters/`. Semua orang dibentuk dari satu tubuh, jadi letak mata, bibir, dan pipi di gambar kulitnya sama. Hewan, kendaraan, dan foto tidak bisa.
+- Umur, jenis kelamin, dan brewok dibaca dari `characters/<nama>.json`. Kalau perlu disetel sendiri, tambahkan `"detail": { "age": 0.4, "beard": false }`.
+- Waktunya sekitar satu menit dan memorinya sekitar 6 GB per orang. Hasilnya 6 sampai 10 MB, tanpa gerakan.
+- Selalu periksa wajahnya dari depan, menyamping, dan waktu tertawa sebelum dipakai. Rambut panjang dan kain dihaluskan saja, bentuknya tetap mengikuti model biasanya.
+
 ## Potongan baju laki-laki
 
 `pola-pria.npz` menyimpan jarak kemeja dan jeans karakter pertama dari kulitnya. `wear.py` memakainya untuk semua laki-laki dewasa, supaya bentuk badan, letak sabuk, dan lipatan saat bergerak sama dengan karakter pertama. Buat ulang dengan:
