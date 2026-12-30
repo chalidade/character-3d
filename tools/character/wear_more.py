@@ -220,6 +220,13 @@ def held(b, name, side, parts):
         b.solid(f"Prop_{name}{i}", v, f, w, colour, rough)
 
 
+def smoke(b, parts):
+    """Something to smoke between the first two fingers of the right hand; it goes with them when they bend. parts: [(tube of (x out of the palm, radius), colour, roughness)]."""
+    _, n, _, _ = grip(b, "Right"); at = lambda q: b.at["RightHand" + q]; o = (at("Index2") + at("Index3") + at("Middle2") + at("Middle3")) / 4; w = b.bone(RightHandIndex2=.5, RightHandMiddle2=.5)
+    for i, (q, colour, rough) in enumerate(parts):
+        v, f = tube(o + np.outer([x for x, _ in q], n), np.array([k for _, k in q]), 12, 1, np.tile(at("Index2") - at("Middle2"), (len(q), 1))); b.solid(f"Prop_Cigarette{i}", v, f, w, colour, rough)
+
+
 def diploma(b, ribbon):
     """A rolled certificate with a bow, across the right hand."""
     z = np.linspace(-1.25, 1.25, 9)[:, None] * Z

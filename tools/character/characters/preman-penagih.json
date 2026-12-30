@@ -5,5 +5,8 @@
  "wear": "preman_penagih",
  "clips": [
   "Scold"
- ]
+ ],
+ "hair": {
+  "style": "style"
+ }
 }
