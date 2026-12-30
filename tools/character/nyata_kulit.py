@@ -85,7 +85,7 @@ def paint(old, R, hit, side):
     moss = spot(0, 1.574, .020, .008); skin *= np.exp(moss[..., None] * np.float32([.10, .02, .03]))      # the drawing's shade under the nose is green
     # --- living skin: blood, freckles, a hint of beard
     warm = .55 * spot(0, 1.590, .016, .014) + .50 * spot(.040, 1.583, .020, .017) + .25 * spot(0, 1.518, .02, .01) + .5 * head * smooth(ax, .078, .086) * (Y > 1.56) + .5 * tip
-    blood = warm + .16 * noise(rng, shape, 70) * head + .10 * noise(rng, shape, 22) + .05 * noise(rng, shape, 7) + .15 * hand * noise(rng, shape, 45); skin *= np.exp(blood[..., None] * np.float32([.012, -.034, -.036]))
+    blood = warm + .16 * noise(rng, shape, 70) * head + .10 * noise(rng, shape, 22) + .05 * noise(rng, shape, 7) + .15 * hand * noise(rng, shape, 45); skin *= np.exp(blood[..., None] * np.float32([.008, -.022, -.023]))
     skin *= np.exp(-(.34 * spot(.034, 1.606, .018, .007))[..., None] * np.float32([.10, .13, .07]))                    # thin skin under the eyes
     beard = (spot(0, 1.5735, .026, .006) * .3 + spot(0, 1.512, .034, .018) * .7 + .4 * spot(.045, 1.535, .02, .025)) * (1 - lip); skin *= np.exp(-beard[..., None] * np.float32([.034, .034, .026]))
     skin *= (1 + .013 * noise(rng, shape, 3) + .012 * noise(rng, shape, 12))[..., None]
@@ -108,7 +108,7 @@ def paint(old, R, hit, side):
         low = (dens[y, min(x + 22, side - 1)] < dens[y, max(x - 22, 0)]) * 1.
         a = np.interp(t, [0, .2, .55, 1], [.62, .30, .08, .0]) + np.arctan(lean[y]) + .20 * (low - .5) + rng.normal(0, .10); L = np.interp(t, [0, .3, .8, 1], [30, 58, 54, 34]) * rng.uniform(.65, 1.15); bend = rng.normal(-.12, .12)
         s = np.linspace(0, 1, 7); ang = a + bend * s; p = np.stack([x - np.cumsum(np.sin(ang)) * L / 7, y + out * np.cumsum(np.cos(ang)) * L / 7], 1); lines.append((p.astype(np.float32), rng.uniform(.45, .85), rng.uniform(.5, .95)))
-    brows = strokes(shape, lines); shade = blur(brow_ink, 5) * .62
+    brows = strokes(shape, lines); shade = blur(brow_ink, 5) * .5
     skin = skin * (1 - shade[..., None]) + np.float32([.24, .17, .13]) * shade[..., None]; tone = np.float32([.075, .058, .050]); skin = skin * (1 - brows[..., None]) + tone * brows[..., None]
     # --- roots of the hair: a soft edge of single hairs, not a mask
     full = wide(cv2.morphologyEx(root.astype(np.float32), cv2.MORPH_CLOSE, np.ones((41, 41))), 38) * head; full = smooth(full + .05 * noise(rng, shape, 40) * (full > .02), .22, 1.0)

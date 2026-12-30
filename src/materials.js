@@ -116,7 +116,7 @@ const CREASE = /* glsl */`
 function feel(mesh, crease) {
   const at = mesh.morphTargetDictionary, w = mesh.morphTargetInfluences, of = (n) => w[at[n]] ?? 0;
   const both = (n) => of(n) + (of(`${n}L`) + of(`${n}R`)) / 2;
-  crease.value.set(both('browUp') + of('browInnerUp') * 0.45, both('smile') * 0.5 + of('mouthWide') * 0.4 + both('sneer') * 0.3 + both('squint') * 0.2, both('browDown') + of('browInnerUp') * 0.35)
+  crease.value.set(both('browUp') + of('browInnerUp') * 0.45, both('smile') * 0.2 + of('mouthWide') * 0.2 + both('sneer') * 0.3 + both('squint') * 0.12, both('browDown') + of('browInnerUp') * 0.35)
     .clampScalar(0, 1.3);
 }
 
@@ -170,8 +170,6 @@ export function refineMaterials(root) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [o.material].flat()) refine(m);
-    const crease = o.morphTargetDictionary && o.material.userData?.crease;
-    if (crease) o.onBeforeRender = () => { if (o.material.userData.crease) feel(o, o.material.userData.crease); };
   });
 }
 
@@ -181,6 +179,7 @@ function refine(m) {
   const fine = Boolean(m.userData.detail); // of the close-up copy, tools/character/nyata.py
   if (m.name === 'Skin') {
     if (fine) m.userData.crease = { value: new THREE.Vector3() }; // raised brows, smile, frown; set while drawing
+    if (fine) m.onBeforeRender = (renderer, scene, camera, geometry, mesh) => { if (mesh.morphTargetDictionary) feel(mesh, m.userData.crease); }; // on the material, so that copies of him have them too
     const pores = textures.pores ??= poreTexture();
     m.onBeforeCompile = (s) => {
       // the close-up copy has its pores in its own picture; what is added is the net between them
