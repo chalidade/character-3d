@@ -202,18 +202,18 @@ class Car:
         self.sheet(node, z, "Black", None, 8); self.B.add(node, "Dark", turned(z.grow(-8)))
         return m
 
-    def cockpit(self, du=0, dv=0, lower="Trim", half=318, deep=1):
-        """Dashboard and steering wheel, for a driver on the right. deep: depth of the dashboard."""
+    def cockpit(self, du=0, dv=0, lower="Trim", half=318, deep=1, w0=172):
+        """Dashboard and steering wheel, for a driver on the right. deep: depth of the dashboard; w0: how far the wheel is from the middle."""
         dash = lambda p: [(716 - (716 - x) * deep, y) for x, y in p]
         add = lambda node, mat, *m: self.B.add(node, mat, *[x.move((du, dv, 0)) for x in m])
         add("Body", "Trim", solid(curve(dash([(540, 408), (590, 401), (660, 402), (712, 424), (716, 458), (690, 496), (672, 520), (600, 540), (548, 520)]), 10), half, 26, 24))
         add("Body", lower, solid(curve(dash([(540, 490), (690, 490), (694, 510), (672, 570), (600, 610), (540, 610)]), 10), half, 20, 24))
         add("Body", "Light", box((690, 610, 0), (70, 190, 170), 16)); add("Body", "Radio", mapped(plate(Polygon([(-75, 440), (75, 440), (75, 540), (-75, 540)]), 700, 713, "front"), "front", (75, 440, -75, 540)))
-        add("Body", "Trim", solid(curve([(640, 398), (690, 380), (726, 392), (720, 452), (650, 452)], 8), 92, 14, 16).move((0, 0, -172)))
-        add("Body", "Gauges", mapped(plate(Polygon([(-250, 398), (-94, 398), (-94, 450), (-250, 450)]), 716, 729, "front"), "front", (-94, 398, -250, 450)))
+        add("Body", "Trim", solid(curve([(640, 398), (690, 380), (726, 392), (720, 452), (650, 452)], 8), 92, 14, 16).move((0, 0, -w0)))
+        add("Body", "Gauges", mapped(plate(Polygon([(-w0 - 78, 398), (78 - w0, 398), (78 - w0, 450), (-w0 - 78, 450)]), 716, 729, "front"), "front", (78 - w0, 398, -w0 - 78, 450)))
         for w in (-half + 33, -40, 40, half - 33):
             add("Body", "Black", box((712, 420, w), (18, 34, 54), 5))
-        tilt = .42; c = np.array([756, 470, -172.])
+        tilt = .42; c = np.array([756, 470, -float(w0)])
         self.B.node("SteeringWheel", c + [du, dv, 0], "Body", tilt=-tilt)
         ax = np.array([np.cos(tilt), -np.sin(tilt), 0]); t = np.linspace(0, 2 * np.pi, 16, endpoint=False)
         add("SteeringWheel", "Black", lathe(np.stack([8 * np.sin(t), 82 + 8 * np.cos(t)], 1), c, ax, 40, closed=True), lathe([(-14, 0), (-14, 30), (4, 28), (8, 0)], c, ax, 24))

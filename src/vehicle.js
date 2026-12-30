@@ -102,7 +102,7 @@ export class Vehicle {
   get heading() { return this.object.rotation.y; }
   set heading(a) { this.object.rotation.y = a; }
 
-  /** Open or close DoorFL, DoorFR, DoorRL, DoorRR or Tailgate. */
+  /** Open or close DoorFL, DoorFR, DoorRL, DoorRR, Tailgate or a roller shutter of a fire engine (RollingAL ... RollingCR). */
   door(name, open = !this.openGoal[name]) {
     if (!this.parts[name]) return false;
     this.openGoal[name] = open;
@@ -150,7 +150,9 @@ export class Vehicle {
     }
     for (const n in this.openGoal) {
       this.open[n] = (this.open[n] ?? 0) + ((this.openGoal[n] ? 1 : 0) - (this.open[n] ?? 0)) * (1 - Math.exp(-5 * dt));
-      parts[n].rotation[n === 'Tailgate' ? 'x' : 'y'] = parts[n].userData.openAngle * this.open[n];
+      const { openAngle, openScale } = parts[n].userData;
+      if (openScale) parts[n].scale.y = 1 + (openScale - 1) * this.open[n]; // a roller shutter goes up
+      else parts[n].rotation[n === 'Tailgate' ? 'x' : 'y'] = openAngle * this.open[n];
     }
   }
 }

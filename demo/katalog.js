@@ -121,6 +121,7 @@ export const KATALOG = [
   { id: 'mobil-keluarga-putih', nama: 'Mobil keluarga putih', jenis: 'kendaraan', file: 'mobil-keluarga-putih.glb', clip: 'Drive', top: 8 },
   { id: 'angkot-hijau', nama: 'Angkot hijau', jenis: 'kendaraan', file: 'angkot-hijau.glb', clip: 'Drive', top: 7 },
   { id: 'pikap-biru-tua', nama: 'Pikap biru tua', jenis: 'kendaraan', file: 'pikap-biru-tua.glb', clip: 'Drive', top: 7 },
+  { id: 'mobil-damkar', nama: 'Mobil pemadam kebakaran', jenis: 'kendaraan', file: 'mobil-damkar.glb', clip: 'Drive', top: 7 },
   { id: 'mobil-boks', nama: 'Mobil boks', jenis: 'kendaraan', file: 'mobil-boks.glb', clip: 'Drive', top: 7 },
   { id: 'sepeda-onthel', nama: 'Sepeda onthel', jenis: 'kendaraan', file: 'sepeda-onthel.glb', clip: 'Pedal', top: 5 },
   { id: 'sepeda-jengki', nama: 'Sepeda jengki', jenis: 'kendaraan', file: 'sepeda-jengki.glb', clip: 'Pedal', top: 4.5 },

@@ -247,6 +247,7 @@ for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'Rid
     v.steer = 1; for (let i = 0; i < 60; i++) v.update(1 / 60);
     assert.ok(v.heading > 0.3 && v.position.x > 0.3); // left is +x
     if (v.info.kind === 'car') { v.door('DoorFR'); for (let i = 0; i < 120; i++) v.update(1 / 60); assert.ok(v.parts.DoorFR.rotation.y > 1); }
+    if (v.parts.RollingAL) { v.door('RollingAL'); for (let i = 0; i < 120; i++) v.update(1 / 60); assert.ok(v.parts.RollingAL.scale.y < 0.1); } // a roller shutter goes up
     if (v.info.kind === 'motorbike') { // the hand goes along with the turned handlebar
       const bar = v.parts.Steer, turned = bar.rotation.y;
       c.update(1 / 60); world.updateMatrixWorld(true);

@@ -137,7 +137,10 @@ async function start() {
       car.doorsOpen = open;
       for (const d of ['DoorFL', 'DoorFR', 'DoorRL', 'DoorRR']) car.door(d, open);
     },
-    boot: () => car.door('Tailgate'),
+    boot: () => {
+      car.door('Tailgate');
+      for (const n in car.parts) if (/^Rolling[A-C][LR]$/.test(n)) car.door(n, car.openGoal.Tailgate); // a fire engine opens all its lockers
+    },
     run: () => {
       runLock = !runLock;
       $('[data-do=run]').setAttribute('aria-pressed', runLock);
