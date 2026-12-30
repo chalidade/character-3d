@@ -164,8 +164,9 @@ async function start() {
       for (const d of ['DoorFL', 'DoorFR', 'DoorRL', 'DoorRR']) car.door(d, open);
     },
     boot: () => {
-      car.door('Tailgate');
-      for (const n in car.parts) if (/^Rolling[A-C][LR]$/.test(n)) car.door(n, car.openGoal.Tailgate); // a fire engine opens all its lockers
+      car.bootOpen = !car.bootOpen;
+      for (const n of ['Tailgate', 'DoorBL', 'DoorBR']) car.door(n, car.bootOpen);
+      for (const n in car.parts) if (/^Rolling[A-C][LR]$/.test(n)) car.door(n, car.bootOpen); // a fire engine opens all its lockers
     },
     run: () => {
       runLock = !runLock;
@@ -246,7 +247,7 @@ async function start() {
   };
   const usable = () => [thing, car, house].find((o) => o?.label);
   const showUse = () => { for (const s of document.querySelectorAll('[data-do=use] span')) s.textContent = usable()?.label ?? ''; };
-  const needs = { use: () => usable(), ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate };
+  const needs = { use: () => usable(), ride: () => car && hero.actions[carItem.clip], doors: () => car?.parts.DoorFL, boot: () => car?.parts.Tailgate || car?.parts.DoorBL };
   const onFoot = ['sit', 'jump', 'spin', 'wave', 'dance', 'punch', 'kick', 'hit', 'fall', 'hands', 'float', 'stretch', 'eat', 'crow', 'scold', 'cheer', 'salute', 'direct', 'phone', 'count', 'offer', 'greet', 'selfie', 'peace', 'sweep', 'hoe', 'smoke', 'crawl', 'floor'];
   const run = (name) => {
     if ((needs[name] && !needs[name]()) || (CLIP[name] && !hero.actions[CLIP[name]])) return;

@@ -153,4 +153,4 @@ Gratis untuk pemakaian nonkomersial dengan kredit ke chalidade. Kalau dijual ata
 
 ## Ukuran halaman demo
 
-Halaman GitHub Pages paling besar 1 GB. Karena itu `npm run build` menaruh model di `dist/` dalam bentuk `.pak` (`tools/pak.mjs`): bagian yang dipakai beberapa model disimpan sekali saja, sisanya dikompres. `demo/pak.js` menyusunnya kembali persis seperti file aslinya. File `.glb` di `assets/` tidak berubah, jadi game dan proyek lain tetap memakainya seperti biasa.
+Halaman GitHub Pages paling besar 1 GB. Karena itu `npm run build` menaruh model di `dist/` dalam bentuk `.pak` (`tools/pak.mjs`): bagian yang dipakai beberapa model disimpan sekali saja, sisanya dikompres. `demo/pak.js` menyusunnya kembali. Tampilannya sama: gambarnya tidak berubah satu piksel pun, letak titik hanya dibulatkan ke 0,03 mm terdekat. File `.glb` di `assets/` tidak berubah, jadi game dan proyek lain tetap memakainya seperti biasa.

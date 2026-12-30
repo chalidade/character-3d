@@ -1,5 +1,5 @@
-// Smaller copies of the models for the demo page, without losing a pixel or a vertex: JPEG pictures get a tighter code for the same
-// pixels, numbers are laid out so that they compress better, what several models share is kept once, and the rest is compressed.
+// Smaller copies of the models for the demo page that look the same: JPEG pictures get a tighter code for the same pixels, places are
+// rounded to 0.03 mm and directions to 0.01 degrees, numbers are laid out so that they compress better, what several models share is kept once, and the rest is compressed.
 // demo/pak.js puts a model together again. The models in assets/ stay as they are.
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -36,6 +36,15 @@ async function remembered(key, work) {
   try { return await readFile(at); } catch { const out = await work(); await writeFile(at, out).catch(() => {}); return out; }
 }
 
+const FINE = { POSITION: 2 ** 15, NORMAL: 2 ** 13, TEXCOORD_0: 2 ** 16 }; // steps per metre, per unit and per picture width
+
+/** The same floats without the digits that nobody can see. */
+function rounded(b, fine) {
+  const f = new Float32Array(Uint8Array.from(b).buffer);
+  for (let i = 0; i < f.length; i++) f[i] = Math.round(f[i] * fine) / fine + 0;
+  return Buffer.from(f.buffer);
+}
+
 /** A GLB with smaller pictures and its numbers laid out anew; a buffer view then says how, in extras.pak: [way, numbers side by side, bytes of each]. */
 export async function slim(glb) {
   const n = glb.readUInt32LE(12), j = JSON.parse(glb.toString('utf8', 20, 20 + n)), bin = glb.subarray(28 + n), shape = new Map(), list = j.bufferViews ?? [];
@@ -44,11 +53,16 @@ export async function slim(glb) {
     if (a.bufferView !== undefined) note(a.bufferView, a.byteOffset ? 0 : WIDE[a.type], BYTES[a.componentType]);
     if (a.sparse) { note(a.sparse.indices.bufferView, 1, BYTES[a.sparse.indices.componentType]); note(a.sparse.values.bufferView, WIDE[a.type], BYTES[a.componentType]); }
   }
+  const fine = new Map();
+  for (const { primitives } of j.meshes ?? []) for (const { attributes } of primitives) for (const name in FINE) {
+    const a = j.accessors[attributes[name]]; if (a?.componentType === 5126 && a.bufferView !== undefined && !a.sparse) fine.set(a.bufferView, FINE[name]);
+  }
   const jpegs = new Set((j.images ?? []).filter((i) => i.mimeType === 'image/jpeg').map((i) => i.bufferView)), parts = [];
   let at = 0;
   for (const [i, v] of list.entries()) {
     let b = bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength);
     const [wide, size] = shape.get(i) ?? [];
+    if (wide && fine.has(i)) b = rounded(b, fine.get(i));
     if (jpegs.has(i)) b = await remembered(`${hash(b)}.jpg`, () => tighter(b));
     else if (wide && b.length > 2000 && b.length % (wide * size) === 0) {
       const way = (await remembered(`${hash(b)}-${wide}${size}`, async () => {

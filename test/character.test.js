@@ -228,7 +228,7 @@ test('falls, stays down, gets up again', () => {
   assert.equal(c.activity, 'Idle');
 });
 
-for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'RideTrail'], ['motor-bebek-pedagang', 'RideTrail'], ['becak', 'Pedal'], ['mobil-hatchback', 'Drive'], ['mobil-keluarga', 'Drive'], ['mobil-damkar', 'Drive']]) {
+for (const [name, clip] of [['motor-matic', 'RideScooter'], ['motor-trail', 'RideTrail'], ['motor-bebek-pedagang', 'RideTrail'], ['becak', 'Pedal'], ['mobil-hatchback', 'Drive'], ['mobil-keluarga', 'Drive'], ['mobil-damkar', 'Drive'], ['mobil-ambulans', 'Drive'], ['mobil-polisi', 'Drive'], ['motor-patroli', 'RideTrail']]) {
   test(`${name} drives off with him on it`, async () => {
     const b = await readFile(new URL(`../assets/${name}.glb`, import.meta.url));
     const { nodes } = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
