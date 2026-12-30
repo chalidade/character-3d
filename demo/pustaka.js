@@ -1,38 +1,65 @@
 import { JENIS, KATALOG } from './katalog.js';
 
 const $ = (s) => document.querySelector(s);
-const NEXT = 'M9 5l7 7-7 7';
+const NEXT = 'M9 5l7 7-7 7', OUT = 'M7 17L17 7M9 7h8v8';
+const CUP = 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H15.800M8.500 3v3M12.500 3v3';
+const KOPI = 'https://teer.id/chalidade';
 const SHELF = 12; // cards in a row on the first view; the rest is one press away
+const FRONT = { karakter: 'bu-tini', kendaraan: 'becak', hantu: 'kuntilanak', bangunan: 'warung-bu-tini' }; // the four doors next to the window, and who stands in them
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const make = (tag, props = {}, ...inside) => { const el = Object.assign(document.createElement(tag), props); el.append(...inside); return el; };
-const picture = (id) => make('img', { src: `./gambar/${id}.jpg`, alt: '', width: 320, height: 320, loading: 'lazy', decoding: 'async' });
+
+/** The picture of an asset: cut out of its background, or the older photo where there is none yet. */
+export function gambar(img, id) {
+  img.classList.remove('foto');
+  img.onerror = () => { img.onerror = null; img.classList.add('foto'); img.src = `./gambar/${id}.jpg`; };
+  img.src = `./gambar/${id}.webp`;
+  return img;
+}
+const picture = (id, lazy = true) => gambar(make('img', { alt: '', width: 480, height: 480, loading: lazy ? 'lazy' : 'eager', decoding: 'async' }), id);
 
 /** The front page: every asset, by kind or by name. It works before anything 3D has arrived. */
 export class Pustaka {
   constructor({ pick, close }) {
     this.kind = ''; this.used = new Set(); this.pick = pick;
     this.models = KATALOG.filter((k) => k.file).length;
+    const total = `${Math.max(500, Math.floor(this.models / 50) * 50)}+`; // more are on their way, and nobody counts to the last one
     this.lists = Object.fromEntries(Object.keys(JENIS).map((jenis) => [jenis,
       [...(jenis === 'baju' ? [{ ...KATALOG.find((k) => k.id === 'pemuda'), nama: 'Baju biasa' }] : []), ...KATALOG.filter((k) => k.jenis === jenis)]]));
-    $('#total').textContent = this.models;
+    for (const el of document.querySelectorAll('.total')) el.textContent = total;
     for (const [id, text] of [['', 'Semua'], ...Object.entries(JENIS)]) {
-      const b = make('button', { type: 'button', className: 'sign' }, make('span', { textContent: text }), make('small', { textContent: id ? this.lists[id].length : this.models }));
+      const b = make('button', { type: 'button' }, make('span', { textContent: text }), make('small', { textContent: id ? this.lists[id].length : total }));
       b.dataset.filter = id;
       b.addEventListener('click', () => this.show(id));
       $('#kinds').append(b);
     }
+    for (const [jenis, id] of Object.entries(FRONT)) {
+      const b = make('button', { type: 'button', className: 'tile jenis' }, make('b', { textContent: JENIS[jenis] }), make('small', { textContent: `${this.lists[jenis].length} aset` }),
+        make('span', { className: 'go', innerHTML: icon(OUT) }), picture(id, false));
+      b.addEventListener('click', () => this.show(jenis));
+      $('#four').append(b);
+    }
     this.search = $('#cari');
     this.search.addEventListener('input', () => { this.draw(); $('#gallery').scrollTop = 0; });
     $('#wipe').addEventListener('click', () => { this.clear(); this.search.focus(); });
+    $('#semua').addEventListener('click', () => $('#kinds').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     $('#cards').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (b?.dataset.id) pick(b.dataset.id); else if (b?.dataset.all) this.show(b.dataset.all); else if (b) this.show('');
     });
     for (const b of document.querySelectorAll('#close, #play')) b.addEventListener('click', close);
+    $('footer').prepend(this.ask());
     this.stageSeen = true;
     new IntersectionObserver(([e]) => { this.stageSeen = e.isIntersecting; $('#close').hidden = e.isIntersecting; }, { root: $('#gallery') }).observe($('#stage'));
     this.draw();
+  }
+
+  /** The invitation to buy a coffee. */
+  ask() {
+    return make('aside', { className: 'ajak' }, make('div', {}, make('strong', { textContent: 'Suka asetnya? Traktir kopi, yuk.' }),
+      make('p', { textContent: 'Semua aset di sini gratis dicoba. Secangkir kopi darimu bikin koleksinya terus bertambah.' })),
+    make('a', { href: KOPI, target: '_blank', rel: 'noopener', innerHTML: `${icon(CUP)}<span>Traktir kopi di Teer</span>` }));
   }
 
   /** One kind, or everything with ''. */
@@ -59,7 +86,7 @@ export class Pustaka {
     $('#wipe').hidden = !this.search.value;
     $('#stage').hidden = kind !== '';
     for (const b of document.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', b.dataset.filter === kind);
-    const title = (text, n) => make('h2', { className: 'sign' }, text, make('small', { textContent: n }));
+    const title = (text, n) => make('h2', {}, text, make('small', { textContent: n }));
     const grid = (list, note) => make('div', { className: 'cards grid' }, ...list.map((k) => this.card(k, note?.(k))));
     const out = [];
     if (words.length) {
@@ -73,6 +100,7 @@ export class Pustaka {
       const all = make('button', { type: 'button', className: 'all', innerHTML: `<span>Lihat semua</span>${icon(NEXT)}` });
       all.dataset.all = jenis; all.setAttribute('aria-label', `Lihat semua ${JENIS[jenis]}`);
       out.push(make('section', {}, make('div', { className: 'head' }, title(JENIS[jenis], list.length), all), make('div', { className: 'cards shelf' }, ...few.map((k) => this.card(k)))));
+      if (out.length === 2) out.push(this.ask()); // after two rows, while they are still looking
     }
     $('#cards').replaceChildren(...out);
     this.progress(this.loading);

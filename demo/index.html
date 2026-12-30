@@ -3,31 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6a42'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11zM16 16l9-5M16 16v10M16 16l-9-5' fill='none' stroke='%23ffd21f' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preload" href="./huruf/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f2f3f5'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11zM16 16l9-5M16 16v10M16 16l-9-5' fill='none' stroke='%23ffd21f' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="./huruf/geist.woff2" as="font" type="font/woff2" crossorigin>
 <title>Pustaka aset 3D khas Indonesia</title>
-<meta name="description" content="Hampir 500 aset 3D khas Indonesia: orang, hantu, hewan, kendaraan, warung, dan gerobak. Coba langsung di browser: jalankan, naiki, atau bedah modelnya.">
+<meta name="description" content="500+ aset 3D khas Indonesia: orang, hantu, hewan, kendaraan, warung, dan gerobak. Coba langsung di browser: jalankan, naiki, atau bedah modelnya.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://chalidade.github.io/character-3d/">
 <meta property="og:site_name" content="Pustaka aset 3D">
 <meta property="og:locale" content="id_ID">
 <meta property="og:title" content="Pustaka aset 3D khas Indonesia">
-<meta property="og:description" content="Hampir 500 aset 3D: orang, hantu, hewan, kendaraan, warung, dan gerobak. Coba langsung di browser.">
+<meta property="og:description" content="500+ aset 3D: orang, hantu, hewan, kendaraan, warung, dan gerobak. Coba langsung di browser.">
 <meta property="og:image" content="https://chalidade.github.io/character-3d/pratinjau.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hampir 500 aset 3D khas Indonesia, dengan contoh karakter, hantu, kendaraan, dan warung">
+<meta property="og:image:alt" content="500+ aset 3D khas Indonesia, dengan contoh karakter, hantu, kendaraan, dan warung">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b6a42">
-<meta name="claude:search" content="Pustaka hampir 500 aset 3D khas Indonesia: karakter, hantu, hewan, kendaraan, bangunan, lapak, dan perabot. Cari satu, lalu jalankan, naiki, atau bedah langsung di browser dengan keyboard atau joystick sentuh.">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="claude:search" content="Pustaka 500+ aset 3D khas Indonesia: karakter, hantu, hewan, kendaraan, bangunan, lapak, dan perabot. Cari satu, lalu jalankan, naiki, atau bedah langsung di browser dengan keyboard atau joystick sentuh.">
 <style>
-  @font-face { font-family: "Archivo"; src: url("./huruf/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-  :root { color-scheme: light dark; --bg: #f3f2ec; --raise: #fff; --ink: #151613; --muted: #5a5d55; --line: #d5d4ca; --hover: #e6e5dc; --accent: #0b6a42; --pop: #ffd21f;
-    --glass: rgba(18, 20, 17, .7); --rim: rgba(255, 255, 255, .16); }
-  @media (prefers-color-scheme: dark) { :root { --bg: #121310; --raise: #1c1e19; --ink: #f1f0e7; --muted: #a2a598; --line: #30332b; --hover: #25271f; --accent: #0e7448; } }
+  @font-face { font-family: "Geist"; src: url("./huruf/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { color-scheme: dark; --bg: #0b0c0e; --tile: #15161a; --ink: #f2f3f5; --soft: #c9ccd3; --muted: #8a8e97; --rim2: #23252a; --pop: #ff8a3d;
+    --glass: rgba(14, 15, 18, .72); --rim: rgba(255, 255, 255, .14); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); overscroll-behavior: none;
-    font: 500 15px/1.4 "Archivo", "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+    font: 450 15px/1.45 "Geist", "Avenir Next", "Segoe UI", system-ui, sans-serif; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab; }
   canvas:active { cursor: grabbing; }
   [hidden] { display: none !important; }
@@ -39,7 +38,7 @@
   /* over the 3D world: dark glass, so it reads on sky, grass and paving alike */
   #left { position: fixed; left: calc(12px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); display: grid; gap: 8px; justify-items: start; pointer-events: none; }
   #open { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 5px 14px 5px 5px; border-radius: 18px; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); text-align: left; }
-  #open img { width: 42px; height: 42px; border-radius: 13px; object-fit: cover; background: #cfd6d3; }
+  #open img { width: 42px; height: 42px; border-radius: 13px; object-fit: cover; background: #2a2d35; }
   #open b { display: block; font-weight: 700; line-height: 1.2; }
   #open small { font-size: 13px; opacity: .85; }
   #open svg { width: 20px; height: 20px; margin-left: 4px; opacity: .85; }
@@ -97,101 +96,123 @@
   }
   @keyframes in { from { transform: translateX(40px); opacity: 0; } }
 
-  /* the library: flat colour, hard edges and narrow heavy letters, like a painted shop sign */
-  #gallery { position: fixed; inset: 0; z-index: 2; overflow-y: auto; background: var(--bg); overscroll-behavior: contain; scrollbar-gutter: stable; --edge: clamp(16px, 3.6vw, 56px); }
+  /* the library: a dark showroom, every model alone under its own lamp */
+  #gallery { position: fixed; inset: 0; z-index: 2; overflow-y: auto; background: var(--bg); color: var(--ink); overscroll-behavior: contain; scrollbar-gutter: stable; --edge: clamp(16px, 2.8vw, 40px); }
   #gallery > * { padding-inline: max(var(--edge), env(safe-area-inset-left)); }
-  #gallery :focus-visible { outline-color: var(--ink); }
-  .sign { font-stretch: 62%; font-weight: 800; letter-spacing: -.005em; }
-  #gallery header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 10px; background: var(--bg); }
-  #brand { margin: 0 14px 0 0; font-size: 27px; line-height: 1; white-space: nowrap; }
-  #brand i { display: inline-block; margin-left: 5px; padding: 3px 6px 2px; border-radius: 6px; background: var(--accent); color: #fff; }
-  #find { flex: 1; min-width: 0; max-width: 620px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 3px 0 14px; border-radius: 10px; background: var(--raise); box-shadow: inset 0 0 0 1.5px var(--ink); cursor: text; }
-  #find:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink), 4px 4px 0 var(--pop); }
-  #find > svg { width: 20px; height: 20px; }
+  #gallery :focus-visible { outline-color: #fff; }
+  .tile { position: relative; overflow: hidden; border-radius: 26px; background: radial-gradient(120% 90% at 76% 34%, #2a2d35 0, var(--tile) 60%); box-shadow: inset 0 0 0 1px var(--rim2); }
+  #gallery header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: 14px; background: var(--bg); }
+  #brand { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18.5px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  #brand i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--bg); }
+  #brand svg { width: 17px; height: 17px; }
+  #find { flex: 0 1 480px; min-width: 0; margin: 0 auto; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 4px 0 17px; border-radius: 23px; background: var(--tile); box-shadow: inset 0 0 0 1px var(--rim2); color: var(--muted); cursor: text; }
+  #find:focus-within { box-shadow: inset 0 0 0 1.5px #6b6f78; }
+  #find > svg { width: 19px; height: 19px; }
   #cari { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; }
   #cari::placeholder { color: var(--muted); opacity: 1; }
-  #wipe { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 8px; }
-  #wipe svg { width: 18px; height: 18px; }
-  .kopi, #close, #play { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 14px; border-radius: 10px; font-weight: 700; white-space: nowrap; text-decoration: none; }
-  .kopi { background: var(--pop); color: #151613; }
-  .kopi svg { width: 21px; height: 21px; }
-  header .kopi { margin-left: auto; }
-  #close { background: var(--ink); color: var(--bg); }
-  #close svg, #play svg { width: 16px; height: 16px; fill: currentColor; }
-  @media (hover: hover) { .kopi:hover, #play:hover { box-shadow: 4px 4px 0 var(--ink); transform: translate(-2px, -2px); } #stage #play:hover { box-shadow: 4px 4px 0 #151613; } .kopi, #play { transition: transform .1s, box-shadow .1s; } }
+  #wipe { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; color: var(--soft); }
+  #wipe svg { width: 17px; height: 17px; }
+  .kopi, #close, #play, #semua { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 16px; border-radius: 23px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+  .kopi { background: var(--pop); color: #1d0e03; font-weight: 700; box-shadow: 0 0 0 0 #ff8a3d66; }
+  header .kopi { animation: denyut 3.2s ease-out 1.5s 3; }
+  @keyframes denyut { 0% { box-shadow: 0 0 0 0 #ff8a3d88; } 60%, 100% { box-shadow: 0 0 0 14px #ff8a3d00; } }
+  .kopi svg { width: 20px; height: 20px; }
+  #close, #play { background: var(--ink); color: var(--bg); }
+  #close svg, #play svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
+  #semua { padding: 0 20px; box-shadow: inset 0 0 0 1px #33363d; color: var(--soft); }
+  @media (hover: hover) { .kopi:hover { background: #ffa05c; } #play:hover, #close:hover { background: #fff; } #semua:hover, #kinds button:hover { background: #ffffff10; } .jenis:hover .go { background: var(--ink); color: var(--bg); } .cards button:hover .pic { box-shadow: inset 0 0 0 1px #4a4d55; } .cards button:hover img { transform: scale(1.05); } }
 
-  #kinds { position: sticky; top: calc(68px + env(safe-area-inset-top)); z-index: 3; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding-bottom: 8px; background: var(--bg); border-bottom: 1.5px solid var(--ink); }
-  #kinds button { flex: none; display: flex; align-items: flex-start; gap: 4px; min-height: 44px; padding: 10px 11px 0; border-radius: 8px; font-size: 21px; line-height: 1.1; white-space: nowrap; }
-  #kinds small { font-stretch: 100%; font-weight: 500; font-size: 11.5px; color: var(--muted); }
-  #kinds [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-  #kinds [aria-pressed="true"] small { color: inherit; opacity: .75; }
-
-  #stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; height: clamp(320px, 50vh, 480px); margin-top: 14px; }
-  .blok { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(18px, 2.2vw, 34px); border-radius: 14px; background: var(--accent); color: #fff; overflow: hidden; }
-  h1 { margin: 0; font-size: clamp(25px, 2.9vw, 44px); line-height: .95; }
-  h1:focus-visible { outline: none; }
-  #total { display: block; margin: 0 0 .04em -.03em; font-size: clamp(104px, 14.5vw, 232px); line-height: .76; letter-spacing: -.02em; color: var(--pop); }
-  .blok p { margin: 12px 0 0; max-width: 40ch; font-size: clamp(14px, 1.15vw, 16.5px); }
-  #play { max-width: 100%; margin-top: auto; background: var(--pop); color: #151613; }
-  #play > span { overflow: hidden; text-overflow: ellipsis; }
-  #win { position: relative; isolation: isolate; border-radius: 14px; overflow: hidden; background: #8196ad; }
+  #stage { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 14px; height: clamp(400px, 56vh, 470px); }
   #win canvas { position: absolute; pointer-events: none; touch-action: auto; }
-  #poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  #poster { position: absolute; right: -9%; bottom: -6%; height: 108%; width: auto; }
   .live #poster { display: none; }
+  .teks { position: relative; height: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(22px, 3vw, 44px); max-width: min(60%, 540px); }
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 4px 13px; border-radius: 16px; background: #ffffff12; font-size: 13px; color: var(--soft); }
+  .chip i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--pop); }
+  .chip b { font-weight: 600; color: var(--ink); }
+  h1 { margin: 20px 0 0; font-size: clamp(33px, 3.9vw, 56px); font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
+  h1:focus-visible { outline: none; }
+  .teks > p:not(.chip) { margin: 16px 0 0; max-width: 30em; color: #9da1aa; font-size: clamp(14.5px, 1.15vw, 16.5px); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; max-width: 100%; }
+  #play { max-width: 100%; } #play > span { overflow: hidden; text-overflow: ellipsis; }
+  #four { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 14px; min-height: 0; }
+  .jenis { display: block; padding: 18px 20px; text-align: left; background: radial-gradient(110% 100% at 76% 58%, #262930 0, var(--tile) 64%); }
+  .jenis b { display: block; font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+  .jenis small { color: var(--muted); font-size: 13px; }
+  .jenis img { position: absolute; right: 2%; bottom: -3%; height: 92%; width: 62%; object-fit: contain; object-position: right bottom; }
+  .go { position: absolute; left: 18px; bottom: 16px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #ffffff14; transition: background-color .15s, color .15s; }
+  .go svg { width: 17px; height: 17px; }
 
-  #cards { padding-top: 6px; padding-bottom: 40px; }
-  #cards > h2 { margin-top: 22px; }
-  h2 { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 34px; line-height: 1; }
-  h2 small { font-stretch: 100%; font-weight: 500; font-size: 13px; letter-spacing: 0; color: var(--muted); }
+  #kinds { position: sticky; top: calc(74px + env(safe-area-inset-top)); z-index: 3; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-top: 12px; padding-top: 10px; padding-bottom: 12px; background: var(--bg); }
+  #kinds button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--rim2); color: var(--soft); font-size: 14.5px; white-space: nowrap; }
+  #kinds small { color: #777b84; font-size: 12px; }
+  #kinds [aria-pressed="true"] { background: var(--ink) !important; color: var(--bg); box-shadow: none; }
+  #kinds [aria-pressed="true"] small { color: #555a62; }
+
+  #cards { padding-top: 2px; padding-bottom: 36px; }
+  h2 { display: flex; align-items: baseline; gap: 9px; margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
+  h2 small { font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+  #cards > h2 { margin-top: 10px; }
   #cards > p { color: var(--muted); max-width: 46ch; }
-  .soft { min-height: 46px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--bg); font-weight: 700; }
-  section .head { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; }
-  .all { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 0 0 12px; font-weight: 600; font-size: 14px; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-  .all svg { width: 15px; height: 15px; }
-  .cards { display: grid; gap: 24px 12px; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); margin-top: 16px; }
-  .shelf { --e: max(var(--edge), env(safe-area-inset-left)); grid-auto-flow: column; grid-auto-columns: 184px; justify-content: start; margin: 6px calc(-1 * var(--e)) 0; padding: 4px var(--e) 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: var(--e); }
+  .soft { min-height: 46px; padding: 0 20px; border-radius: 23px; background: var(--ink); color: var(--bg); font-weight: 600; }
+  section .head { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+  .all { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 0 0 12px; color: #9da1aa; font-size: 14px; white-space: nowrap; }
+  .all svg { width: 16px; height: 16px; }
+  .all:hover { color: var(--ink); }
+  .cards { display: grid; gap: 22px 14px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-top: 14px; }
+  .shelf { --e: max(var(--edge), env(safe-area-inset-left)); grid-auto-flow: column; grid-auto-columns: 208px; justify-content: start; margin: 4px calc(-1 * var(--e)) 0; padding: 2px var(--e) 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: var(--e); }
   .shelf > * { scroll-snap-align: start; }
-  .cards button { position: relative; min-width: 0; padding: 0; text-align: left; border-radius: 10px; align-self: start; }
-  .pic { display: block; position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--hover); }
-  .pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
-  .cards b { display: block; margin: 9px 2px 0; font-weight: 600; font-size: 14.5px; line-height: 1.25; }
-  .cards button > small { display: block; margin: 1px 2px 0; font-size: 13px; color: var(--muted); }
-  @media (hover: hover) { .cards button:hover img { transform: scale(1.06); } .cards button:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } #kinds button:hover { background: var(--hover); } #kinds [aria-pressed="true"]:hover { background: var(--ink); } }
-  .cards button:active .pic { transform: scale(.98); }
-  .cards [aria-pressed="true"] .pic { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--ink); }
-  .cards [aria-pressed="true"] .pic::after { content: "Dipakai"; position: absolute; left: 7px; top: 7px; padding: 3px 8px; border-radius: 6px; background: var(--pop); color: #151613; font-size: 12.5px; font-weight: 700; }
-  .loading .pic img { opacity: .4; }
-  .loading .pic::before { content: ""; position: absolute; z-index: 1; left: 0; bottom: 0; height: 6px; width: calc(var(--done, 0) * 100%); background: var(--ink); }
-  #gallery footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding-top: 26px; padding-bottom: calc(34px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--ink); }
-  footer p { margin: 0; }
-  footer .sign { flex: 1 1 320px; font-size: clamp(27px, 3vw, 40px); line-height: 1; text-wrap: balance; }
-  footer p:last-child { flex-basis: 100%; font-size: 13.5px; color: var(--muted); }
-  footer p a { color: inherit; text-underline-offset: 3px; }
-  #busy { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px !important; border-radius: 10px; overflow: hidden; background: var(--ink); color: var(--bg); font-weight: 600; }
-  #busy::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--done, 0) * 100%); background: var(--pop); }
-  #load { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; background: var(--bg); font-size: 17px; padding: 24px; text-align: center; }
+  .cards button { position: relative; min-width: 0; padding: 0; text-align: left; border-radius: 22px; align-self: start; }
+  .pic { display: block; position: relative; aspect-ratio: 1 / 1.06; border-radius: 22px; overflow: hidden; background: radial-gradient(90% 80% at 50% 38%, #272a31 0, var(--tile) 72%); box-shadow: inset 0 0 0 1px var(--rim2); transition: box-shadow .15s; }
+  .pic img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 7% 4% 0; transition: transform .3s ease; }
+  .pic img.foto { padding: 0; object-fit: cover; }
+  .cards b { display: block; margin: 11px 4px 0; font-weight: 600; font-size: 15px; letter-spacing: -.01em; line-height: 1.25; }
+  .cards button > small { display: block; margin: 1px 4px 0; font-size: 13px; color: var(--muted); }
+  .cards button:active .pic { transform: scale(.985); }
+  .cards [aria-pressed="true"] .pic { box-shadow: inset 0 0 0 2px var(--ink); }
+  .cards [aria-pressed="true"] .pic::after { content: "Dipakai"; position: absolute; left: 10px; top: 10px; padding: 3px 10px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 12.5px; font-weight: 600; }
+  .loading .pic img { opacity: .35; }
+  .loading .pic::before { content: ""; position: absolute; z-index: 1; left: 0; bottom: 0; height: 5px; width: calc(var(--done, 0) * 100%); background: var(--pop); }
 
-  @media (max-width: 860px) { #brand { display: none; } #find { max-width: none; } header .kopi { margin-left: 0; } }
-  @media (max-width: 700px) {
+  /* asking for a coffee: the one warm thing on the page */
+  .ajak { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 30px; padding: clamp(22px, 2.6vw, 34px) clamp(22px, 3vw, 40px); border-radius: 26px; overflow: hidden; background: linear-gradient(100deg, #ff7a3d, #ffb054); color: #1d0e03; }
+  .ajak div { flex: 1 1 340px; }
+  .ajak strong { display: block; font-size: clamp(24px, 2.5vw, 34px); font-weight: 650; letter-spacing: -.035em; line-height: 1.08; }
+  .ajak p { margin: 8px 0 0; max-width: 46ch; font-size: 15.5px; }
+  .ajak a { display: inline-flex; align-items: center; gap: 9px; height: 52px; padding: 0 24px 0 20px; border-radius: 26px; background: #14100c; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap; }
+  .ajak a svg { width: 21px; height: 21px; }
+  .ajak a:hover { background: #000; }
+  #gallery footer { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+  footer .ajak { margin-top: 0; }
+  footer > p { margin: 18px 4px 0; font-size: 13.5px; color: var(--muted); }
+  footer > p a { color: var(--soft); text-underline-offset: 3px; }
+  #busy { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 20px !important; border-radius: 24px; overflow: hidden; background: var(--ink); color: var(--bg); font-weight: 600; }
+  #busy::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--done, 0) * 100%); background: var(--pop); }
+  #load { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; background: var(--bg); color: var(--ink); font-size: 17px; padding: 24px; text-align: center; }
+
+  @media (max-width: 1000px) { #brand span { display: none; } #find { flex: 1; } }
+  @media (max-width: 760px) {
+    #gallery header { gap: 8px; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 10px; }
+    #kinds { top: calc(66px + env(safe-area-inset-top)); margin-top: 6px; }
     header .kopi { width: 46px; padding: 0; justify-content: center; }
-    header .kopi span { display: none; }
-    #kinds button { font-size: 19px; padding-inline: 9px; }
-    #stage { grid-template-columns: 1fr; height: auto; gap: 8px; }
-    .blok { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 0 12px; padding: 16px; }
-    h1 { display: flex; align-items: flex-end; gap: 10px; font-size: 25px; width: 100%; }
-    #total { font-size: 112px; margin-bottom: -.02em; }
-    h1 span:last-child { max-width: 5.6em; padding-bottom: 3px; }
-    .blok p { margin-top: 10px; width: 100%; }
-    #play { margin-top: 14px; }
-    #win { height: 240px; order: -1; }
-    .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 8px; }
-    .shelf { grid-auto-columns: 136px; gap: 8px; }
-    .cards b { font-size: 13px; margin-top: 7px; }
-    h2 { font-size: 29px; }
-    section .head { margin-top: 22px; }
+    header .kopi span, #close span { display: none; }
+    #close { width: 46px; padding: 0; justify-content: center; }
+    #stage { grid-template-columns: 1fr; height: auto; gap: 12px; }
+    #win { height: 430px; }
+    .teks { max-width: 70%; padding: 22px 0 22px 20px; justify-content: flex-start; }
+    h1 { font-size: 33px; margin-top: 16px; }
+    .teks > p:not(.chip) { font-size: 14.5px; max-width: 12.5em; }
+    .row { margin-top: 18px; } #semua { display: none; }
+    #poster { height: 80%; right: -19%; bottom: -5%; }
+    #four { gap: 12px; } .jenis { height: 150px; padding: 14px 15px; } .jenis b { font-size: 17px; } .go { display: none; } .jenis img { height: 66%; width: 58%; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; }
+    .shelf { grid-auto-columns: 158px; gap: 12px; }
+    .cards b { font-size: 14px; margin-top: 9px; }
+    h2 { font-size: 20px; }
+    .ajak a { width: 100%; justify-content: center; }
   }
-  @media (max-height: 480px) { #kinds { position: static; } #stage { height: 250px; } #total { font-size: 96px; } .blok p { display: none; } } /* a phone lying down: only the search stays in sight */
+  @media (max-height: 480px) { #kinds { position: static; } #stage { height: 300px; } #win { height: auto; } .teks > p:not(.chip) { display: none; } h1 { font-size: 30px; } .jenis { height: auto; padding: 14px 16px; } .jenis b { font-size: 17px; } .jenis img { height: 62%; width: 50%; } .go, #semua { display: none; } } /* a phone lying down */
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -277,25 +298,26 @@
 </div>
 <div id="gallery" hidden>
   <header>
-    <p id="brand" class="sign">Pustaka aset <i>3D</i></p>
+    <p id="brand"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500"/></svg></i><span>Pustaka aset 3D</span></p>
     <label id="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 .1 0M15.500 15.500L20.500 20.500"/></svg><input id="cari" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Cari motor, warung…" aria-label="Cari aset"><button id="wipe" type="button" aria-label="Hapus pencarian" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
     <a class="kopi" href="https://teer.id/chalidade" target="_blank" rel="noopener" aria-label="Traktir kopi lewat Teer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H15.800M8.500 3v3M12.500 3v3"/></svg><span>Traktir kopi</span></a>
-    <button id="close" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Main</span></button>
+    <button id="close" type="button" aria-label="Main" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Main</span></button>
   </header>
-  <nav id="kinds" aria-label="Jenis aset"></nav>
   <section id="stage">
-    <div class="blok">
-      <h1 class="sign" tabindex="-1"><span id="total">0</span> <span>aset 3D khas Indonesia</span></h1>
-      <p>Orang, hantu, hewan, kendaraan, sampai warung dan gerobak. Pilih satu, lalu jalankan, naiki, atau bedah langsung di sini.</p>
-      <button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Mainkan <i id="hero"></i></span></button>
+    <div id="win" class="tile"><img id="poster" alt="">
+      <div class="teks">
+        <p class="chip"><i></i><span><b class="total">500+</b> aset, gratis dicoba di browser</span></p>
+        <h1 tabindex="-1">Aset 3D khas Indonesia, siap dimainkan</h1>
+        <p>Orang, hantu, hewan, kendaraan, sampai warung dan gerobak. Pilih satu, lalu jalankan, naiki, atau bedah langsung di sini.</p>
+        <div class="row"><button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Mainkan <i id="hero"></i></span></button><button id="semua" type="button">Lihat semua aset</button></div>
+      </div>
     </div>
-    <div id="win"><img id="poster" alt=""></div>
+    <div id="four"></div>
   </section>
+  <nav id="kinds" aria-label="Jenis aset"></nav>
   <div id="cards"></div>
   <footer>
-    <p class="sign">Suka asetnya? Traktir kopi, biar koleksinya terus bertambah.</p>
-    <a class="kopi" href="https://teer.id/chalidade" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H15.800M8.500 3v3M12.500 3v3"/></svg><span>Traktir kopi di Teer</span></a>
-    <p>Dibuat oleh chalidade. Kode, model, dan lisensinya ada di <a href="https://github.com/chalidade/character-3d" target="_blank" rel="noopener">GitHub</a>.</p>
+    <p>Mau pakai aset ini di game-mu? Baca <a href="https://github.com/chalidade/character-3d/blob/main/docs/pakai.md" target="_blank" rel="noopener">cara pasangnya, termasuk lewat AI-mu</a>. Dibuat oleh chalidade; kode, model, dan lisensinya ada di <a href="https://github.com/chalidade/character-3d" target="_blank" rel="noopener">GitHub</a>.</p>
   </footer>
   <p id="busy" role="status" hidden><span></span></p>
 </div>

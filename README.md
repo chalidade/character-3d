@@ -13,7 +13,7 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - `src/vehicle.js`: kontrol kendaraan untuk three.js.
 - `src/building.js`: bangunan yang bisa didatangi: dinding, tangga, dan bendera berkibar.
 - `src/materials.js`: pori kulit, cahaya yang menembus kulit, kilau rambut dan mata, serta anyaman kain. Dipasang otomatis oleh `Character.load()`.
-- `demo/`: pustaka aset (`demo/pustaka.js`: cari, saring, dan pilih) dan dunia 3D untuk mencoba semua gerakannya. Tombol "Traktir kopi" menuju teer.id/chalidade, dan `demo/pratinjau.jpg` adalah gambar yang muncul saat link dibagikan. Di layar sentuh, semua tombol selain "Lompat" ada di laci "Aksi". Aset baru didaftarkan di `demo/katalog.js`, dengan gambar di `demo/gambar/`.
+- `demo/`: pustaka aset (`demo/pustaka.js`: cari, saring, dan pilih) dan dunia 3D untuk mencoba semua gerakannya. Tombol "Traktir kopi" menuju teer.id/chalidade, dan `demo/pratinjau.jpg` adalah gambar yang muncul saat link dibagikan. Di layar sentuh, semua tombol selain "Lompat" ada di laci "Aksi". Aset baru didaftarkan di `demo/katalog.js`; gambarnya (`demo/gambar/<id>.webp`, tanpa latar) dibuat dengan `node tools/gambar.mjs <id>`.
 - `assets/pocong.glb`, `kuntilanak.glb`: hantu, bisa `float()` (melayang). Pocong punya rangka dan gerakan sendiri: dia melompat, dan tidak bisa duduk atau memukul.
 - `assets/kucing-oren.glb`: kucing berkaki empat dengan rangka dan gerakan sendiri (jalan, lari, duduk di lantai, lompat, mencakar, meregang, rebahan). Dikendalikan lewat `Character` yang sama.
 - `assets/anjing-{kampung,kintamani,hitam}.glb`, `anak-anjing.glb`: anjing dengan rangka dan gerakan sendiri (jalan, lari, duduk, lompat, menggigit, meregang, makan, rebahan).
@@ -42,6 +42,19 @@ Karakter manusia 3D yang bisa digerakkan dan dipakai di project mana saja. Diben
 - Memukul dan menendang bisa sambil jalan atau lari: `punch()` hanya memakai badan atas, dan bisa ditambahkan di tengah `kick()`.
 - `assets/film/`: salinan untuk dilihat dari dekat, misalnya di adegan cerita. Bentuk, relief kain, dan semua ekspresinya utuh, hanya penyimpanannya dirapatkan: sekitar 2 MB. Dibuat dengan `python3 tools/film.py assets assets/film ibu`; jalankan lagi kalau karakternya berubah.
 - `tools/character/`, `tools/vehicle/`, `tools/building/`, `tools/furniture/`, `tools/ghost/`, dan `tools/animal/`: skrip Python yang membuat file GLB.
+
+## Pakai di game-mu, atau suruh AI-mu
+
+Tidak perlu clone repo ini (2 GB). Ambil hanya aset yang dibutuhkan:
+
+```sh
+curl -O https://raw.githubusercontent.com/chalidade/character-3d/main/tools/ambil.mjs
+node ambil.mjs --cari motor
+node ambil.mjs pemuda motor-matic --ke public/aset-3d
+```
+
+- Tutorial langkah demi langkah, termasuk pesan siap tempel untuk Claude, ChatGPT, atau Cursor: [docs/pakai.md](docs/pakai.md).
+- Panduan yang dibaca asisten AI: [AGENTS.md](AGENTS.md). Daftar semua aset untuk mesin: [katalog.json](katalog.json), dibuat ulang dengan `node tools/katalog-json.mjs` setiap `demo/katalog.js` berubah.
 
 ## Coba demo
 
