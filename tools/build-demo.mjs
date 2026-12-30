@@ -1,5 +1,6 @@
 // Bundle the demo into dist/: a page, the models it can load, their pictures and the sky.
 import { build } from 'esbuild';
+import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { KATALOG } from '../demo/katalog.js';
 import { pack } from './pak.mjs';
@@ -18,8 +19,10 @@ await Promise.all([
   cp(new URL('demo/park.hdr.jpg', root), new URL('dist/park.hdr.jpg', root)),
   cp(new URL('demo/huruf/', root), new URL('dist/huruf/', root), { recursive: true }),
   cp(new URL('demo/pratinjau.jpg', root), new URL('dist/pratinjau.jpg', root)),
+  cp(new URL('katalog.json', root), new URL('dist/katalog.json', root)),          // the same list for programs and AI assistants
+  cp(new URL('AGENTS.md', root), new URL('dist/llms.txt', root)),
   cp(new URL('demo/pindah.html', root), new URL('dist/pindah.html', root)),      // simpanan game dari alamat lama
-  ...KATALOG.map((k) => cp(new URL(`demo/gambar/${k.id}.jpg`, root), new URL(`dist/gambar/${k.id}.jpg`, root))),
+  ...KATALOG.map((k) => { const type = existsSync(new URL(`demo/gambar/${k.id}.webp`, root)) ? 'webp' : 'jpg'; return cp(new URL(`demo/gambar/${k.id}.${type}`, root), new URL(`dist/gambar/${k.id}.${type}`, root)); }), // the cut-out, or the older photo where there is none yet
 ]);
 const shared = new Map(Object.values(pak).flatMap(([, ...parts]) => parts.map(([, name, size]) => [name, size])));
 const size = Object.values(pak).reduce((n, [own]) => n + own, 0) + [...shared.values()].reduce((n, s) => n + s, 0);

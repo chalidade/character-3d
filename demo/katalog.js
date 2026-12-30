@@ -1,4 +1,4 @@
-/** Everything on the front page. `file` is in assets/, the picture is demo/gambar/<id>.jpg. */
+/** Everything on the front page. `file` is in assets/, the picture is demo/gambar/<id>.webp, cut out of its background by `node tools/gambar.mjs <id>`. */
 export const KATALOG = [
   { id: 'pemuda', nama: 'Pemuda', jenis: 'karakter', file: 'character.glb' },
   { id: 'pemuda-detail', nama: 'Pemuda versi detail', jenis: 'karakter', file: 'pemuda-detail.glb', gerak: 'pemuda' },

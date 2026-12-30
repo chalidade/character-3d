@@ -6,7 +6,7 @@ import { Building } from '../src/building.js';
 import { Horeg } from './horeg.js';
 import { Sirene } from './sirene.js';
 import { Furniture } from '../src/furniture.js';
-import { Pustaka } from './pustaka.js';
+import { Pustaka, gambar } from './pustaka.js';
 import { JENIS, KATALOG } from './katalog.js';
 import { bytes, model } from './pak.js';
 import { Bedah, MODE } from './bedah.js';
@@ -31,7 +31,7 @@ const first = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? (matchMedia
 let ready = null, waiting = null;
 const later = (what) => () => { if (ready) ready[what](); else { waiting = [what]; lib.say(`Sebentar, ${item(first).nama} masih dimuat`); } };
 const lib = new Pustaka({ pick: (id) => { if (ready) ready.choose(id); else { waiting = ['choose', id]; lib.progress(id); lib.say(`Sebentar, menyiapkan ${item(id).nama}`); } }, close: later('close') });
-const title = (id) => { $('#name').textContent = $('#hero').textContent = item(id).nama; $('#face').src = $('#poster').src = `./gambar/${id}.jpg`; };
+const title = (id) => { $('#name').textContent = item(id).nama; $('#hero').textContent = item(id).nama.replace(' versi detail', ''); gambar($('#face'), id); gambar($('#poster'), id); };
 title(first);
 lib.mark([first, 'taman']);
 if (!wanted.length) { $('#gallery').hidden = false; $('#load').hidden = true; }
@@ -43,7 +43,7 @@ const failed = (e) => {
 };
 
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (e) { failed(e); throw e; }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { failed(e); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -67,7 +67,8 @@ function resize() {
   camera.aspect = w / h;
   // what covers a part of the picture pushes him to the middle of the rest
   const sheet = !shown && document.body.classList.contains('sheet') && $('#dock').getBoundingClientRect(), side = sheet && sheet.height > h * 0.9;
-  if (sheet) camera.setViewOffset(w, h, side ? sheet.width / 2 : 0, side ? 0 : sheet.height / 2, w, h);
+  if (shown) camera.setViewOffset(w, h, -w * 0.27, 0, w, h); // the words have the left of the tile
+  else if (sheet) camera.setViewOffset(w, h, side ? sheet.width / 2 : 0, side ? 0 : sheet.height / 2, w, h);
   else camera.clearViewOffset();
   camera.fov = camera.aspect < 0.8 ? 50 : 38;
   camera.updateProjectionMatrix();
@@ -601,8 +602,9 @@ async function start() {
     const head = hero.object.getObjectByName('Head');
     const lying = hero.state === 'down';
     const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
-    const shown = !$('#gallery').hidden && !riding() && !house && !thing; // the window in the library: him alone, waist up, turning a little
-    const view = shown ? { yaw: hero.heading + 0.3 + (still ? 0 : Math.sin(turn += dt * 0.5) * 0.25), pitch: 0.04, dist: 2.7 * near() } : cam;
+    const shown = !$('#gallery').hidden && !riding() && !house && !thing; // the tile in the library: him alone, turning a little
+    $('#win').classList.toggle('live', shown);
+    const view = shown ? { yaw: hero.heading + 0.3 + (still ? 0 : Math.sin(turn += dt * 0.5) * 0.25), pitch: 0.06, dist: 3.3 * near() } : cam;
     const h = hero.floating && hero.info.Float.speed ? head.getWorldPosition(at).y - p.y : riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - view.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (view.dist < 2 ? 0.42 : 0.3) : 0);
     const up = house ? THREE.MathUtils.clamp((view.dist - 13) * 0.3, 0, house.info.size[1] * 0.42) : 0; // from far away, look at the building instead of the feet
     cam.look.lerp(new THREE.Vector3(spot.x, h + up + (riding() ? 0 : p.y), spot.z).addScaledVector(
@@ -628,7 +630,14 @@ async function start() {
   }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let turn = 0;
-  const draw = () => { if (!bedah.draw()) renderer.render(scene, camera); };
+  const alone = () => { // in the library he stands on the dark tile without the park
+    const sky = scene.background, was = scene.children.map((c) => [c, c.visible]);
+    for (const c of scene.children) c.visible = c === hero.object || c.isLight || c === sun.target;
+    scene.background = null; renderer.setClearColor(0, 0);
+    renderer.render(scene, camera);
+    scene.background = sky; for (const [c, v] of was) c.visible = v;
+  };
+  const draw = () => { if (!$('#gallery').hidden) { if ($('#win').classList.contains('live')) alone(); } else if (!bedah.draw()) renderer.render(scene, camera); };
   let last = performance.now();
   let slow = 0;
   const ease = (ms) => { // a phone that can't keep up gets fewer pixels, not a stutter
