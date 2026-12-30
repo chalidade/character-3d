@@ -54,8 +54,7 @@ def jaw(t):
     piece = up[inv]; upper = np.zeros(len(P), bool)
     for c in np.unique(piece):
         on = piece == c; lo, hi = P[on, 1].min(), P[on, 1].max(); upper[on] = (lo + hi) / 2 > 1.5615 if hi - lo < .02 else P[on, 1] > 1.562
-    for n, d in t.shapes.items(): d[:] = 0
-    if "mouthOpen" in t.shapes: t.shapes["mouthOpen"][~upper] = [0, -.0225, -.010]
+    d = np.zeros_like(P); d[~upper] = [0, -.0225, -.010]; t.shapes.clear(); t.shapes["mouthOpen"] = d      # nothing else moves them, and every shape costs memory on a phone
     P += np.where(upper[:, None], [0, -.0050, .0015], [0, -.0055, -.0010])
 
 
