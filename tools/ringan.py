@@ -26,7 +26,7 @@ DROP = {"Teeth", "Tongue", "Lashes", "Whiskers", "Buckle"}
 SHAPES = ("blinkL", "blinkR", "blink", "mouthOpen", "smile", "browDown")
 BUDGET = 10000
 # those that need more than the usual care: more triangles, parts kept finer, and a collar: on which part, above which height
-CARE = {**{f"anak-sd-{n}": dict(budget=13000, fine=dict(Skin=.13), lids=True, pad=8) for n in ("cepak", "poni", "kuncir", "bob")},      # round faces that are seen from close by
+CARE = {**{f"anak-sd-{n}": dict(budget=16200, fine=dict(Skin=.075, Locks=.45, HairClip=.12, HairTie=.3, HairCap=.55), lids=True, pad=8, sharp={"Locks"}) for n in ("cepak", "poni", "kuncir", "bob")},      # round faces that are seen from close by
         "ular-welang": dict(budget=9000), **{n: dict(budget=13000, cap=.045, leave={"Bulu"}, fine=dict(Kepala=.3, Emas=.4, Teeth=.35, Daun=2., Ranting=2.)) for n in ("buto-ijo-klasik", "buto-ijo-raksasa", "buto-ijo-hutan", "genderuwo-hutan", "genderuwo-beringin", "genderuwo-pendekar")}, **{f"ular-{n}": dict(budget=9000) for n in ("sanca", "naga", "kobra")}, "ibu-kos": dict(budget=15000, fine=dict(Robe=.3, Collar=.01, Bow=.12, RollerA=.6, RollerB=.6, RollerC=.6), collar=("Robe", 1.2)),
         **{f"banaspati-{n}": dict(budget=b, cap=.06, shine=True, fine=dict(Kepala=.3, Teeth=.5, Api=1.6, Kuku=.6)) for n, b in (("kepala", 13000), ("merangkak", 19000), ("raksasa", 20000))},
         **{f"pembunuh-{n}": dict(budget=12500, fine=dict(Mask=.12, Skin=.15)) for n in ("jubah", "taktis", "compang")}, **{f"biarawati-{n}": dict(budget=11500, fine=dict(Skin=.22, Wimpel=.35, Beads=.4, Kalung=.4, Untaian=.4)) for n in ("retak", "cakar", "bayangan")},
@@ -131,6 +131,7 @@ def light(src, out, lent):
             area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum()
             size = 8 if pic is None else 1024 if name in ("Skin", "Fur") else 512 if area > .45 else 256 if area > .06 or name == "Skull" else 128
             if name == "Eyes": size = 128
+            if name in care.get("sharp", ()): size = 1024
             if name == "Feathers": size = 1024                  # birds are small, but looked at from close by
             if name.startswith(("Wing", "Covert", "Tail")) and pic is not None: size = 256
             if pic is None:

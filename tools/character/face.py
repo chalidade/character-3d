@@ -47,11 +47,11 @@ def narrow(x):
     return cx + np.sign(x - cx) * np.interp(np.abs(x - cx), d, far)
 
 
-def features(x, y, room=1., nose_=1.):
+def features(x, y, room=1., nose_=1., mesh=False):
     """1 on the eyes, brows, nose tip and lips of the portrait, 0 on bare skin."""
     d = np.abs(x - EYES[:, 0].mean()); e = (EYES[1, 0] - EYES[0, 0]) / 2; nose = np.mean(NOSTRILS, 0)[1]
     spots = [((d - e) / 72, (y - EYES[0, 1]) / 36), ((d - e) / 86, (y - EYES[0, 1] + BROW[0]) / BROW[1]), (d / 60, (y - nose + 6) / 30), (d / (94 * SMALL), (y - MOUTH) / 40)]
-    return np.max([(1 - smooth(np.hypot(a, b) / room, .80, 1.35)) * k for (a, b), k in zip(spots, (1, 0, 0, 0) if DRAW else (1, 1, nose_, 1))], 0)
+    return np.max([(1 - smooth(np.hypot(a, b) / room, .80, 1.35)) * k for (a, b), k in zip(spots, (1, 0, 0, 0) if DRAW and not mesh else (1, 1, nose_, 1))], 0)
 
 
 class Face:
@@ -167,7 +167,7 @@ class Face:
         """Iron the folds beside nose and mouth and the hollows of the cheeks out of the mesh."""
         e = np.array([(a, c) for f in faces for a, c in zip(f, f[1:] + f[:1])]); e = np.vstack([e, e[:, ::-1]]); n = len(base)
         deg = np.maximum(np.bincount(e[:, 0], minlength=n), 1); q = self.to_img(base[:, :2]); z = base[:, 2] - self.mid[2]
-        k = SOFT * (1 - features(q[:, 0], q[:, 1], 1.15, 1 - BUTTON)) * smooth(z, -1.0, -.6) * smooth(base[:, 1], self.mid[1] - 1.25, self.mid[1] - .95) * (1 - smooth(base[:, 1], self.mid[1] + .5, self.mid[1] + .9)) * (np.abs(base[:, 0]) < .95) * (np.bincount(e[:, 0], minlength=n) > 0)
+        k = SOFT * (1 - features(q[:, 0], q[:, 1], 1.15, 1 - BUTTON, mesh=True)) * smooth(z, -1.0, -.6) * smooth(base[:, 1], self.mid[1] - 1.25, self.mid[1] - .95) * (1 - smooth(base[:, 1], self.mid[1] + .5, self.mid[1] + .9)) * (np.abs(base[:, 0]) < .95) * (np.bincount(e[:, 0], minlength=n) > 0)
         for step in (.55, -.50) * 14:                       # there and back, so that the face does not shrink
             avg = np.stack([np.bincount(e[:, 0], base[e[:, 1], i], n) / deg for i in range(3)], 1)
             base += (avg - base) * (step * k)[:, None]
@@ -343,7 +343,7 @@ def close_mouth(img, area, seam, corners, upper, teeth, lower, half_width, lips,
     return out * (1 - .45 * line - .13 * under)[..., None]
 
 
-def draw_features(img, lips=(62, 13, 17), curl=7, tint=(.86, .60, .57), brow=(64, 14, 6), brow_half=(58, 64), brow_dark=.80, blush=.0):
+def draw_features(img, lips=(56, 15, 20), curl=5, tint=(.93, .70, .68), brow=(58, 9, 9), brow_half=(58, 64), brow_dark=.72, blush=.0):
     """Soft brows and a small closed mouth painted on clean skin, in portrait pixels.
 
     lips: half width, height of the upper and of the lower lip. curl: how far the corners rise. tint: lip colour against the skin.
@@ -356,7 +356,7 @@ def draw_features(img, lips=(62, 13, 17), curl=7, tint=(.86, .60, .57), brow=(64
     shade = np.where(y < seam, .92, 1.0 + .07 * np.exp(-((y - seam - low * .5) / (low * .25)) ** 2 - (u / .45) ** 2))
     img = img * (1 - k[..., None] * (1 - np.array(tint) * shade[..., None]))
     line = np.exp(-((y - seam) / 1.9) ** 2) * (1 - smooth(np.abs(u), .84, 1.06)); under = np.exp(-((y - bottom - 7) / 6) ** 2) * np.clip(1 - np.abs(u) / .6, 0, 1)
-    img = img * (1 - line[..., None] * np.array([.42, .55, .55]) - .07 * under[..., None])
+    img = img * (1 - line[..., None] * np.array([.40, .52, .52]) - .06 * under[..., None])
     t = (d - e + brow_half[0]) / sum(brow_half); q = np.clip(t, 0, 1); mid = EYES[0, 1] - brow[0] - brow[1] * np.sin(np.pi * q ** .85 * .82) + 1.5 * q
     thick = brow[2] * (.80 + .45 * np.sin(np.pi * np.clip(q + .12, 0, 1))) * (1 - .55 * q ** 3)
     rng = np.random.default_rng(3); hairs = gaussian_filter(rng.normal(size=(h, w)).astype(np.float32), (.8, 3)); hairs /= hairs.std()
