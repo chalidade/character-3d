@@ -97,7 +97,8 @@ test('one-shots return to idle and a full spin ends where it began', () => {
 test('expressions use shapes the model has, blend in and expire', () => {
   const c = make();
   for (const [name, shapes] of Object.entries(EXPRESSIONS)) {
-    for (const s in shapes) assert.ok(s in c.face, `${name} needs the face shape ${s}`);
+    const own = Object.keys(shapes).filter((s) => !/[LR]$/.test(s)); // one-sided shapes exist only on the close-up copy
+    for (const s of own) assert.ok(s in c.face, `${name} needs the face shape ${s}`);
   }
   assert.equal(c.express('nope'), false);
   c.express('sad', 1); run(c, 0.9);
@@ -158,7 +159,7 @@ test('every character file has what the controller cannot do without', async () 
   for (const k of KATALOG.filter((k) => ['karakter', 'baju', 'hantu', 'hewan'].includes(k.jenis))) {
     const b = await readFile(new URL(`../assets/${k.file}`, import.meta.url));
     const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
-    if (k.jenis === 'baju') { // the first character in other clothes, who moves with his movements
+    if (k.jenis === 'baju' || k.gerak) { // the first character in other clothes, who moves with his movements
       assert.ok(!g.animations && g.skins[0].joints.map((j) => g.nodes[j].name).join() === json.skins[0].joints.map((j) => json.nodes[j].name).join(), k.id);
       continue;
     }
@@ -189,7 +190,7 @@ test('light copies share the bones, are small, and bring only the movements that
   const read = async (path) => { const b = await readFile(new URL(path, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
   const bones = (g) => g.skins[0].joints.map((j) => g.nodes[j].name).join();
   const { KATALOG } = await import('../demo/katalog.js');
-  for (const k of KATALOG.filter((k) => ['karakter', 'baju', 'hantu', 'hewan'].includes(k.jenis))) {
+  for (const k of KATALOG.filter((k) => ['karakter', 'baju', 'hantu', 'hewan'].includes(k.jenis) && !k.gerak)) { // the close-up copy is the same man: far away he is Pemuda
     const [g, size] = await read(`../assets/ringan/${k.file}`), clips = (g.animations ?? []).map((a) => a.name);
     assert.ok(size < (/^(buto|genderuwo|rangda|banaspati)/.test(k.id) ? 1.5e6 : 1e6), k.id); // giants fill the screen and bring their own movements
     assert.equal(g.meshes[0].primitives.length, 1);
@@ -409,4 +410,15 @@ test('a traffic light goes round by itself, and a handle slides out', () => {
   suitcase.use();
   for (let i = 0; i < 90; i++) suitcase.update(1 / 30);
   assert.ok(Math.abs(handle.position.y - 1) < 1e-3);
+});
+
+test('the close-up copy is Pemuda: same parts, same shirt picture, every expression', async () => {
+  const b = await readFile(new URL('../assets/pemuda-detail.glb', import.meta.url)), g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+  for (const m of json.meshes) assert.ok(g.meshes.some((q) => q.name === m.name), m.name); // the game changes his clothes by these names
+  const shapes = g.meshes.find((m) => m.name === 'Body').extras.targetNames, eyes = g.meshes.find((m) => m.name === 'Eyes').extras.targetNames;
+  for (const n of json.meshes.find((m) => m.name === 'Body').extras.targetNames) assert.ok(shapes.includes(n), n);
+  for (const e of Object.values(EXPRESSIONS)) for (const n of Object.keys(e)) assert.ok(shapes.includes(n) || eyes.includes(n), n);
+  for (const n of ['lookLeft', 'lookRight', 'lookUp', 'lookDown']) assert.ok(eyes.includes(n), n);
+  assert.ok(g.materials.filter((m) => m.extras?.detail).length >= 4);
+  assert.ok(b.length < 12e6);
 });
