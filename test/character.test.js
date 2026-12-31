@@ -425,7 +425,7 @@ test('the close-up copy is Pemuda: same parts, same shirt picture, every express
 
 test('the engine made close-up copies of others too: their own bones and parts, every expression', async () => {
   const read = async (n) => { const b = await readFile(new URL(`../assets/${n}.glb`, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
-  for (const n of ['ibu', 'bu-tini', 'bang-rompal']) {
+  for (const n of ['ibu', 'bu-tini', 'bang-rompal', 'freekitiew']) {
     const [[a], [b, size]] = [await read(n), await read(`${n}-detail`)], name = (g) => g.skins[0].joints.map((j) => g.nodes[j].name);
     assert.deepEqual(name(b), name(a)); assert.ok(size < 11e6);
     for (const m of a.meshes) assert.ok(b.meshes.some((q) => q.name === m.name), `${n}: ${m.name}`);

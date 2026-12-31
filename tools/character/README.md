@@ -66,6 +66,7 @@ Setelan lain: `portrait.ease` memindahkan hidung, mulut, dan dagu dari potret ka
 - Berlaku untuk semua karakter orang di `characters/`. Semua orang dibentuk dari satu tubuh, jadi letak mata, bibir, dan pipi di gambar kulitnya sama. Hewan, kendaraan, dan foto tidak bisa.
 - Umur, jenis kelamin, dan brewok dibaca dari `characters/<nama>.json`. Kalau perlu disetel sendiri, tambahkan `"detail": { "age": 0.4, "beard": false }`.
 - Bekas luka: `"detail": { "scars": [[[[x, y], ...], lebar]] }`, letak dan lebar dalam meter di wajah karakter utama (lihat `bang-rompal.json`).
+- Orang dengan riasan (lihat `riasan` di `wear_lapangan.py`): buat dulu model polosnya dengan `"riasan": {"mata": 0, "pipi": 0, "bibir": 0, "tinta_alis": 0}` di salinan json-nya, lalu sebutkan sebagai berkas ketiga: `python3 tools/character/nyata.py assets/freekitiew.glb assets/freekitiew-detail.glb /tmp/polos.glb`. Kulitnya dibaca dari yang polos, riasannya dipasang di atas pori dan rambut alis.
 - Waktunya sekitar satu menit dan memorinya sekitar 6 GB per orang. Hasilnya 6 sampai 10 MB, tanpa gerakan.
 - Selalu periksa wajahnya dari depan, menyamping, dan waktu tertawa sebelum dipakai. Rambut panjang dan kain dihaluskan saja, bentuknya tetap mengikuti model biasanya.
 

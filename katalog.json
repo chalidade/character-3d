@@ -2383,6 +2383,18 @@
    "coba": "https://3d.covatom.com/#freekitiew"
   },
   {
+   "id": "freekitiew-detail",
+   "nama": "Freekitiew versi detail",
+   "jenis": "karakter",
+   "kelas": "Character",
+   "file": "assets/freekitiew-detail.glb",
+   "ukuran": 9889496,
+   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/freekitiew-detail.glb",
+   "gambar": "https://3d.covatom.com/gambar/freekitiew-detail.webp",
+   "coba": "https://3d.covatom.com/#freekitiew-detail",
+   "gerak": "assets/character.glb"
+  },
+  {
    "id": "pawang-hujan",
    "nama": "Pawang hujan",
    "jenis": "karakter",

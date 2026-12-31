@@ -115,7 +115,8 @@ def cheeks(body, can, times):
     body.normal = normals(m.pos, m.tri)
 
 
-def main(src, out):
+def main(src, out, bare=None):
+    """bare: the same person built without make-up. The skin is read from that one, and the make-up goes on top at the end."""
     name = Path(src).stem; who = None if name == MAIN.stem else know(name); f = File(src); g = GLB(); g.g["asset"]["generator"] = "character-3d tools/character/nyata.py"
     joints = f.g["skins"][0]["joints"]; nodes = f.g["nodes"]; g.g["nodes"] = [dict(n) for n in nodes[:len(joints)]]; g.joint0 = 0; assert joints == list(range(len(joints)))
     g.g["scenes"][0]["nodes"] = [i for i in f.g["scenes"][0]["nodes"] if i < len(joints)]
@@ -135,7 +136,10 @@ def main(src, out):
     hand = np.zeros((len(per), 1)); hand[body.mesh.uvt.ravel(), 0] = body.w[:, [i for n, i in bone.items() if "Hand" in n]].sum(1)[body.mesh.tri.ravel()]
     tip = np.zeros((len(per), 1)); tip[body.mesh.uvt.ravel(), 0] = body.w[:, [i for n, i in bone.items() if n.endswith("3") and "Hand" in n]].sum(1)[body.mesh.tri.ravel()]
     R, hit = raster(body.mesh.uv, body.mesh.uvt, np.column_stack([old, per, nor, hand, tip, dark]), WIDE // 2)
-    colour, relief, rough = nyata_kulit.paint(pic("Body"), R, hit, WIDE, who)
+    old_skin = pic("Body")
+    if bare:
+        b = File(bare); bm = b.g["materials"][next(m for m in b.g["meshes"] if m["name"] == "Body")["primitives"][0]["material"]]; who["made_up"] = old_skin; old_skin = np.asarray(b.image(bm["pbrMetallicRoughness"]["baseColorTexture"]["index"]))
+    colour, relief, rough = nyata_kulit.paint(old_skin, R, hit, WIDE, who)
     skin = g.material("Skin", g.texture(colour, quality=92), rough=1, normal=g.texture(relief, quality=90), roughmap=g.texture(rough, quality=88)); g.g["materials"][skin]["extras"] = dict(detail=1, **(dict(folds=.18) if who else {}))
     if who:                                                  # fitting a face to a drawing pulled the rows of teeth apart: take the main character's, at this mouth
         r = File(MAIN); wide = np.ptp(part["Teeth"].mesh.pos[:, 0]); real = lambda n: part[n].mesh.share(r.acc(next(m for m in r.g["meshes"] if m["name"] == n)["primitives"][0]["attributes"]["POSITION"]))
@@ -154,4 +158,4 @@ def main(src, out):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

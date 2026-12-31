@@ -105,6 +105,8 @@ def paint(old, R, hit, side, who=None):
     # --- take the drawn hair off the skin
     brow = head * (ax > .008) * (ax < .064) * (Y > 1.638) * (Y < 1.668) * (Z > .09); brow_ink = smooth(.55 - lum, 0, .2) * brow
     part = cv2.connectedComponents(cv2.dilate((brow_ink > .4).astype(np.uint8), np.ones((9, 9))))[1]; size = np.bincount(part.ravel()); size[0] = 0; brow_ink = brow_ink * (cv2.dilate(np.isin(part, np.argsort(size)[-2:]).astype(np.uint8), np.ones((15, 15))) > 0)
+    if who and "made_up" in who:                             # painted brows: far darker than the shadow on the lids. A few hairs of the person's own lie under them
+        over = cv2.remap(who["made_up"], uv[..., 0], uv[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32).mean(-1) / 255; brow_ink = smooth(.40 - over / np.maximum(lum, .05), 0, .10) * head * (ax > .008) * (ax < .064) * (Y > 1.630) * (Y < 1.672) * (Z > .09)
     brow = np.maximum(smooth(blur(brow_ink.astype(np.float32), 10), .01, .1), 0)
     shaven, folds = None, None
     if who:
@@ -188,4 +190,8 @@ def paint(old, R, hit, side, who=None):
     h = blur(h.astype(np.float32), .8); gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, scale=1 / 8), cv2.Sobel(h, cv2.CV_32F, 0, 1, scale=1 / 8); n = np.dstack([-gx * .42, gy * .42, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     rough = .56 - .15 * oily - .16 * lip + .05 * noise(rng, shape, 9) * bare + .10 * pore * face + .12 * net * .5 + .05 * lip * crease - .10 * spot(.034, 1.617, .02, .004) + .25 * np.maximum(full, brows * .6); rough += .10 * (1 - smooth(Y, 1.50, 1.53)) * (1 - hand); rough -= .14 * cut; rough = np.clip(rough, .24, .95)
     pic = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); small = cv2.resize(np.dstack([np.ones_like(rough), rough, lip]), (side // 2, side // 2), interpolation=cv2.INTER_AREA); up_, other = creases(side) if not who else (up_, other); small[..., 0], small[..., 2] = (cv2.resize(a, (side // 2, side // 2), interpolation=cv2.INTER_AREA) for a in (up_, other))
+    if who and "made_up" in who:                             # stage make-up: what it does to the plain skin, on top of pores and hairs
+        full_, none = (blur(cv2.remap(a, uv[..., 0], uv[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) / 255, 1.2) for a in (who["made_up"], old)); skin = skin * np.clip(full_ / np.maximum(none, .03), .05, 1.6)
+        m_ = blur((np.exp(-(ax / .034) ** 8 - ((Y - 1.549) / .017) ** 8) * (Z > .06) * smooth(np.abs(full_ - none).max(-1), .02, .08)).astype(np.float32), 2)[..., None]; skin = skin * (1 - m_) + full_ * np.clip(skin / np.maximum(blur(skin, 9), .03), .75, 1.3).mean(-1, keepdims=True) * m_      # the lips are covered: the paint's colour, the skin's lines
+        small[..., 1] += .13 * cv2.resize(face * (1 - lip), (side // 2, side // 2), interpolation=cv2.INTER_AREA)      # powder takes the shine off
     return pic(skin), pic(n * .5 + .5), pic(small)

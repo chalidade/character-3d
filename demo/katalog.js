@@ -214,6 +214,7 @@ export const KATALOG = [
   { id: 'bos-mafia', nama: 'Bos mafia', jenis: 'karakter', file: 'bos-mafia.glb' },
   { id: 'tangan-kanan-mafia', nama: 'Tangan kanan bos mafia', jenis: 'karakter', file: 'tangan-kanan-mafia.glb' },
   { id: 'freekitiew', nama: 'Freekitiew', jenis: 'karakter', file: 'freekitiew.glb' },
+  { id: 'freekitiew-detail', nama: 'Freekitiew versi detail', jenis: 'karakter', file: 'freekitiew-detail.glb', pinjam: true },
   { id: 'pawang-hujan', nama: 'Pawang hujan', jenis: 'karakter', file: 'pawang-hujan.glb' },
   { id: 'pekerja-apd', nama: 'Pekerja APD lengkap', jenis: 'karakter', file: 'pekerja-apd.glb' },
   { id: 'kantor-polisi', nama: 'Kantor polisi', jenis: 'bangunan', file: 'kantor-polisi.glb' },
