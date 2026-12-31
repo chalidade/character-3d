@@ -576,6 +576,17 @@
    "coba": "https://3d.covatom.com/#rangda-murka"
   },
   {
+   "id": "kuntilanak-sobek",
+   "nama": "Kuntilanak mulut sobek",
+   "jenis": "hantu",
+   "kelas": "Character",
+   "file": "assets/kuntilanak-sobek.glb",
+   "ukuran": 7903880,
+   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/kuntilanak-sobek.glb",
+   "gambar": "https://3d.covatom.com/gambar/kuntilanak-sobek.webp",
+   "coba": "https://3d.covatom.com/#kuntilanak-sobek"
+  },
+  {
    "id": "kucing-oren",
    "nama": "Kucing oren",
    "jenis": "hewan",
@@ -2370,6 +2381,28 @@
    "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/freekitiew.glb",
    "gambar": "https://3d.covatom.com/gambar/freekitiew.webp",
    "coba": "https://3d.covatom.com/#freekitiew"
+  },
+  {
+   "id": "pawang-hujan",
+   "nama": "Pawang hujan",
+   "jenis": "karakter",
+   "kelas": "Character",
+   "file": "assets/pawang-hujan.glb",
+   "ukuran": 8582592,
+   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/pawang-hujan.glb",
+   "gambar": "https://3d.covatom.com/gambar/pawang-hujan.webp",
+   "coba": "https://3d.covatom.com/#pawang-hujan"
+  },
+  {
+   "id": "pekerja-apd",
+   "nama": "Pekerja APD lengkap",
+   "jenis": "karakter",
+   "kelas": "Character",
+   "file": "assets/pekerja-apd.glb",
+   "ukuran": 9494416,
+   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/pekerja-apd.glb",
+   "gambar": "https://3d.covatom.com/gambar/pekerja-apd.webp",
+   "coba": "https://3d.covatom.com/#pekerja-apd"
   },
   {
    "id": "kantor-polisi",
