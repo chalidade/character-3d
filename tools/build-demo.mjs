@@ -19,6 +19,7 @@ await Promise.all([
   cp(new URL('demo/park.hdr.jpg', root), new URL('dist/park.hdr.jpg', root)),
   cp(new URL('demo/huruf/', root), new URL('dist/huruf/', root), { recursive: true }),
   cp(new URL('demo/pratinjau.jpg', root), new URL('dist/pratinjau.jpg', root)),
+  cp(new URL('docs/video/peluncuran.mp4', root), new URL('dist/video/peluncuran.mp4', root)), // the README links to it here, where a browser plays it
   cp(new URL('katalog.json', root), new URL('dist/katalog.json', root)),          // the same list for programs and AI assistants
   cp(new URL('AGENTS.md', root), new URL('dist/llms.txt', root)),
   cp(new URL('demo/pindah.html', root), new URL('dist/pindah.html', root)),      // simpanan game dari alamat lama

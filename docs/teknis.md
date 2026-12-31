@@ -1,0 +1,94 @@
+# Catatan teknis
+
+## Pakai di project three.js
+
+Cara termudah: ambil file yang dibutuhkan dengan `tools/ambil.mjs` (lihat [pakai.md](pakai.md)). Bisa juga salin `assets/character.glb`, `src/character.js`, `src/materials.js`, `LICENSE.md`, dan `CREDITS.md` ke project tujuan.
+
+```js
+import { Character } from './aset-3d/src/character.js';
+
+const orang = await Character.load('/character.glb');
+scene.add(orang.object);
+
+// setiap frame
+orang.move(x, z, lari);   // arah di dunia, (0, 0) berarti berhenti
+orang.update(dt);
+
+// kapan saja
+orang.jump();
+orang.wave();
+orang.dance();
+orang.spin(Math.PI / 2);
+orang.sit({ position: new THREE.Vector3(2, 0, 1), heading: 0 });
+orang.stand();
+orang.express('happy');    // neutral, happy, sad, angry, surprised, thinking; null = ikut gerakan
+orang.express('sad', 3);  // kembali biasa setelah 3 detik
+orang.talk(4);            // mulut bergerak 4 detik
+orang.act('Scold');       // gerakan khusus, hanya untuk yang punya (lihat Animasi)
+orang.addEventListener('activity', (e) => console.log(e.activity));
+```
+
+Naik kendaraan:
+
+```js
+import { Vehicle } from './aset-3d/src/vehicle.js';
+
+const motor = await Vehicle.load('/motor-matic.glb');
+scene.add(motor.object);
+orang.ride(motor.body, 'RideScooter', motor.info.seat); // RideTrail, Pedal (becak), Drive (mobil)
+motor.parked = false;
+motor.speed = 6;     // m/detik
+motor.steer = 0.3;   // -1 kanan, 1 kiri
+motor.update(dt, orang); // setiap frame, sebelum orang.update(dt)
+orang.leave();       // turun
+```
+
+`orang.crawl()` membuat karakter merangkak dan `orang.sitFloor()` duduk di lantai, kalau klipnya ada.
+
+Tinggi kursi yang pas ada di `orang.info.SitIdle.seat` (meter). Karakter tidak mengurus tabrakan; contohnya ada di `demo/main.js`.
+
+Kalau warna baju diganti dengan `material.clone()`, panggil `refineMaterials(orang.object)` dari `src/materials.js` sesudahnya.
+
+## Pakai di engine lain
+
+Impor `assets/character.glb` seperti model biasa (Godot dan Blender langsung bisa, Unity lewat paket glTFast, Unreal lewat glTF Importer). Model, rangka, animasi, ekspresi, dan teksturnya ikut. Kontrol gerak dan efek di `src/` hanya untuk three.js, jadi di engine lain perlu dibuat ulang.
+
+## Animasi
+
+`Idle`, `Walk`, `Run`, `SitDown`, `SitIdle`, `StandUp`, `Jump`, `Wave`, `Dance`, `Punch`, `Kick`, `HitReact`, `Fall`, `Lying`, `GetUp`, `HandsUp`, `RideScooter`, `RideTrail`, `Pedal`, `Drive`. Jalan dan lari diam di tempat; kecepatan aslinya (m/detik) tersimpan di `extras.speed` tiap animasi. Nama tulang mengikuti Mixamo (`Hips`, `Spine`, `LeftArm`, ...), tetapi pose dasarnya berbeda, jadi animasi Mixamo perlu di-retarget dulu.
+
+Gerakan khusus, dipanggil dengan `act(nama)` dan bernilai `false` kalau orangnya tidak punya: `Scold` (ibu kos), `Cheer` (wisudawan, wisudawati, sambil mengangkat ijazah), `Salute` (manusia silver), `Direct`, `Phone`, `Count` (tukang parkir), `Greet` (memberi salam: Ibu, Bapak petani, ibu belanja), `Selfie` dan `Peace` (mbak-mbak muda: foto selfie dan pose dua jari), `Sweep` (Ibu menyapu), `Hoe` (Bapak petani mencangkul), `Smoke` (Om Gun merokok). Barang yang selalu dibawa (`Bawaan_*`: tas belanja, karung) disembunyikan saat kedua tangan dipakai, misalnya naik motor. Barang di tangan hanya muncul selama gerakan itu. Anak-anak tidak punya gerakan berkelahi, terluka, atau mengemudi.
+
+## Ekspresi
+
+Model punya 13 bentuk wajah (morph target): `blinkL`, `blinkR`, `eyesWide`, `squint`, `browUp`, `browInnerUp`, `browDown`, `smile`, `frown`, `mouthOpen`, `mouthWide`, `pucker`, `sneer`. Campuran untuk tiap ekspresi ada di `EXPRESSIONS` di `src/character.js`. Kedipan jalan sendiri.
+
+## Tampilan realistis
+
+Hasil terbaik butuh `scene.environment` dari foto HDR, satu `DirectionalLight` dengan bayangan, dan renderer dengan `antialias: true` (ujung rambut memakainya). Contohnya ada di `demo/main.js`. Relief kulit, kilap kulit, dan bayangan di lipatan tersimpan di GLB, jadi ikut terbawa ke engine lain. Efek di `src/materials.js` hanya untuk three.js.
+
+## Membuat ulang model
+
+Lihat [tools/character/README.md](../tools/character/README.md). Sumber data dan lisensinya ada di [CREDITS.md](../CREDITS.md).
+
+## Ukuran halaman demo
+
+Halaman GitHub Pages paling besar 1 GB. Karena itu `npm run build` menaruh model di `dist/` dalam bentuk `.pak` (`tools/pak.mjs`): bagian yang dipakai beberapa model disimpan sekali saja, sisanya dikompres. `demo/pak.js` menyusunnya kembali. Tampilannya sama: gambarnya tidak berubah satu piksel pun, letak titik hanya dibulatkan ke 0,03 mm terdekat. File `.glb` di `assets/` tidak berubah, jadi game dan proyek lain tetap memakainya seperti biasa.
+
+## Tombol di demo
+
+| Tombol | Gerakan |
+| --- | --- |
+| W A S D atau panah | jalan |
+| Shift | lari |
+| Spasi | lompat |
+| E | duduk di kursi terdekat, atau berdiri |
+| Q | berputar 360° |
+| 1 / 2 | melambai / joget |
+| F | dekatkan kamera ke wajah |
+| 3 / 4 / 5 / 6 | senyum / sedih / marah / kaget |
+| 7 | ngomong |
+| J / K | pukul / tendang |
+| H / L / U | kena pukul / jatuh dan bangun / angkat tangan |
+| R | naik atau turun kendaraan |
+| O / B | buka tutup pintu / bagasi |

@@ -6,8 +6,8 @@ Repo ini adalah pustaka 500+ aset 3D khas Indonesia dalam format GLB: karakter d
 
 1. **Jangan clone repo ini.** Ukurannya sekitar 2 GB. Ambil hanya file yang dibutuhkan.
 2. **Jangan menebak nama file.** Baca daftarnya dulu: `https://raw.githubusercontent.com/chalidade/character-3d/main/katalog.json`.
-3. **Lisensi nonkomersial.** Gratis untuk pemakaian nonkomersial dengan kredit. Kalau penggunamu mau menjual atau mencari uang dari hasilnya, beri tahu bahwa perlu izin tertulis dulu (lihat `LICENSE.md`).
-4. **Selalu tulis kredit** di tempat yang terlihat pengguna (layar kredit, halaman Tentang, atau README): `Karakter 3D oleh chalidade, https://github.com/chalidade/character-3d (CC BY-NC 4.0)`.
+3. **Boleh komersial, tidak boleh dijual ulang.** Asetnya gratis dipakai di game atau karya lain, termasuk yang dijual. Yang dilarang hanya menjual aset 3D-nya sendiri, satuan atau dalam paket. Kalau penggunamu mau itu, beri tahu bahwa perlu izin (lihat `LICENSE.md`).
+4. **Selalu tulis kredit** di tempat yang terlihat pengguna (layar kredit, halaman Tentang, atau README): `Aset 3D oleh chalidade, https://github.com/chalidade/character-3d`.
 
 ## 1. Cari aset
 
@@ -81,14 +81,14 @@ Yang sering dipakai:
 - **Vehicle:** `parked = false`, `speed` (m/detik), `steer` (-1 kanan sampai 1 kiri), `door(nama)`, `use()` untuk sirene atau lampu, lalu `update(dt, pengendara)`. Naik: `orang.ride(motor.body, 'RideScooter', motor.info.seat)`; klip lain: `RideTrail`, `Pedal` (becak), `Drive` (mobil).
 - **Building dan Furniture:** `use()` membuka pintu atau menyalakan alat, `seats` memberi tempat duduk untuk `orang.sit(seat)`, `keepOut(titik)` menahan pemain agar tidak menembus dinding, `lights = 1` menyalakan jendela malam hari.
 
-Karakter tidak mengurus tabrakan dan kamera. Contoh lengkapnya ada di `demo/main.js`, dan penjelasan tiap aset ada di `README.md`.
+Karakter tidak mengurus tabrakan dan kamera. Contoh lengkapnya ada di `demo/main.js`, dan penjelasan tiap aset ada di `docs/aset.md`.
 
 Supaya tampak bagus: `scene.environment` dari HDR, satu `DirectionalLight` dengan bayangan, dan `new THREE.WebGLRenderer({ antialias: true })`.
 
 ## 4. Engine lain
 
-Unity (paket glTFast), Godot, Unreal (glTF Importer), dan Blender bisa membuka file GLB langsung: model, rangka, animasi, ekspresi wajah, dan teksturnya ikut. Kode di `src/` hanya untuk three.js, jadi kontrol geraknya perlu dibuat ulang di engine tersebut. Nama klip animasi ada di bagian "Animasi" di `README.md`.
+Unity (paket glTFast), Godot, Unreal (glTF Importer), dan Blender bisa membuka file GLB langsung: model, rangka, animasi, ekspresi wajah, dan teksturnya ikut. Kode di `src/` hanya untuk three.js, jadi kontrol geraknya perlu dibuat ulang di engine tersebut. Nama klip animasi ada di bagian "Animasi" di `docs/teknis.md`.
 
 ## Mengubah repo ini sendiri
 
-Aset baru didaftarkan di `demo/katalog.js`. Setelah itu jalankan `node tools/gambar.mjs <id>` (gambar kecilnya) dan `node tools/katalog-json.mjs` (daftar untuk mesin), lalu `npm test`.
+Aset baru didaftarkan di `demo/katalog.js`. Setelah itu jalankan `node tools/gambar.mjs <id>` (gambar kecilnya), `node tools/katalog-json.mjs` (daftar untuk mesin), dan `node tools/kartu.mjs` (angka dan kartu di README), lalu `npm test`.

@@ -11,8 +11,8 @@ const MODUL = { Character: 'src/character.js', Vehicle: 'src/vehicle.js', Buildi
 export function katalog(root = new URL('..', import.meta.url)) {
   return {
     nama: 'character-3d', halaman: PAGE, repo: 'https://github.com/chalidade/character-3d', panduan: `${RAW}AGENTS.md`,
-    lisensi: 'CC BY-NC 4.0 untuk model, PolyForm Noncommercial 1.0.0 untuk kode. Pemakaian komersial perlu izin tertulis.',
-    kredit: 'Karakter 3D oleh chalidade, https://github.com/chalidade/character-3d (CC BY-NC 4.0)',
+    lisensi: 'Boleh dipakai gratis, termasuk di karya komersial, asal menulis kredit. Aset 3D-nya tidak boleh dijual ulang. Lengkapnya di LICENSE.md.',
+    kredit: 'Aset 3D oleh chalidade, https://github.com/chalidade/character-3d',
     jenis: JENIS, modul: MODUL,
     aset: KATALOG.filter((k) => k.file).map((k) => {
       const kelas = KELAS[k.jenis] ?? 'Furniture';
