@@ -62,12 +62,12 @@ orang.move(x, z, lari);
 orang.update(dt);
 ```
 
-Contoh kendaraan, bangunan, dan daftar gerakannya ada di [AGENTS.md](../AGENTS.md) dan [README.md](../README.md).
+Contoh kendaraan, bangunan, dan daftar gerakannya ada di [AGENTS.md](../AGENTS.md) dan [teknis.md](teknis.md).
 
 **Engine lain.** Unity (lewat paket glTFast), Godot, Unreal, dan Blender bisa langsung membuka file GLB-nya. Model, rangka, animasi, dan ekspresi wajahnya ikut. Kode kontrolnya hanya untuk three.js.
 
 ## Syarat pakai
 
-- Gratis untuk pemakaian nonkomersial, asal menulis kredit: `Karakter 3D oleh chalidade, https://github.com/chalidade/character-3d (CC BY-NC 4.0)`.
-- Kalau hasilnya dijual atau menghasilkan uang (termasuk dari iklan), minta izin dulu. Caranya ada di [LICENSE.md](../LICENSE.md).
+- Gratis, termasuk untuk karya komersial, asal menulis kredit: `Aset 3D oleh chalidade, https://github.com/chalidade/character-3d`.
+- Aset 3D-nya sendiri tidak boleh dijual ulang, satuan atau dalam paket. Lengkapnya di [LICENSE.md](../LICENSE.md).
 - Terbantu? [Traktir kopi](https://teer.id/chalidade) supaya koleksinya terus bertambah.
