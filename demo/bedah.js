@@ -135,9 +135,15 @@ export class Bedah {
     if (!this.mode) return null;
     this.time += dt; const t = this.time, { hero, mode } = this; let text = this.text ?? MODE[mode].teks;
     if (this.arm) {
-      const a = this.arm; a.kept = a.bones.map((b) => b.quaternion.clone()); hero.object.updateMatrixWorld(true);
-      a.ball.position.copy(hero.object.localToWorld(new THREE.Vector3(-0.26 + 0.24 * Math.sin(t * 0.9), 1.28 + 0.26 * Math.sin(t * 1.37), 0.42 + 0.08 * Math.cos(t * 0.8))));
-      const from = a.bones[0].getWorldPosition(new THREE.Vector3()), way = a.ball.position.clone().sub(from), grip = a.ball.position.clone().addScaledVector(way.normalize(), -0.17); reach(...a.bones, grip);
+      const a = this.arm; a.kept = a.bones.map((b) => b.quaternion.clone()); hero.object.updateMatrixWorld(true); const tall = Math.min(hero.height / 1.5, 1.1); // a child gets a ball within reach
+      a.ball.scale.setScalar(tall); a.ball.position.copy(hero.object.localToWorld(new THREE.Vector3(-0.26 + 0.24 * Math.sin(t * 0.9), 1.28 + 0.26 * Math.sin(t * 1.37), 0.5 + 0.08 * Math.cos(t * 0.8)).multiplyScalar(tall)));
+      const from = a.bones[0].getWorldPosition(new THREE.Vector3()), way = a.ball.position.clone().sub(from), grip = a.ball.position.clone().addScaledVector(way.normalize(), -0.17 * tall); reach(...a.bones, grip);
+      // the wrist goes along with the forearm, as at rest, then bends a little towards the ball: never further than a real one
+      const hand = a.bones[2], knuckle = hand.children.find((o) => /Middle/.test(o.name)) ?? hand.children[0]; hand.quaternion.copy(a.kept[2]); hand.updateWorldMatrix(false, true);
+      if (knuckle) {
+        const at = hand.getWorldPosition(new THREE.Vector3()), now = knuckle.getWorldPosition(new THREE.Vector3()).sub(at).normalize(), axis = now.clone().cross(way.copy(a.ball.position).sub(at).normalize()), angle = Math.min(now.angleTo(way), 0.45);
+        if (axis.lengthSq() > 1e-8) { const up = hand.parent.getWorldQuaternion(new THREE.Quaternion()); hand.quaternion.premultiply(up.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(), angle)).multiply(up)); hand.updateWorldMatrix(false, true); }
+      }
       const p = a.line.geometry.attributes.position; a.bones.forEach((b, i) => { b.getWorldPosition(a.dots[i].position); p.setXYZ(i, ...a.dots[i].position.toArray()); }); p.needsUpdate = true;
     }
     if (mode === 'wajah' && this.shapes.length) {
