@@ -3,7 +3,7 @@ import { statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { JENIS, KATALOG } from '../demo/katalog.js';
 
-const RAW = 'https://raw.githubusercontent.com/chalidade/character-3d/main/', PAGE = 'https://chalidade.github.io/character-3d/';
+const RAW = 'https://raw.githubusercontent.com/chalidade/character-3d/main/', PAGE = 'https://3d.covatom.com/';
 const KELAS = { karakter: 'Character', baju: 'Character', hantu: 'Character', hewan: 'Character', kendaraan: 'Vehicle', bangunan: 'Building' }; // everything else is Furniture
 const MODUL = { Character: 'src/character.js', Vehicle: 'src/vehicle.js', Building: 'src/building.js', Furniture: 'src/furniture.js' };
 
