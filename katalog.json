@@ -2361,6 +2361,17 @@
    "coba": "https://3d.covatom.com/#tangan-kanan-mafia"
   },
   {
+   "id": "freekitiew",
+   "nama": "Freekitiew",
+   "jenis": "karakter",
+   "kelas": "Character",
+   "file": "assets/freekitiew.glb",
+   "ukuran": 8112340,
+   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/freekitiew.glb",
+   "gambar": "https://3d.covatom.com/gambar/freekitiew.webp",
+   "coba": "https://3d.covatom.com/#freekitiew"
+  },
+  {
    "id": "kantor-polisi",
    "nama": "Kantor polisi",
    "jenis": "bangunan",

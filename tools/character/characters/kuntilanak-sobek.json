@@ -1,0 +1,22 @@
+{
+ "name": "kuntilanak-sobek",
+ "like": "kuntilanak",
+ "about": "Kuntilanak bermulut sobek dari model sheet: rambut hitam kusut, mata putih, luka di dahi, gaun krem compang-camping. Bisa melayang.",
+ "eyes": {
+  "iris": [
+   9,
+   6.5,
+   2.2
+  ],
+  "glow": [
+   0.95,
+   0.95,
+   0.9
+  ],
+  "blind": true
+ },
+ "wear": "kuntilanak_sobek",
+ "clips": [
+  "Float"
+ ]
+}

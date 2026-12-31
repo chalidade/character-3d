@@ -1,0 +1,21 @@
+{
+ "name": "pawang-hujan",
+ "like": "mbak-terakota",
+ "about": "Pawang hujan dari model sheet, wajahnya karangan sendiri: helm proyek putih, jaket tudung bermotif ikat, mangkuk kuningan dan dupa di tangan kiri.",
+ "wear": "pawang",
+ "carry": {
+  "Left": "cradle"
+ },
+ "clips": [
+  "Greet"
+ ],
+ "face_width": [
+  0.04,
+  0.07
+ ],
+ "skin_tint": [
+  0.9,
+  0.82,
+  0.74
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "name": "pekerja-apd",
+ "like": "pemuda",
+ "about": "Pekerja dengan alat pelindung lengkap dari model sheet: helm dan penutup telinga, kacamata, masker dua filter, baju oranye berpita pantul, sabuk pengaman badan, gulungan gambar di tangan kiri.",
+ "wear": "apd",
+ "carry": {
+  "Left": "hang"
+ },
+ "clips": [
+  "Direct"
+ ],
+ "hair": {
+  "style": null,
+  "line": 235,
+  "crop": 0.05
+ }
+}

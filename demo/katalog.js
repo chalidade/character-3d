@@ -212,6 +212,7 @@ export const KATALOG = [
   { id: 'bandar-judi', nama: 'Bandar judi', jenis: 'karakter', file: 'bandar-judi.glb' },
   { id: 'bos-mafia', nama: 'Bos mafia', jenis: 'karakter', file: 'bos-mafia.glb' },
   { id: 'tangan-kanan-mafia', nama: 'Tangan kanan bos mafia', jenis: 'karakter', file: 'tangan-kanan-mafia.glb' },
+  { id: 'freekitiew', nama: 'Freekitiew', jenis: 'karakter', file: 'freekitiew.glb' },
   { id: 'kantor-polisi', nama: 'Kantor polisi', jenis: 'bangunan', file: 'kantor-polisi.glb' },
   { id: 'menara-kaca', nama: 'Gedung pencakar langit', jenis: 'bangunan', file: 'menara-kaca.glb' },
   { id: 'kantor-tiga-lantai', nama: 'Kantor tiga lantai', jenis: 'bangunan', file: 'kantor-tiga-lantai.glb' },

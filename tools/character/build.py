@@ -27,6 +27,7 @@ import wear_dinas  # noqa: F401  clerks with their papers, a burglar
 import wear_hitam  # noqa: F401  thugs, bookmakers, thieves
 import wear_stand  # noqa: F401  the crew of a stand
 import wear_kreator  # noqa: F401  the video makers
+import wear_lapangan  # noqa: F401  a rain shaman, a worker in full gear, a torn mouth, Freekitiew
 from outfit import buckle, lum, nearest_weights, paint_shoes, recolour_suit, ring, stitch
 
 ap = argparse.ArgumentParser()
@@ -557,6 +558,9 @@ if glow:
     r = np.minimum(np.hypot(x - 361, y - 152), np.hypot(x - 149, y - 363)) / 58        # 1 at the rim of the iris
     lit = (1 - smooth(r, .18, .62))[..., None] * np.array(glow) + (1 - smooth(r, .4, 1.15))[..., None] * np.array(glow) ** 2 * .22
     eye_tex = (eye_tex * .07).astype(np.uint8)
+    if who["eyes"].get("blind"):                                # white eyeballs: a clouded iris, red veins towards the lids
+        w = np.random.default_rng(9).normal(size=(512, 512)); vein = 1 - np.minimum(np.abs(gaussian_filter(w, 5)) * 5 / .035, 1); rim = np.exp(-((r - 1) / .16) ** 2)
+        eye_tex = (np.clip(np.array([.80, .79, .75]) * (1 - .10 * (r < 1) - .20 * rim)[..., None] - np.array([.05, .42, .40]) * (vein * smooth(r, 1.1, 1.9))[..., None] * .7, 0, 1) * 255).astype(np.uint8); lit = lit * 0 + np.array(glow) * .10
 eye_mat = g.material("Eyes", g.texture(Image.fromarray(eye_tex)), rough=.08)
 if glow:
     g.g["materials"][eye_mat].update(emissiveTexture=g.texture(Image.fromarray((np.clip(lit, 0, 1) * 255).astype(np.uint8))), emissiveFactor=[1, 1, 1])
