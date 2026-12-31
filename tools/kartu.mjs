@@ -61,7 +61,7 @@ ${text(44, 316, 'Karakter, hantu, hewan, kendaraan, dan warung.', 16.5, { c: SOF
 
 /** The block of the README that holds the numbers. */
 export function isi() {
-  const n = jumlah(), rows = Object.keys(ISI).map((j) => `<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-${j}.svg" width="49.3%" alt="${n[j]} ${JENIS[j]}: ${ISI[j][1]}"></a>`);
+  const n = jumlah(), rows = Object.keys(ISI).map((j) => `<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-${j}.svg" width="49.3%" alt="${n[j]} ${JENIS[j]}: ${ISI[j][1]}"></a>`);
   return rows.map((r, i) => (i % 2 ? `${r}\n</p>` : `<p align="center">\n${r}`)).join('\n');
 }
 

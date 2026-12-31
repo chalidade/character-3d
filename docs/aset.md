@@ -1,6 +1,6 @@
 # Penjelasan tiap aset
 
-Catatan teknis per kelompok: apa yang bisa bergerak, dibuka, atau dinyalakan, dan nama bagian di dalam filenya. Daftar lengkap dengan gambar ada di [halaman demo](https://chalidade.github.io/character-3d/), dan versi untuk mesin di [katalog.json](../katalog.json).
+Catatan teknis per kelompok: apa yang bisa bergerak, dibuka, atau dinyalakan, dan nama bagian di dalam filenya. Daftar lengkap dengan gambar ada di [halaman demo](https://3d.covatom.com/), dan versi untuk mesin di [katalog.json](../katalog.json).
 
 - `assets/character.glb` (pemuda) dan `assets/penjaga-safari.glb`: model, rangka 52 tulang, 21 animasi, dan 13 bentuk wajah dalam satu file (sekitar 5 MB). Bisa dibuka di three.js, Unity, Godot, Unreal, atau Blender.
 - `assets/motor-matic.glb`, `motor-trail.glb`, `becak.glb`, `mobil-hatchback.glb`, `mobil-keluarga.glb`: kendaraan dengan roda, setang, pintu, dan standar yang bergerak.

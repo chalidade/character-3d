@@ -1,16 +1,16 @@
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/utama.svg" width="100%" alt="500+ aset 3D khas Indonesia, siap masuk ke game-mu"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/utama.svg" width="100%" alt="500+ aset 3D khas Indonesia, siap masuk ke game-mu"></a>
 </p>
 
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/coba.svg" width="32%" alt="Coba: lihat semua aset langsung di browser"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/coba.svg" width="32%" alt="Coba: lihat semua aset langsung di browser"></a>
 <a href="#pasang"><img src="docs/kartu/pasang.svg" width="32%" alt="Pasang: ambil asetnya dengan satu perintah"></a>
 <a href="https://teer.id/chalidade"><img src="docs/kartu/kopi.svg" width="32%" alt="Dukung: traktir kopi"></a>
 </p>
 
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/video/peluncuran.mp4"><img src="docs/video/cuplikan.webp" width="100%" alt="Video peluncuran: karakter joget, motor dinaiki, damkar, hantu, hewan, dan warung. Klik untuk menonton lengkap dengan suara."></a>
-<br><sub><a href="https://chalidade.github.io/character-3d/video/peluncuran.mp4">▶ Tonton video lengkapnya, 42 detik dengan suara</a></sub>
+<a href="https://3d.covatom.com/video/peluncuran.mp4"><img src="docs/video/cuplikan.webp" width="100%" alt="Video peluncuran: karakter joget, motor dinaiki, damkar, hantu, hewan, dan warung. Klik untuk menonton lengkap dengan suara."></a>
+<br><sub><a href="https://3d.covatom.com/video/peluncuran.mp4">▶ Tonton video lengkapnya, 42 detik dengan suara</a></sub>
 </p>
 
 Mau bikin game atau adegan 3D berlatar Indonesia? Orang, warung, angkot, sampai kuntilanaknya sudah ada di sini. Kamu tinggal ambil, lalu pakai. Semua modelnya berformat GLB, dan karakternya sudah punya rangka, animasi, serta ekspresi wajah.
@@ -21,28 +21,28 @@ Mau bikin game atau adegan 3D berlatar Indonesia? Orang, warung, angkot, sampai 
 
 <!-- isi:mulai -->
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-karakter.svg" width="49.3%" alt="84 Karakter: Warga, pedagang, pegawai"></a>
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-baju.svg" width="49.3%" alt="11 Lemari baju Pemuda: Baju ganti si Pemuda"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-karakter.svg" width="49.3%" alt="84 Karakter: Warga, pedagang, pegawai"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-baju.svg" width="49.3%" alt="11 Lemari baju Pemuda: Baju ganti si Pemuda"></a>
 </p>
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-hantu.svg" width="49.3%" alt="32 Hantu: Pocong sampai rangda"></a>
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-hewan.svg" width="49.3%" alt="39 Hewan: Kucing, sapi, komodo"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-hantu.svg" width="49.3%" alt="32 Hantu: Pocong sampai rangda"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-hewan.svg" width="49.3%" alt="39 Hewan: Kucing, sapi, komodo"></a>
 </p>
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-kendaraan.svg" width="49.3%" alt="45 Kendaraan: Becak, angkot, damkar"></a>
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-bangunan.svg" width="49.3%" alt="109 Bangunan: Warung, ruko, sekolah"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-kendaraan.svg" width="49.3%" alt="45 Kendaraan: Becak, angkot, damkar"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-bangunan.svg" width="49.3%" alt="109 Bangunan: Warung, ruko, sekolah"></a>
 </p>
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-lapak.svg" width="49.3%" alt="43 Lapak dan papan: Gerobak dan reklame"></a>
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-perabot.svg" width="49.3%" alt="27 Perabot: Kipas, kursi, jemuran"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-lapak.svg" width="49.3%" alt="43 Lapak dan papan: Gerobak dan reklame"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-perabot.svg" width="49.3%" alt="27 Perabot: Kipas, kursi, jemuran"></a>
 </p>
 <p align="center">
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-properti.svg" width="49.3%" alt="54 Properti: Pohon, tiang, galon"></a>
-<a href="https://chalidade.github.io/character-3d/"><img src="docs/kartu/jenis-perintilan.svg" width="49.3%" alt="62 Perintilan: Set barang kecil"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-properti.svg" width="49.3%" alt="54 Properti: Pohon, tiang, galon"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-perintilan.svg" width="49.3%" alt="62 Perintilan: Set barang kecil"></a>
 </p>
 <!-- isi:selesai -->
 
-Semuanya bisa dicari dan dicoba dulu di **[halaman demo](https://chalidade.github.io/character-3d/)**: jalankan orangnya, naiki motornya, atau bedah modelnya.
+Semuanya bisa dicari dan dicoba dulu di **[halaman demo](https://3d.covatom.com/)**: jalankan orangnya, naiki motornya, atau bedah modelnya.
 
 <a name="claude"></a>
 

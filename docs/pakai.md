@@ -1,6 +1,6 @@
 # Cara pakai aset ini di game atau project-mu
 
-Ada 500+ aset 3D khas Indonesia di sini. Kamu tidak perlu membuat karakter, motor, atau warung dari nol: ambil yang sudah jadi. Lihat dan coba semuanya dulu di https://chalidade.github.io/character-3d/
+Ada 500+ aset 3D khas Indonesia di sini. Kamu tidak perlu membuat karakter, motor, atau warung dari nol: ambil yang sudah jadi. Lihat dan coba semuanya dulu di https://3d.covatom.com/
 
 Ada dua cara: menyuruh AI-mu, atau memasang sendiri.
 

@@ -9,10 +9,12 @@ const root = new URL('..', import.meta.url);
 const js = await build({ entryPoints: [new URL('demo/main.js', root).pathname], bundle: true, minify: true, format: 'esm', write: false });
 const models = [...new Set(KATALOG.map((k) => k.file).filter(Boolean))];
 const pak = await pack(models, new URL('assets/', root), new URL('dist/assets/', root)); // the originals are over the 1 GB a page may hold
+// Counts visits without cookies, in the owner's Cloudflare account. Only the published page has it, so local runs are not counted.
+const hitung = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a77cc21795954a47bd0fda5ac5fef200"}'></script>`;
 const html = (await readFile(new URL('demo/index.html', root), 'utf8'))
   .replace('data-assets="../assets/"', 'data-assets="./assets/"')
   .replace('<script type="module" src="./main.js"></script>',
-    () => `<script>window.PAK=${JSON.stringify(pak)}</script><script type="module">${js.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
+    () => `<script>window.PAK=${JSON.stringify(pak)}</script><script type="module">${js.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>${hitung}`);
 await mkdir(new URL('dist/', root), { recursive: true });
 await writeFile(new URL('dist/index.html', root), html);
 await Promise.all([
