@@ -83,6 +83,17 @@ Gerakan tambahan:
 - **Lompat dua kali:** panggil `orang.jump()` sekali lagi selagi di udara. Lompat sambil lari sudah termasuk: `orang.move(x, z, true)` lalu `orang.jump()`.
 - **Membawa benda:** `motion.carry(benda, [lebar, tinggi, tebal])` membuat orangnya jongkok, mengangkat, dan membawanya dengan dua tangan. `motion.putDown()` menaruhnya, `motion.drop()` menjatuhkannya, `motion.carrying` benda yang sedang dipegang. Titik asal benda ada di tengah alasnya, dan orangnya berdiri di depannya.
 
+- **Batas sendi:** lutut dan siku hanya menekuk ke arah yang wajar, pergelangan lurus saat pukulan kena, dan tidak ada sendi yang meloncat dalam satu gambar. Ini jalan sendiri.
+- **Sendi tidak mengecil:** `src/skin.js` mencampur putaran tulang (dual quaternion), bukan matriksnya. `motion.skin.on = false` untuk membandingkan.
+- **Mengambil benda:** sisi kiri dan kanan benda diraba dari bentuk yang terlihat, jadi tangan menempel juga pada benda yang bukan kotak.
+
+Bulu hewan, hanya untuk hewan yang dekat kamera:
+
+```js
+const bulu = new Fur(kucing.object, { length: 0.02, shells: 16 }); // di HP cukup 8
+bulu.update(dt); // setiap frame
+```
+
 Benda yang padat diukur dari bentuk yang terlihat dengan `src/solid.js`, untuk apa saja sampai setinggi 3,2 meter:
 
 ```js

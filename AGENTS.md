@@ -41,10 +41,10 @@ Perintah itu mengunduh file GLB yang diminta, modul kontrol yang dibutuhkan (`sr
 
 ```
 public/aset-3d/character.glb, becak.glb, warung-bu-tini.glb
-public/aset-3d/src/character.js, materials.js, motion.js, solid.js, vehicle.js, building.js
+public/aset-3d/src/character.js, materials.js, motion.js, skin.js, solid.js, fur.js, vehicle.js, building.js
 ```
 
-Tanpa skrip itu, unduh sendiri alamat `unduh` dan file `src/` yang tercantum di `modul` dalam `katalog.json`. `character.js` butuh `materials.js` (dan `motion.js` kalau mau gerak alami, `solid.js` kalau mau benda yang tidak bisa ditembus), dan `furniture.js` butuh `building.js`.
+Tanpa skrip itu, unduh sendiri alamat `unduh` dan file `src/` yang tercantum di `modul` dalam `katalog.json`. `character.js` butuh `materials.js` (dan `motion.js` bersama `skin.js` kalau mau gerak alami, `fur.js` untuk bulu hewan, `solid.js` kalau mau benda yang tidak bisa ditembus), dan `furniture.js` butuh `building.js`.
 
 ## 3. Pakai di three.js
 
