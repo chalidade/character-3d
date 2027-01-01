@@ -40,4 +40,4 @@ for (const path of files) {
   await writeFile(to, Buffer.from(await (await get(path)).arrayBuffer()));
   console.log(`✓ ${to}`);
 }
-console.log(`\nSelesai. Butuh three.js (npm install three). Contoh pemakaian: ${data.panduan}\nWajib tulis kredit: ${data.kredit}`);
+console.log(`\nSelesai. Butuh three.js (npm install three). Contoh pemakaian: ${data.panduan}\n\nLisensi: ${data.lisensi}\nKredit yang ditulis: ${data.kredit}`);

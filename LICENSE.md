@@ -2,9 +2,19 @@
 
 Required Notice: Copyright (c) 2026 chalidade (https://github.com/chalidade/character-3d)
 
-**Ringkasnya:** boleh dipakai gratis, termasuk di karya yang menghasilkan uang, asal menulis kredit. Yang tidak boleh: menjual ulang aset 3D-nya.
+**Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya.**
 
-Lisensi ini berlaku untuk semua isi repo: model, tekstur, animasi, gambar, setelan, dan kode.
+| ✅ Boleh | ❌ Tidak boleh |
+| --- | --- |
+| Menjual **game** yang di dalamnya ada motor dari sini | Menjual **file motornya** (GLB, FBX, Blender, atau format lain) |
+| Dapat uang dari iklan atau langganan di game dan aplikasimu | Mengunggah asetnya ke toko aset untuk dijual |
+| Membuat video, film, atau iklan berbayar yang menampilkan asetnya | Memasukkan asetnya ke paket model atau template berbayar |
+| Memakainya di pekerjaan klien yang dibayar | Mengganti warna atau bentuknya, lalu menjual modelnya |
+| Membagikan asetnya gratis, dengan lisensi dan kreditnya | Mengaku sebagai pembuat asetnya |
+
+**Cara gampang mengingatnya:** kalau yang dibeli orang adalah karya jadimu, boleh. Kalau yang dibeli adalah file 3D-nya, tidak boleh.
+
+Tidak ada royalti dan tidak perlu minta izin. Lisensi ini berlaku untuk semua isi repo: model, tekstur, animasi, gambar, setelan, dan kode.
 
 ## Yang boleh
 
@@ -12,8 +22,6 @@ Lisensi ini berlaku untuk semua isi repo: model, tekstur, animasi, gambar, setel
 - Mengubahnya sesuai kebutuhan: warna, bentuk, gerakan, dan lainnya.
 - Memakainya untuk pekerjaan klien.
 - Membagikannya **gratis**, asal lisensi dan kreditnya ikut.
-
-Tidak ada royalti dan tidak perlu minta izin.
 
 ## Yang wajib: tulis kredit
 
@@ -28,9 +36,15 @@ Kalau asetnya diubah, sebutkan bahwa ada perubahan.
 - **Menjual aset 3D-nya**, satuan atau dalam paket, sudah diubah atau belum. Contohnya: mengunggahnya ke toko aset untuk dijual, memasukkannya ke paket model atau template berbayar, atau menjual akses untuk mengunduhnya.
 - Mengaku sebagai pembuat asetnya.
 
-Batasnya: yang dijual harus karya jadi yang *memakai* aset ini, bukan asetnya sendiri. Game yang dijual dan berisi motor dari sini boleh. Menjual file motornya tidak boleh.
-
 Pemilik (chalidade) memegang hak penuh dan tetap dapat menjual aset ini sendiri. Untuk izin menjual ulang, ajukan lewat [GitHub Issues](https://github.com/chalidade/character-3d/issues).
+
+## Yang sering ditanyakan
+
+- **Harus bayar?** Tidak, walaupun karyamu menghasilkan uang.
+- **Harus minta izin dulu?** Tidak, selama yang dijual bukan asetnya.
+- **Asetnya sudah saya ubah. Boleh dijual?** Modelnya tetap tidak boleh dijual. Karya yang memakainya boleh.
+- **Kalau sudah diubah, masih perlu kredit?** Ya, dan sebutkan bahwa ada perubahan.
+- **Kreditnya ditaruh di mana?** Di tempat yang bisa dilihat pengguna: layar kredit, halaman "Tentang", atau deskripsi video dan halaman tokomu.
 
 ## Ketentuan lain
 
@@ -51,6 +65,8 @@ Bahan dasar yang tercantum di [CREDITS.md](CREDITS.md) (MakeHuman, MPFB2, rekama
 ## In English
 
 Copyright (c) 2026 chalidade (https://github.com/chalidade/character-3d). This covers everything in this repository: models, textures, animations, pictures, settings and code. If the two texts differ, the Indonesian text applies.
+
+**In short:** free to use, including in work you sell, as long as you give credit. What you may not do is sell the 3D assets themselves. Selling a game that contains a motorbike from here is fine. Selling the motorbike file is not.
 
 **You may**, free of charge and without asking: use the assets and code in games, apps, videos, prints, websites and other works, **including commercial ones** and client work; change them; and share them free of charge with this licence and the credit attached.
 

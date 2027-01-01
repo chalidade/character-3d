@@ -44,6 +44,7 @@ export class Pustaka {
     this.search.addEventListener('input', () => { this.draw(); $('#gallery').scrollTop = 0; });
     $('#wipe').addEventListener('click', () => { this.clear(); this.search.focus(); });
     $('#semua').addEventListener('click', () => $('#kinds').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    $('#izin').addEventListener('click', () => $('#lisensi').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     $('#cards').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (b?.dataset.id) pick(b.dataset.id); else if (b?.dataset.all) this.show(b.dataset.all); else if (b) this.show('');
@@ -58,7 +59,7 @@ export class Pustaka {
   /** The invitation to buy a coffee. */
   ask() {
     return make('aside', { className: 'ajak' }, make('div', {}, make('strong', { textContent: 'Suka asetnya? Traktir kopi, yuk.' }),
-      make('p', { textContent: 'Semua aset di sini gratis dicoba. Secangkir kopi darimu bikin koleksinya terus bertambah.' })),
+      make('p', { textContent: 'Semua aset di sini gratis dipakai. Secangkir kopi darimu bikin koleksinya terus bertambah.' })),
     make('a', { href: KOPI, target: '_blank', rel: 'noopener', innerHTML: `${icon(CUP)}<span>Traktir kopi di Teer</span>` }));
   }
 

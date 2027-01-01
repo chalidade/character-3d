@@ -136,17 +136,27 @@ pemuda.update(dt);
 
 <a name="lisensi"></a>
 
-<p align="center"><img src="docs/kartu/judul-lisensi.svg" width="100%" alt="Lisensi: boleh komersial"></p>
+<p align="center"><img src="docs/kartu/judul-lisensi.svg" width="100%" alt="Lisensi: gratis, boleh komersial"></p>
 
-<p align="center"><img src="docs/kartu/lisensi.svg" width="100%" alt="Boleh dipakai di game atau karya yang dijual, diubah tanpa royalti, dan dibagikan gratis dengan kredit. Tidak boleh menjual ulang aset 3D-nya atau mengaku sebagai pembuatnya."></p>
+**Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya.**
 
-Gratis, termasuk untuk karya komersial. Syaratnya hanya menulis kredit ini di tempat yang terlihat:
+| ✅ Boleh | ❌ Tidak boleh |
+| --- | --- |
+| Menjual **game** yang di dalamnya ada motor dari sini | Menjual **file motornya** (GLB, FBX, Blender, atau format lain) |
+| Dapat uang dari iklan atau langganan di game dan aplikasimu | Mengunggah asetnya ke toko aset untuk dijual |
+| Membuat video, film, atau iklan berbayar yang menampilkan asetnya | Memasukkan asetnya ke paket model atau template berbayar |
+| Memakainya di pekerjaan klien yang dibayar | Mengganti warna atau bentuknya, lalu menjual modelnya |
+| Membagikan asetnya gratis, dengan lisensi dan kreditnya | Mengaku sebagai pembuat asetnya |
+
+**Cara gampang mengingatnya:** kalau yang dibeli orang adalah karya jadimu, boleh. Kalau yang dibeli adalah file 3D-nya, tidak boleh.
+
+Tidak ada royalti dan tidak perlu minta izin. Cukup tulis kredit ini di tempat yang terlihat, misalnya layar kredit atau deskripsi:
 
 ```text
 Aset 3D oleh chalidade, https://github.com/chalidade/character-3d
 ```
 
-Lengkapnya di [LICENSE.md](LICENSE.md). Bahan dari pihak lain ada di [CREDITS.md](CREDITS.md).
+Lengkapnya di [LICENSE.md](LICENSE.md) ([English](LICENSE.md#in-english)). Bahan dari pihak lain ada di [CREDITS.md](CREDITS.md).
 
 ---
 
