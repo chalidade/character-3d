@@ -118,13 +118,36 @@ kain.update(dt);
 pemain.motion.ready = Boolean(laga.near(pemain, 3)); // kuda-kuda
 ```
 
+Semua keinginan pemain lewat `laga`, karena dia yang tahu kapan orangnya bisa bergerak:
+
+```js
+laga.press(pemain, 'punch');            // juga 'kick', 'low' (sapuan bawah), 'throw' (bantingan); disimpan 0,15 detik kalau terlalu cepat
+laga.block(pemain, true, bawah);        // panggil tiap frame selama ditahan; `bawah` untuk serangan ke kaki
+laga.dodge(pemain, maju, samping);      // -1..1, samping ke kirinya
+laga.phase(pemain);                     // { name: 'startup' | 'active' | 'recovery', left, missed }
+laga.of(pemain);                        // { health, stamina, … } 0..1
+
+const otak = new Brain(laga, lawan, { style: 'rushdown', level: 'sedang' }); // src/brain.js
+otak.update(dt); laga.update(dt);       // urutannya begini
+```
+
+| Hal | Aturannya |
+| --- | --- |
+| Meleset, ditangkis | Pemulihan 0,17 dan 0,13 detik lebih lama, jadi bisa dibalas |
+| Tangkis | `BLOWS[…].level`: 'high' dan 'mid' ditahan berdiri, 'low' ditahan jongkok. Mulai kurang dari 0,15 detik sebelum kena: tangkisan pas, penyerang terbuka setengah detik |
+| Bantingan | Menembus tangkisan; kalah dari langkah samping dan dari pukulan |
+| Stamina | Serangan, langkah, dan tangkisan memakainya; habis saat menangkis berarti tangkisan jebol |
+| Dorongan | Yang kena terdorong; kalau punggungnya mentok, penyerangnya yang mundur |
+| Batas kombo | Empat pukulan beruntun, makin lama makin lemah; yang keempat melempar atau menjatuhkan, lalu 0,95 detik dia tidak bisa kena |
+| Lawan | `LEVELS` (jeda reaksi, salah tebak, kombo lepas) dan `STYLES` (jarak, pilihan serangan) di `src/brain.js`. Dia ingat delapan serangan terakhir pemain |
+
 | Hal | Hasilnya |
 | --- | --- |
 | Silhouette | Satu garis dari kaki belakang sampai kepalan; kuda-kuda badan menyamping; di demo kamera melihat dari samping |
 | Deformation topology | `denser(orang.object)` dari `src/skin.js` menambah baris titik di sendi, bentuk diamnya tetap |
 | Center of gravity | Saat menendang, pinggul bergeser sampai titik berat ada di atas kaki tumpuan |
 | Anticipation, follow-through | Ancang-ancang lambat, pukulan cepat, badan lewat sedikit lalu kembali |
-| Smear, scale distortion | Kepalan dan kaki yang cepat meninggalkan jejak dan membesar sesaat; bagian yang kena tertekan |
+| Smear, scale distortion | Kepalan dan kaki yang cepat meninggalkan jejak pendek (paling jauh 3 cm) dan membesar sedikit; bagian yang kena tertekan |
 | Freeze frame | Keduanya berhenti 0,05 sampai 0,14 detik, tergantung kerasnya |
 | IK/FK switching | Gerakan rekaman berpindah ke titik sasaran menjelang kena, lalu kembali (`motion.aim`) |
 | Cloth, hair | Ujung baju, lengan, celana, dan rambut menyusul badan. Dihitung di kartu grafis, sekitar sepuluh pegas per orang |

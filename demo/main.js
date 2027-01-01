@@ -6,6 +6,7 @@ import { Fur } from '../src/fur.js';
 import { denser } from '../src/skin.js';
 import { Sway } from '../src/sway.js';
 import { Spar } from './lawan.js';
+import { LEVELS, STYLES } from '../src/brain.js';
 import { GoldenHour } from './emas.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
@@ -155,8 +156,10 @@ async function start() {
     spin: () => hero.spin(),
     wave: () => hero.wave(),
     dance: () => hero.dance(),
-    punch: () => hero.punch(),
-    kick: () => hero.kick(),
+    punch: () => (spar ? spar.press('punch') : hero.punch()),
+    kick: () => (spar ? spar.press('kick') : hero.kick()),
+    sweep_: () => spar?.press('low'), throw_: () => spar?.press('throw'), dodge: () => spar?.dodge(), guard: () => {},
+    level: () => { const l = Object.keys(LEVELS); spar.brain.level = l[(l.indexOf(spar.brain.level) + 1) % l.length]; }, style: () => { const l = Object.keys(STYLES); spar.brain.style = l[(l.indexOf(spar.brain.style) + 1) % l.length]; },
     hit: () => hero.hit(),
     fall: () => (hero.state === 'down' ? hero.getUp() : hero.fall()),
     hands: () => hero.handsUp(hero.state !== 'pose'),
@@ -311,13 +314,24 @@ async function start() {
       spar = new Spar({ hero, foe: other, fine, scene, calm: still, ground: (x, z, y) => floorAt(at.set(x, y, z)), keep: (p) => { for (const s of solids()) s.keepOut(p, 0.24, p.y, 1.6); house?.keepOut(p, 0.24); } });
       spar.showBoxes(boxes); window.demo.spar = spar; await renderer.compileAsync(other.object, camera, scene);
       cam.pitch = 0.1; cam.dist = camera.aspect < 0.8 ? 5 : 3.9; cam.yaw = far + Math.PI / 2; follow.rest = 9;
-      $('#tip').textContent = document.body.classList.contains('touch') ? 'Tekan Pukul dan Tendang. Tekan berkali-kali untuk kombo.' : 'J memukul, K menendang. Tekan berkali-kali untuk kombo.'; $('#tip').hidden = false; $('#tip').classList.remove('gone');
+      $('#tip').textContent = document.body.classList.contains('touch') ? 'Tahan Tangkis saat lawan menyerang. Tekan Pukul berkali-kali untuk kombo.' : 'J pukul, K tendang, L sapuan bawah, U banting, Q menghindar. Tahan I untuk menangkis, tambah C untuk serangan bawah.'; $('#tip').hidden = false; $('#tip').classList.remove('gone');
     }
     if (!race && !house) world.stool.visible = world.parcel.visible = !spar; // room to move
     document.body.classList.toggle('fight', Boolean(spar)); $('[data-do=spar]').setAttribute('aria-pressed', Boolean(spar)); $('[data-do=boxes]').hidden = !spar;
     openSheet(false); lookAtFace(false);
   }
-  const scoreboard = () => { const h = Math.round(spar.it.health * 100), n = spar.combo > 1 && spar.since < 1.4 ? `Kombo ${spar.combo}` : spar.foe.state === 'down' ? 'Tumbang' : 'Lawan'; const [b, i] = $('#foe').children; if (b.textContent !== n) b.textContent = n; i.style.setProperty('--left', `${h}%`); };
+  /** How much further back the camera has to be to keep both of them in the picture. */
+  const framed = (dt) => {
+    const across = Math.abs(Math.sin(cam.yaw - Math.atan2(spar.foe.position.x - hero.position.x, spar.foe.position.z - hero.position.z))), half = Math.min(spar.apart ?? 2, 6) / 2 * Math.max(across, 0.45) + 0.62, want = half / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.3));
+    spar.wide += (Math.max(0, want - cam.dist) - spar.wide) * (1 - Math.exp(-3 * dt)); return spar.wide;
+  };
+  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; }, NAMES = { rushdown: 'Gaya cepat menekan', seimbang: 'Gaya seimbang', 'jaga jarak': 'Gaya jaga jarak' };
+  const scoreboard = () => {
+    const box = $('#foe'), [me, mid, it] = box.children;
+    for (const [el, one] of [[me, spar.me], [it, spar.it]]) { const [, h, e] = el.children; h.style.setProperty('--left', `${Math.round(one.health * 100)}%`); e.style.setProperty('--left', `${Math.round(one.stamina * 100)}%`); e.classList.toggle('tired', one.stamina < 0.3); }
+    put(mid, spar.word?.text ?? (spar.combo > 1 && spar.since < 1.4 ? `Kombo ${spar.combo}` : `Ronde ${spar.round}`));
+    const [level, style] = box.querySelectorAll('button'); put(level, `Tingkat ${spar.brain.level}`); put(style, NAMES[spar.brain.style]);
+  };
 
   /** Something in front of him that he can pull himself up on: where he will stand, and its edge. */
   const ledge = (feet, most = 1.45) => {
@@ -406,6 +420,7 @@ async function start() {
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
     Enter: 'carry', KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', Equal: 'cheer', Minus: 'salute', KeyX: 'duck', KeyC: 'crouch', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', Backslash: 'arena', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot', Backquote: 'spar' };
+  const fists = { KeyL: 'sweep_', KeyU: 'throw_', KeyQ: 'dodge', KeyI: 'guard', KeyC: 'guard' }; // while he fights these keys mean something else
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { 
@@ -415,7 +430,7 @@ async function start() {
     }
     if (e.code === 'Escape') openSheet(false);
     if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
-    if (!e.repeat && bind[e.code]) { run(bind[e.code]); press(bind[e.code]); }
+    const name = spar && fists[e.code] || bind[e.code]; if (!e.repeat && name) { run(name); press(name); }
     keys.add(e.code);
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -452,6 +467,9 @@ async function start() {
   const tap = (b, go) => { b.addEventListener('pointerdown', (e) => { if (e.button === 0) { go(); b.at = e.timeStamp; } }); b.addEventListener('click', (e) => { if (!e.detail) go(); }); };
   tap($('#main'), () => run(riding() ? 'ride' : 'jump'));
   tap($('#fist'), () => run('punch')); tap($('#foot'), () => run('kick'));
+  for (const b of document.querySelectorAll('#thumb [data-fight]')) tap(b, () => run(b.dataset.fight));
+  const shield = $('#shield'); shield.addEventListener('pointerdown', (e) => { shield.setPointerCapture(e.pointerId); shield.held = true; shield.setAttribute('aria-pressed', true); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) shield.addEventListener(n, () => { shield.held = false; shield.setAttribute('aria-pressed', false); });
+  for (const b of document.querySelectorAll('#foe button')) b.addEventListener('click', () => { run(b.dataset.fight); b.blur(); });
   tap($('#low'), () => run(hero.motion.stance === 'duck' ? 'duck' : 'crouch'));
   $('#near').addEventListener('click', (e) => { run('ride'); e.currentTarget.blur(); });
   $('#dock').addEventListener('click', (e) => {
@@ -461,6 +479,7 @@ async function start() {
     else if (b.dataset.tab) { showTab(b.dataset.tab); lookAtFace(b.dataset.tab === 'ekspresi' && !riding()); }
     else if (b.dataset.do || b.dataset.face) run(b.dataset.do ?? b.dataset.face);
     if (b.dataset.do === 'ride') openSheet(false); // both hands on the wheel
+    if (b.dataset.do === 'guard' && spar) spar.brief = 0.8; // with the mouse: for a moment
     b.blur(); // so the space bar keeps meaning "jump"
   });
   const showTab = (name) => {
@@ -754,7 +773,7 @@ async function start() {
     if (music) { if (music.beat) car.beat = music.beat; music.loudness(document.hidden ? 0 : 0.5 / (1 + hero.position.distanceTo(car.position) / 9)); }
     enliven();
     bedah.before();
-    if (spar) { spar.update(dt, camera); scoreboard(); } else hero.update(dt);
+    if (spar) { spar.auto = document.body.classList.contains('touch'); spar.guard = Boolean($('#shield').held) || keys.has('KeyI') || (spar.brief = (spar.brief ?? 0) - dt) > 0; spar.low = keys.has('KeyC'); spar.update(dt, camera); scoreboard(); } else hero.update(dt);
     if (hero.sway) { hero.sway.on = natural; if (!(spar?.me.stop > 0)) hero.sway.update(dt); }
     groom(dt); gold.update(dt, camera.position);
     $('#caption').innerHTML = bedah.after(dt) ?? $('#caption').innerHTML;
@@ -812,7 +831,7 @@ async function start() {
     const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
     const shown = !$('#gallery').hidden && !riding() && !house && !thing; // the tile in the library: him alone, turning a little
     $('#win').classList.toggle('live', shown);
-    const view = shown ? { yaw: hero.heading + 0.3 + (still ? 0 : Math.sin(turn += dt * 0.5) * 0.25), pitch: 0.06, dist: 3.3 * near() } : cam;
+    const view = shown ? { yaw: hero.heading + 0.3 + (still ? 0 : Math.sin(turn += dt * 0.5) * 0.25), pitch: 0.06, dist: 3.3 * near() } : spar ? { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist + framed(dt) } : cam;
     const h = hero.floating && hero.info.Float.speed ? head.getWorldPosition(at).y - p.y : riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - view.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (view.dist < 2 ? 0.42 : 0.3) : 0);
     const up = house ? THREE.MathUtils.clamp((view.dist - 13) * 0.3, 0, house.info.size[1] * 0.42) : 0; // from far away, look at the building instead of the feet
     const feetAt = p.y + (hero.motion?.height ?? 0); // over a gap the floor under him is far down, but he is not
@@ -820,24 +839,24 @@ async function start() {
     cam.look.lerp(new THREE.Vector3(spot.x, h + up + (riding() ? 0 : follow.y), spot.z).addScaledVector(
       new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 * tall() : 0), 1 - Math.exp(-8 * dt));
     if (spar) { const q = spar.foe.position, near_ = 1 - THREE.MathUtils.smoothstep(q.distanceTo(hero.position), 2.5, 5); spar.mid = (spar.mid ?? 0) + (near_ * 0.5 - (spar.mid ?? 0)) * (1 - Math.exp(-4 * dt)); cam.look.x += (q.x - p.x) * spar.mid * (1 - Math.exp(-8 * dt)); cam.look.z += (q.z - p.z) * spar.mid * (1 - Math.exp(-8 * dt)); }
-    const shins = new THREE.Vector3(); let legs = 0; // what hides his legs is looked over too
+    const walls = race ? race.solids : spar && !house ? solids() : null, shins = new THREE.Vector3(); let legs = 0; // what hides his legs is looked over too
     const see = (pitch, low = false) => { // how far one can see back from him at that height
       camera.position.set(Math.sin(view.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(view.yaw) * Math.cos(pitch));
       let d = house ? house.clear(cam.look, camera.position, view.dist) : view.dist;
-      if (race) for (const s of race.solids) d = s.clear(cam.look, camera.position, d);
+      if (walls) for (const s of walls) d = s.clear(cam.look, camera.position, d);
       if (low) { // from his knees to where the camera would be
         shins.copy(cam.look).setY(cam.look.y - 0.65 * tall()); const way = camera.position.multiplyScalar(view.dist).add(cam.look).sub(shins), l = way.length(); way.divideScalar(l);
-        legs = 1; for (const s of race.solids) legs = Math.min(legs, s.clear(shins, way, l) / l);
+        legs = 1; for (const s of walls) legs = Math.min(legs, s.clear(shins, way, l) / l);
         d = Math.min(d, view.dist * (0.75 + 0.25 * legs));
       }
       return d;
     };
     let rise = 0; // a roof or a wall between them: look over it instead of creeping up to his back
-    if (race && !shown) { const want = view.dist * 0.96; let best = see(view.pitch, true); for (let n = 1; n <= 6 && best < want; n++) { const d = see(Math.min(view.pitch + n * 0.16, 1.25), true); if (d > best + 0.15) { best = d; rise = Math.min(n * 0.16, 1.25 - view.pitch); } } }
+    if (walls && !shown) { const want = view.dist * 0.96; let best = see(view.pitch, true); for (let n = 1; n <= 6 && best < want; n++) { const d = see(Math.min(view.pitch + n * 0.16, 1.25), true); if (d > best + 0.15) { best = d; rise = Math.min(n * 0.16, 1.25 - view.pitch); } } }
     follow.rise += (rise - follow.rise) * (1 - Math.exp(-(rise > follow.rise ? 7 : 1.6) * dt));
     const open = see(Math.min(view.pitch + follow.rise, 1.3)), room_ = open < view.dist ? Math.max(open - 0.2, 0.6) : view.dist;
     follow.open = room_ < follow.open ? room_ : Math.min(room_, follow.open + (room_ - follow.open) * (1 - Math.exp(-4 * dt)) + (shown ? 99 : 0)); // in at once, out slowly
-    if (!race && !house) follow.open = view.dist;
+    if (!walls && !house) follow.open = view.dist;
     camera.position.multiplyScalar(follow.open).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15 * near());
     if (spar) camera.position.add(spar.jolt);
