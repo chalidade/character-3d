@@ -275,9 +275,9 @@ export class Character extends THREE.EventDispatcher {
   }
   /** The blow he is giving: kind, style, whether it is the left hand or foot, and how far it is in seconds. */
   get blow() {
-    if (this.striking) return { kind: 'Punch', ...STYLES[this.struck] ?? {}, time: this.striking.time };
+    if (this.striking) return { kind: 'Punch', name: this.struck, ...STYLES[this.struck] ?? {}, time: this.striking.time };
     const kind = this.kind;
-    return this.state === 'action' && (kind === 'Punch' || kind === 'Kick') && this.actions[this.current].time < this.info[this.current].duration - 0.05 ? { kind, ...STYLES[this.current] ?? {}, time: this.actions[this.current].time } : null;
+    return this.state === 'action' && (kind === 'Punch' || kind === 'Kick') && this.actions[this.current].time < this.info[this.current].duration - 0.05 ? { kind, name: this.current, ...STYLES[this.current] ?? {}, time: this.actions[this.current].time } : null;
   }
   /** The n-th blow of a combo; the left ones are the recorded movement in a mirror. */
   #variant(kind, n) {

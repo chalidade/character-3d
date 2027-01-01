@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { Character, EXPRESSIONS } from '../src/character.js';
 import { Motion } from '../src/motion.js';
+import { Fur } from '../src/fur.js';
+import { GoldenHour } from './emas.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
 import { buildArena, START } from './arena.js';
@@ -91,7 +93,7 @@ const loadSky = (buffer) => new Promise((done, fail) => {
 });
 
 /** The sky as a light source: small, without the sun (that is a lamp here) and less golden than the photo. */
-function skyLight({ image }) {
+function skyLight({ image }, warmth = 0.32, tint = [1, 1, 1]) {
   const w = 512, h = 256, step = image.width / w;
   const data = new Float32Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -101,7 +103,7 @@ function skyLight({ image }) {
       for (let k = 0; k < 3; k++) rgb[k] += Math.min(THREE.DataUtils.fromHalfFloat(image.data[i + k]), 6) / 4;
     }
     const grey = rgb[0] * 0.3 + rgb[1] * 0.6 + rgb[2] * 0.1;
-    for (let k = 0; k < 3; k++) data[(y * w + x) * 4 + k] = grey + (rgb[k] - grey) * 0.32;
+    for (let k = 0; k < 3; k++) data[(y * w + x) * 4 + k] = (grey + (rgb[k] - grey) * warmth) * tint[k];
     data[(y * w + x) * 4 + 3] = 1;
   }
   const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
@@ -123,6 +125,7 @@ async function start() {
   scene.add(hero.object);
   scene.environment = skyLight(sky);
   const world = buildWorld(scene, hero.info.SitIdle?.seat ?? 0.45, sky);
+  const gold = new GoldenHour({ scene, sun, photo: world.photo, renderer, warm: () => skyLight(sky, 0.5, [1.12, 0.97, 0.82]) });
   const feet = softSpot(0.62, 0.5, 0.75); // the sky's own shadow under him
   scene.add(feet);
 
@@ -179,6 +182,8 @@ async function start() {
       if (hero.state === 'free') errand = errand ? null : { left: 14 };
     },
     arena: () => challenge(!race),
+    golden: () => $('[data-do=golden]').setAttribute('aria-pressed', gold.toggle()),
+    fur: () => { furry = !furry; $('[data-do=fur]').setAttribute('aria-pressed', furry); },
     duck: () => lower('duck'), crouch: () => lower('crouch'),
     natural: () => { natural = !natural; $('[data-do=natural]').setAttribute('aria-pressed', natural); lib.say(null); },
     run: () => {
@@ -319,6 +324,14 @@ async function start() {
     return [0, 0, false];
   };
   let natural = true; // the layer of src/motion.js; the button shows the difference
+  const COATS = { 'kucing-oren': 0.02, 'anjing-kintamani': 0.04, 'anjing-kampung': 0.013, 'anjing-hitam': 0.013, 'anak-anjing': 0.015, 'kambing-kacang': 0.018, 'kambing-etawa': 0.03, 'anak-kambing': 0.014, 'sapi-bali': 0.011, 'sapi-po': 0.011, 'sapi-limosin': 0.016 }; // metres of hair
+  let furry = true;
+  const groom = (dt) => { // fur only on the animal on stage, and only as much of it as one can see
+    const long = COATS[who]; $('[data-do=fur]').hidden = !long; if (!long) return;
+    const few = matchMedia('(pointer: coarse)').matches, coat = hero.coat ??= new Fur(hero.object, { length: long, shells: few ? 8 : 16 });
+    coat.visible = furry && !bedah.mode; if (furry) coat.update(dt);
+    const d = camera.position.distanceTo(hero.position); for (const c of coat.parts) c.geometry.instanceCount = Math.max(4, Math.round((few ? 8 : 16) * Math.min(1, 3.2 / d)));
+  };
   const enliven = () => { if (!hero.motion) new Motion(hero, { ground: (x, z, y) => floorAt(at.set(x, y, z)) }); hero.motion.enabled = natural && !bedah.mode; $('[data-do=natural]').hidden = !hero.motion.ok; $('[data-do=carry]').hidden = !hero.motion.ok || !natural || !!bedah.mode || tall() < 0.9 || !!race;
     const word = hero.motion.load ? 'Taruh' : 'Angkat'; if ($('[data-do=carry] span').textContent !== word) $('[data-do=carry] span').textContent = word;
     $('[data-do=arena]').hidden = !able();
@@ -702,7 +715,7 @@ async function start() {
     if (music) { if (music.beat) car.beat = music.beat; music.loudness(document.hidden ? 0 : 0.5 / (1 + hero.position.distanceTo(car.position) / 9)); }
     enliven();
     bedah.before();
-    hero.update(dt);
+    hero.update(dt); groom(dt); gold.update(dt, camera.position);
     $('#caption').innerHTML = bedah.after(dt) ?? $('#caption').innerHTML;
     if (hero.speed > 0.3 && faceCam) lookAtFace(false); // step back when he walks off
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { supple } from './skin.js';
 
 /*
  * What a recorded clip cannot know: where the floor is, how fast he really goes, what he is about to do and what hit him.
@@ -70,13 +71,15 @@ function study(clip, bones) {
 
 /** Fist and foot paths of the blows that are not recorded: start, hit and end as [outwards, up, ahead] in metres, when they start and end around the hit, and where the elbow or the knee points. */
 const PATHS = {
+  jab: { points: [[0.19, 1.2, 0.14], [0.03, 1.4, 0.78], [0.15, 1.24, 0.24]], times: [-0.15, 0.24], bend: [0.35, -1, 0, 0.5] },
   hook: { points: [[0.46, 1.2, 0.1], [0.02, 1.36, 0.5], [-0.28, 1.3, 0.34]], times: [-0.17, 0.12], bend: [1, 0.35, -0.2, 0.5] },
-  upper: { points: [[0.24, 0.92, 0.16], [0.05, 1.46, 0.42], [0.04, 1.6, 0.3]], times: [-0.17, 0.12], bend: [0.4, -1, 0, 0.4] },
+  upper: { points: [[0.24, 0.95, 0.16], [0.06, 1.42, 0.4], [0.06, 1.52, 0.3]], times: [-0.17, 0.12], bend: [0.4, -1, 0, 0.4] },
   round: { leg: true, points: [[0.55, 0.62, -0.12], [0.02, 1.08, 0.78], [-0.42, 0.8, 0.6]], times: [-0.2, 0.15], bend: [1, 0.2, 0.3, 0.4] },
+  front: { leg: true, points: [[0.13, 0.5, 0.2], [0.07, 0.98, 0.8], [0.11, 0.56, 0.34]], times: [-0.2, 0.2], bend: [0.1, 0.9, 0.8, 0.35] },
   spin: { leg: true, points: [[0.16, 0.5, 0.12], [0.0, 1.14, 0.8], [-0.05, 0.85, 0.66]], times: [-0.14, 0.12], bend: [0.3, 0.6, 0.6, 0.3] },
 };
 const SPRING = 2.1, HOP = 3.9; // speed upwards of the first and the second jump, on top of the clip, in m/s
-const LIFT = 1.15, GRAB = 0.5; // seconds to take something, and when the hands close
+const LIFT = 1.3, GRAB = 0.58; // seconds to take something, and when the hands close
 const OFFSET = [['x', 'vx'], ['z', 'vz'], ['yaw', 'vyaw']]; // how far a foot is from its place in the clip, and how fast that changes
 
 export class Motion {
@@ -97,6 +100,7 @@ export class Motion {
     this.ok = this.bones.every((b) => b?.isBone) && !!character.actions.Walk && !!character.actions.Run && !character.info.SitIdle?.floor;
     character.motion = this;
     if (!this.ok) return;
+    this.skin = supple(character.object); // elbows and knees keep their thickness
     const list = (make) => NAMES.map(make);
     this.q = list(() => new THREE.Quaternion()); // in the model's space, like p
     this.p = list(() => new THREE.Vector3());
@@ -147,7 +151,7 @@ export class Motion {
   hand(side, point, normal = null) {
     const h = this.hands?.[side === 'Left' ? 0 : 1];
     if (!h) return;
-    h.goal = !!point; h.along = point ? null : h.along;
+    h.goal = !!point; if (!this.load) h.along = point ? null : h.along; h.slow = 0; h.curl = 0.12;
     if (point) { h.at.copy(point); h.normal = normal && (h.normal ?? new THREE.Vector3()).copy(normal); }
   }
 
@@ -183,7 +187,21 @@ export class Motion {
     object.updateWorldMatrix(true, false); v0.set(0, 0, 1).transformDirection(object.matrixWorld);
     const quarter = Math.round(wrap(Math.atan2(v0.x, v0.z) - heading) / (PI / 2));
     this.load = { object, size: quarter % 2 ? [size[2], size[1], size[0]] : size, quarter: quarter * PI / 2, t: 0, way: 1, held: false, at: new THREE.Vector3(), turn: new THREE.Quaternion(), to: null };
+    this.load.grip = this.#measure(this.load);
     return true;
+  }
+  /** Where his hands find something on the left and the right side: [how far out, how high]. Felt with rays on what is drawn, so it need not be a box. */
+  #measure({ object, size: [w, h], quarter }) {
+    const ray = new THREE.Raycaster(), m = object.matrixWorld, turn = object.getWorldQuaternion(new THREE.Quaternion()).multiply(q1.setFromAxisAngle(Y, -quarter)), low = min(0.3 * h, 0.09 * this.scale);
+    return [1, -1].map((s) => {
+      const side = new THREE.Vector3(s, 0, 0).applyQuaternion(turn), up = new THREE.Vector3(0, 1, 0).applyQuaternion(turn), base = new THREE.Vector3().setFromMatrixPosition(m);
+      for (const y of [low, 0.45 * h, 0.7 * h]) {
+        ray.set(base.clone().addScaledVector(up, y).addScaledVector(side, w / 2 + 0.3), side.clone().negate()); ray.far = w / 2 + 0.3;
+        const hit = ray.intersectObject(object, true).find((i) => i.object.visible && i.object.material?.depthWrite !== false);
+        if (hit) return [w / 2 + 0.3 - hit.distance, y];
+      }
+      return [w / 2, low];
+    });
   }
   /** Put it back: on a point in the world, or on the floor in front of him. */
   putDown(point = null) {
@@ -271,9 +289,11 @@ export class Motion {
     if (this.dirty) { // the mixer writes only what changed, so it has to find its own pose
       this.bones.forEach((b, i) => b.quaternion.copy(this.clip[i]));
       this.bones[HIPS].position.copy(this.clipHips);
+      for (const h of this.hands) if (h.posed) { h.bones.forEach((b, i) => b.quaternion.copy(h.clip[i])); h.posed = false; }
       this.dirty = false;
     }
     if (this.paused) return this.#rest();
+    this.skin.on = this.enabled;
     this.amount = clamp(this.amount + (this.enabled ? dt : -dt) / 0.16, 0, 1);
     if (!this.live) return this.#rest();
     const c = this.who, p = c.position;
@@ -477,7 +497,7 @@ export class Motion {
     this.#climbs(dt);
     this.#windUp(dt);
     const bow = this.#lift(dt);
-    if (this.detail > 1) this.#stand(dt, sink - (0.42 * max(bow, squat) + 0.07 * stoop) * k, air);
+    if (this.detail > 1) this.#stand(dt, sink - (max(0.5 * bow, 0.42 * squat) + 0.07 * stoop) * k, air);
     if (hop) { p[HIPS].y += hop.y * k; this.#spread(HIPS); }
     if (this.detail > 1) {
       this.#strikes(dt);
@@ -486,8 +506,9 @@ export class Motion {
       this.#hold(dt); this.#reachOut(dt);
     }
     this.#rests(dt);
+    if (this.detail > 1 && !this.doll) { this.#trail(dt); this.#joints(); }
     if (this.doll) this.#tumble(dt);
-    this.#write();
+    this.real1 = dt; this.#write();
     this.#warpBody(dt);
   }
 
@@ -572,17 +593,33 @@ export class Motion {
     }
   }
   /** The path of the fist or the foot. */
-  #strikes() {
-    const c = this.who, b = c.blow, way = b?.style && PATHS[b.style];
-    if (!way) { this.turned = 0; return; }
+  #strikes(dt) {
+    const c = this.who, b = c.blow, way = b && PATHS[b.style ?? (b.kind === 'Kick' ? 'front' : 'jab')];
+    if (b?.style !== 'spin') this.turned = 0;
+    if (b?.name !== this.blowing || b && b.time < this.blowAt) this.blowAge = 0;
+    if (b && !this.blowAge) this.springs.sink.v -= 0.45 * this.size; // he loads his legs first
+    if (b?.kind === 'Kick' && this.blowAt - c.info.Kick.hit < 0.3 && b.time - c.info.Kick.hit >= 0.3) this.land(0.16); // and the foot that kicked comes down with his weight
+    this.blowing = b?.name; this.blowAt = b?.time ?? 0; this.blowAge += dt;
+    if (!way) return;
+    this.#guard(b);
     const t = b.time - c.info[b.kind].hit, k = this.size, side = b.left ? 1 : -1, { p } = this, [t0, t1] = way.times;
-    const much = ease((t - t0 + 0.1) / 0.1) * (1 - ease((t - t1 + 0.02) / 0.18)); if (much <= 0) return;
-    const [from, hit, past] = way.points, part = t < 0 ? clamp((t - t0) / -t0, 0, 1) : clamp(t / t1, 0, 1), e = t < 0 ? part * part * (1.6 - 0.6 * part) : 1 - (1 - part) ** 2, one = t < 0 ? from : hit, two = t < 0 ? hit : past;
+    const much = ease((t - t0 + 0.1) / 0.1) * (1 - ease((t - t1 + 0.02) / 0.18)) * ease(this.blowAge / 0.13); if (much <= 0) return; // it grows out of the pose he is in
+    const [from, hit, past] = way.points, part = t < 0 ? clamp((t - t0) / -t0, 0, 1) : clamp(t / t1, 0, 1), e = t < 0 ? part * part * (1.6 - 0.6 * part) : b.style ? 1 - (1 - part) ** 2 : part * part * (3 - 2 * part), one = t < 0 ? from : hit, two = t < 0 ? hit : past;
     const a = (way.leg ? LEG : ARM)[b.left ? 0 : 1], goal = new THREE.Vector3(side * (one[0] + (two[0] - one[0]) * e), one[1] + (two[1] - one[1]) * e, one[2] + (two[2] - one[2]) * e).multiplyScalar(k);
-    if (way.leg) goal.y += p[HIPS].y - this.clipHips.y; else goal.add(v0.set(p[SPINE2].x, p[SPINE2].y - 1.22 * k, p[SPINE2].z));
+    if (way.leg) goal.add(v0.set(0, p[a].y - 0.9 * k, p[a].z)); else goal.add(v0.set(p[SPINE2].x, p[SPINE2].y - 1.22 * k, p[SPINE2].z));
     goal.lerp(p[a + 2], 1 - much);
+    if (!way.leg) this.#shoulder(b.left ? 0 : 1, goal);
     this.#limb(a, goal, v5.set(side * way.bend[0], way.bend[1], way.bend[2]), way.bend[3] * much);
-    if (!way.leg) this.q[a + 2].slerp(this.q[a + 1], much * 0.8);
+  }
+
+  /** The hands that do not strike stay up beside the chin, loose, and breathe with the blow. */
+  #guard(b) {
+    const { p } = this, k = this.size, t = b.time - this.who.info[b.kind].hit, kick = b.kind === 'Kick', on = ease(this.blowAge / 0.16) * (1 - ease((t - 0.16) / 0.3)) * 0.85; if (on <= 0) return;
+    ARM.forEach((a, s) => {
+      if (!kick && s === (b.left ? 0 : 1)) return;
+      const side = s ? -1 : 1, far = hump(t, -0.16, 0, 0.3), lead = s === (b.left ? 0 : 1), goal = new THREE.Vector3(side * (kick ? 0.2 + (lead ? 0.14 : -0.04) * far : 0.15) * k, p[SPINE2].y + (kick ? 0.06 - (lead ? 0.16 : 0) * far : 0.14 + 0.02 * far) * k, p[SPINE2].z + (kick ? 0.3 - (lead ? 0.16 : 0) * far : 0.25 - 0.03 * far) * k);
+      goal.lerp(p[a + 2], 1 - on); this.#limb(a, goal, v5.set(side * 0.35, -1, 0), 0.5 * on);
+    });
   }
 
   /** Floor height and slope under a foot, asked again only after the foot has moved. */
@@ -709,6 +746,57 @@ export class Motion {
     this.#apply(b, q0.setFromUnitVectors(v0.subVectors(p[c], p[b]).normalize(), v5.subVectors(end, p[b]).normalize()));
   }
 
+  /** The collarbone follows an arm that reaches far or high, so that the shoulder does not tear off. */
+  #shoulder(s, goal) {
+    const { p, bones } = this, a = ARM[s], all = bones[a + 1].position.length() + bones[a + 2].position.length();
+    const way = v1.subVectors(goal, p[a]), far = clamp((way.length() / all - 0.72) / 0.3, 0, 1); way.normalize();
+    const k = 0.3 * far; if (k < 0.01) return;
+    this.#apply(a - 1, q0.identity().slerp(q1.setFromUnitVectors(v2.subVectors(p[a], p[a - 1]).normalize(), way), k * 0.6));
+  }
+
+  /** Overlapping action down to the fingertips: a loose hand comes a moment later than the forearm that swings it, and swings on when that stops. */
+  #trail(dt) {
+    const { q } = this, b = this.who.blow;
+    ARM.forEach((a, s) => {
+      const fore = q[a + 1], h = this.hands[s], late = (h.late ??= fore.clone()); late.slerp(fore, 1 - exp(-16 * dt));
+      const far = late.angleTo(fore); if (far > 0.9) late.rotateTowards(fore, far - 0.9);
+      const loose = (1 - ease(h.k)) * (b?.kind === 'Punch' ? 0 : 1) * (this.load ? 0 : 1); if (far < 0.01 || !loose) return;
+      q0.copy(fore).invert().premultiply(late); // from the forearm back to where it was
+      q1.identity().slerp(q0, 0.5 * loose); q[a + 2].premultiply(q1);
+    });
+  }
+
+  /**
+   * The rig's limits: knees and elbows are hinges. What they bend sideways becomes a turn of the thigh or the upper arm,
+   * so hands and feet stay where they are; most of the turn of a hand goes into the forearm; wrists and ankles stop in time.
+   */
+  #joints() {
+    const b = this.who.blow, t = b ? b.time - this.who.info[b.kind].hit : 9, fist = b?.kind === 'Punch' ? hump(t, -0.2, -0.03, 0.32) : 0;
+    LEG.forEach((a) => this.#hinge(a, Z.clone().negate(), 0.12, 0.3, 0.9, 0.3));
+    ARM.forEach((a, s) => (this.hands[s].fore ??= new THREE.Vector3()).subVectors(this.p[a + 2], this.p[a + 1]).normalize());
+    ARM.forEach((a, s) => this.#hinge(a, Z, 0.5, 1.3, this.hands[s].k > 0.5 ? 1.15 : b ? ((b.left ? 0 : 1) === s && b.kind === 'Punch' ? 0.4 - 0.3 * fist : 0.35) : 0.95, 0.65));
+  }
+  #hinge(a, natural, aside, twist, bend, share) {
+    const { p, q, bones } = this, b = a + 1, c = a + 2, d = v0.copy(bones[b].position).normalize(), long = bones[c].position.length();
+    const way = v1.subVectors(p[c], p[b]).normalize().applyQuaternion(q0.copy(q[a]).invert()), limit = this.limit ??= new THREE.Vector3();
+    const cos0 = way.dot(d); if (cos0 < -0.78) { // the lower arm or leg can't fold into the upper one
+      way.addScaledVector(d, -cos0).normalize().multiplyScalar(0.626).addScaledVector(d, -0.78);
+    }
+    const out = v2.copy(way).addScaledVector(d, -way.dot(d)), much = out.length();
+    const n = v3.copy(natural).addScaledVector(d, -natural.dot(d)).normalize(), e = v4.crossVectors(d, n);
+    const angle = Math.atan2(out.dot(e), out.dot(n)), most = much <= aside ? PI : Math.asin(aside / much);
+    const phi = (angle - clamp(angle, -most, most)) * (1 - ease((abs(angle) - 2.3) / 0.7));
+    if (phi) { q[a].multiply(q1.setFromAxisAngle(d, phi)); way.applyQuaternion(q1.setFromAxisAngle(d, -phi)); }
+    const rest = limit.copy(bones[c].position).divideScalar(long), swing = q1.setFromUnitVectors(rest, way).premultiply(q[a]);
+    const about = (x, y) => { q2.copy(x).invert().multiply(y); return wrap(2 * Math.atan2(q2.x * rest.x + q2.y * rest.y + q2.z * rest.z, q2.w)); }; // turn along the lower arm from x to y
+    let own = about(swing, q[b]); const fold = (x, most) => (abs(x) <= most ? x : Math.sign(x) * most * (PI - min(abs(x), PI)) / (PI - most)); // no jump at half a turn
+    own = fold(wrap(own + fold(wrap(about(swing, q[c]) - own), 1.6) * share), twist);
+    const end = q[c].clone(); q[b].copy(swing).multiply(q0.setFromAxisAngle(rest, own));
+    p[c].copy(bones[c].position).applyQuaternion(q[b]).add(p[b]);
+    const turn = q[b].angleTo(end); q[c].copy(end); if (turn > bend) q[c].slerp(q[b], 1 - bend / turn);
+    if (c + 1 < 22 && PARENT[c + 1] === c) this.#spread2(c);
+  }
+
   /** Lying down: the clip leaves an elbow and a foot in the air. Once he is down, arms and feet sink to the floor and the folded arm falls open. */
   #rests(dt) {
     const c = this.who, { p } = this, k0 = this.size;
@@ -758,21 +846,28 @@ export class Motion {
     if (l.held || l.way < 0) { const parent = l.object.parent; l.object.position.copy(at); l.object.quaternion.copy(turn); if (parent) { parent.updateWorldMatrix(true, false); parent.worldToLocal(l.object.position); l.object.quaternion.premultiply(parent.getWorldQuaternion(q0).invert()); } }
     if (l.way < 0 && !mine) { this.hand('Left', null); this.hand('Right', null); return; }
     const facing = turn.clone().multiply(q1.setFromAxisAngle(Y, -l.quarter)), side = new THREE.Vector3(1, 0, 0).applyQuaternion(facing), ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(facing);
-    ['Left', 'Right'].forEach((n, i) => { const s = i ? -1 : 1, q = at.clone().addScaledVector(side, s * w / 2); q.y += h * 0.38; this.hand(n, q, side.clone().multiplyScalar(s)); this.hands[i].along = ahead.clone().addScaledVector(Y, -0.25).normalize(); });
+    if (l.t < 0.1) return; // the eyes and the back go first
+    const open = l.held ? 0 : 0.11 * (1 - ease((l.t - GRAB + 0.24) / 0.24)) * this.scale; // the hands come around it and then close
+    ['Left', 'Right'].forEach((n, i) => {
+      const s = i ? -1 : 1, hand = this.hands[i], [out, high] = l.grip[i], q = at.clone().addScaledVector(side, s * (out + open)).addScaledVector(Y, high);
+      const fore = (hand.fore ? v1.copy(hand.fore) : v1.set(0, -1, 0)).transformDirection(this.world); // the wrist stays nearly straight: the fingers go on where the forearm points
+      this.hand(n, q, side.clone().multiplyScalar(s)); hand.slow = 0.42; hand.curl = l.held ? -0.35 : 0.3 - 0.65 * (1 - open / (0.11 * this.scale)); hand.off = 0.042;
+      (hand.along ??= ahead.clone()).lerp(fore.multiplyScalar(0.9).addScaledVector(ahead, 0.7).addScaledVector(Y, -0.2).normalize(), 0.25).normalize();
+    });
   }
 
   /** Hand IK. */
   #reachOut(dt) {
     this.hands.forEach((h, s) => {
-      h.k = clamp(h.k + (h.goal ? dt / 0.22 : -dt / 0.28), 0, 1);
+      h.k = clamp(h.k + (h.goal ? dt / (h.slow || 0.22) : -dt / 0.28), 0, 1);
       if (!h.k) return;
       const a = ARM[s], wrist = a + 2, { p, q, bones } = this, k = ease(h.k), sign = s ? -1 : 1;
       const goal = new THREE.Vector3().copy(h.at).applyMatrix4(this.inverse), out = h.normal ? new THREE.Vector3().copy(h.normal).transformDirection(this.inverse) : null;
       const was = [a, a + 1, wrist].map((i) => q[i].clone());
       if (out) { // fingers up along the surface, the palm against it
         const up = new THREE.Vector3().copy(Y); if (h.along) up.copy(h.along).transformDirection(this.inverse); up.addScaledVector(out, -out.dot(up)); if (up.lengthSq() < 0.05) up.set(0, 0, 1).addScaledVector(out, -out.z); up.normalize(); // the fingers
-        goal.addScaledVector(up, -0.085 * this.size).addScaledVector(out, 0.03 * this.size);
-        this.#limb(a, goal, v5.set(sign * 0.8, -1, -0.4), 0.25);
+        goal.addScaledVector(up, -0.085 * this.size).addScaledVector(out, (this.load && h.off || 0.03) * this.size);
+        this.#shoulder(s, goal); this.#limb(a, goal, v5.set(sign * 0.8, -1, -0.4), 0.25);
         const finger = bones[wrist].children.find((o) => /Middle1$/.test(o.name)), index = bones[wrist].children.find((o) => /Index1$/.test(o.name)), little = bones[wrist].children.find((o) => /Pinky1$/.test(o.name));
         if (finger && index && little) {
           const own = (x, z, m) => { const e = v2.crossVectors(x, z).normalize(); return m.makeBasis(x, v3.crossVectors(e, x).normalize(), e); };
@@ -829,10 +924,29 @@ export class Motion {
     for (const [s, knee, foot] of [[0, 11, 13], [1, 12, 14]]) { const u = LEG[s], f = this.q[u + 2].clone(); point(u, u + 1, at[knee]); point(u + 1, u + 2, at[foot]); if (!d.limp) { this.q[u + 2].copy(f); this.#spread2(u + 2); } }
   }
 
+  /** Fingers: open while a hand comes near, then closed around what it touches. */
+  #fingers() {
+    this.hands.forEach((h, s) => {
+      if (!h.k || this.doll) return;
+      const list = h.bones ??= [1, 2, 3].flatMap((n) => ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => this.bones[ARM[s] + 2].getObjectByName(`${s ? 'Right' : 'Left'}Hand${f}${n}`))).filter(Boolean);
+      h.clip ??= list.map(() => new THREE.Quaternion()); const k = ease(h.k) * ease(this.amount), axis = v0.set(0.55, s ? 0.6 : -0.6, s ? 0.58 : -0.58).normalize();
+      h.close = (h.close ?? 0.1) + ((h.curl ?? 0.1) - (h.close ?? 0.1)) * (1 - exp(-14 * this.real1));
+      list.forEach((b, i) => { h.clip[i].copy(b.quaternion); b.quaternion.slerp(q0.setFromAxisAngle(axis, h.close * [0.3, 0.75, 0.5][Math.floor(i / 4)] * (1 + 0.08 * (i % 4))), k); });
+      h.posed = true;
+    });
+  }
+
   /** Back into the bones. */
   #write() {
     const { bones, q, p } = this;
-    for (let i = 0; i < 22; i++) { if (i) q0.copy(q[PARENT[i]]).invert().multiply(q[i]); else q0.copy(q[0]); if (this.amount < 1) bones[i].quaternion.copy(this.clip[i]).slerp(q0, ease(this.amount)); else bones[i].quaternion.copy(q0); }
+    this.#fingers();
+    const calm = this.calm = this.who.blow ? 1 : max(0, (this.calm ?? 0) - 4 * this.real1), shown = this.shown ??= q.map(() => new THREE.Quaternion());
+    for (let i = 0; i < 22; i++) {
+      if (i) q0.copy(q[PARENT[i]]).invert().multiply(q[i]); else q0.copy(q[0]);
+      if (calm && this.detail > 1 && !this.doll && (i >= 6 && i < 14 || this.who.blow?.kind === 'Kick' && i >= 14)) q0.copy(q1.copy(shown[i]).rotateTowards(q0, 30 * this.real1)); // muscles have a top speed
+      shown[i].copy(q0);
+      if (this.amount < 1) bones[i].quaternion.copy(this.clip[i]).slerp(q0, ease(this.amount)); else bones[i].quaternion.copy(q0);
+    }
     if (this.amount < 1) bones[HIPS].position.copy(this.clipHips).lerp(p[HIPS], ease(this.amount)); else bones[HIPS].position.copy(p[HIPS]);
   }
 

@@ -165,6 +165,47 @@ test('combo: four different punches and four different kicks, left and right in 
   const plain = make(null); plain.punch(); run(plain, 0.2); plain.punch(); assert.equal(plain.current, 'Punch'); // without the layer nothing changed
 });
 
+test('no broken joints: in a combo knees bend like hinges, the wrist is straight on impact, nothing jumps within a frame', () => {
+  for (const kind of ['Punch', 'Kick']) {
+    const c = make(), bone = (n) => c.object.getObjectByName(n), was = {}; let wrist = 0;
+    for (let n = 0; n < 4; n++) {
+      c[kind.toLowerCase()]();
+      run(c, c.info[kind].hit + 0.13, () => {
+        for (const s of ['Left', 'Right']) {
+          const shin = bone(`${s}Foot`).position.clone().normalize().applyQuaternion(bone(`${s}Leg`).quaternion); assert.ok(Math.abs(shin.x) < 0.27, `${c.current}: ${s} knee ${shin.x.toFixed(2)} sideways`);
+          for (const j of ['Arm', 'ForeArm', 'Hand']) { const q = bone(s + j).quaternion; if (was[s + j]) assert.ok(q.angleTo(was[s + j]) < 0.56, `${c.current}: ${s}${j} turns ${q.angleTo(was[s + j]).toFixed(2)} in one frame`); was[s + j] = q.clone(); }
+        }
+        const b = c.blow; if (kind === 'Punch' && b && Math.abs(b.time - c.info.Punch.hit) < 0.02) wrist = Math.max(wrist, 2 * Math.acos(Math.min(1, Math.abs(bone(`${b.left ? 'Left' : 'Right'}Hand`).quaternion.w))));
+      });
+    }
+    assert.ok(wrist < 0.3, `wrist bends ${wrist.toFixed(2)} on impact`);
+  }
+});
+
+test('taking something: the palms come onto its sides, also when it is no box, and the wrists stay straight', () => {
+  for (const shape of [new THREE.BoxGeometry(0.36, 0.26, 0.28).translate(0, 0.13, 0), new THREE.CylinderGeometry(0.13, 0.13, 0.3, 24).translate(0, 0.15, 0)]) {
+    const c = make(), box = new THREE.Mesh(shape, new THREE.MeshBasicMaterial()); new THREE.Scene().add(box); box.position.set(0, 0, 0.46); shape.computeBoundingBox(); const size = shape.boundingBox.getSize(new THREE.Vector3());
+    run(c, 0.2); assert.ok(c.motion.carry(box, size.toArray())); run(c, 1.8); box.updateMatrixWorld(true);
+    for (const s of ['Left', 'Right']) {
+      const palm = box.worldToLocal(at(c, `${s}HandMiddle1`)), far = Math.abs(palm.x) - size.x / 2; assert.ok(far > 0 && far < 0.07, `${s} palm ${far.toFixed(3)} from the side`); assert.ok(palm.y > -0.03 && palm.y < size.y);
+      const w = c.object.getObjectByName(`${s}Hand`).quaternion.w; assert.ok(2 * Math.acos(Math.min(1, Math.abs(w))) < 0.9);
+    }
+    sane(c);
+  }
+});
+
+test('supple skin: every joint is also there as a turn and a place, and that is the same movement', () => {
+  const c = make(null), bones = []; c.object.traverse((o) => { if (o.isBone) bones.push(o); });
+  const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial()); c.object.add(mesh); c.object.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
+  new Motion(c); c.object.scale.setScalar(0.8); c.kick(); run(c, 0.4); c.object.updateMatrixWorld(true); const s = mesh.skeleton; s.update();
+  const d = s.boneMatrices, from = d.length / 2, p = new THREE.Vector3(0.1, 0.9, 0.2);
+  for (let i = 0; i < s.bones.length; i++) {
+    const k = from + i * 16, q = new THREE.Quaternion(d[k], d[k + 1], d[k + 2], d[k + 3]), e = new THREE.Quaternion(d[k + 4], d[k + 5], d[k + 6], d[k + 7]).multiply(q.clone().conjugate());
+    const one = p.clone().multiplyScalar(d[from + 8]).applyQuaternion(q).add(new THREE.Vector3(e.x, e.y, e.z).multiplyScalar(2)), two = p.clone().applyMatrix4(new THREE.Matrix4().fromArray(d, i * 16)); assert.ok(one.distanceTo(two) < 1e-4, `bone ${i}`);
+  }
+  assert.ok(d[from + 9] > 7); c.motion.enabled = false; run(c, 0.1); s.update(); assert.equal(d[from + 9], 0);
+});
+
 test('ragdoll: a blow throws the chest back and the muscles bring it home', () => {
   const c = make(), b = make(null); let far = 0; c.hit(); b.hit();
   for (let i = 0; i < 60; i++) { c.update(1 / 60); b.update(1 / 60); far = Math.max(far, at(c, 'Spine2').distanceTo(at(b, 'Spine2'))); sane(c); }
