@@ -1,7 +1,6 @@
 /** Everything on the front page. `file` is in assets/, the picture is demo/gambar/<id>.webp, cut out of its background by `node tools/gambar.mjs <id>`. */
 export const KATALOG = [
   { id: 'pemuda', nama: 'Pemuda', jenis: 'karakter', file: 'character.glb' },
-  { id: 'pemuda-detail', nama: 'Pemuda versi detail', jenis: 'karakter', file: 'pemuda-detail.glb', gerak: 'pemuda' },
   { id: 'ranger', nama: 'Penjaga safari', jenis: 'karakter', file: 'penjaga-safari.glb' },
   { id: 'bapak-koko', nama: 'Bapak koko', jenis: 'karakter', file: 'bapak-koko.glb' },
   { id: 'bapak-rompi', nama: 'Bapak rompi', jenis: 'karakter', file: 'bapak-rompi.glb' },
@@ -140,12 +139,10 @@ export const KATALOG = [
   { id: 'mbak-kemeja', nama: 'Mbak kemeja putih', jenis: 'karakter', file: 'mbak-kemeja.glb' },
   { id: 'ibu-kos', nama: 'Ibu kos', jenis: 'karakter', file: 'ibu-kos.glb' },
   { id: 'bu-tini', nama: 'Bu Tini', jenis: 'karakter', file: 'bu-tini.glb' },
-  { id: 'bu-tini-detail', nama: 'Bu Tini versi detail', jenis: 'karakter', file: 'bu-tini-detail.glb', pinjam: true },
   { id: 'bayi', nama: 'Bayi berhijab', jenis: 'karakter', file: 'bayi.glb' },
   { id: 'kakek-darmo', nama: 'Kakek Darmo', jenis: 'karakter', file: 'kakek-darmo.glb' },
   { id: 'dodi', nama: 'Dodi', jenis: 'karakter', file: 'dodi.glb' },
   { id: 'bang-rompal', nama: 'Bang Rompal', jenis: 'karakter', file: 'bang-rompal.glb' },
-  { id: 'bang-rompal-detail', nama: 'Bang Rompal versi detail', jenis: 'karakter', file: 'bang-rompal-detail.glb', pinjam: true },
   { id: 'bang-jek', nama: 'Bang Jek', jenis: 'karakter', file: 'bang-jek.glb' },
   { id: 'bang-udin', nama: 'Bang Udin', jenis: 'karakter', file: 'bang-udin.glb' },
   { id: 'mandor-gino', nama: 'Mandor Gino', jenis: 'karakter', file: 'mandor-gino.glb' },
@@ -159,7 +156,6 @@ export const KATALOG = [
   { id: 'anak-sd-kuncir', nama: 'Anak SD kuncir', jenis: 'karakter', file: 'anak-sd-kuncir.glb' },
   { id: 'anak-sd-bob', nama: 'Anak SD rambut bob', jenis: 'karakter', file: 'anak-sd-bob.glb' },
   { id: 'ibu', nama: 'Ibu', jenis: 'karakter', file: 'ibu.glb' },
-  { id: 'ibu-detail', nama: 'Ibu versi detail', jenis: 'karakter', file: 'ibu-detail.glb', pinjam: true },
   { id: 'bapak-petani', nama: 'Bapak petani', jenis: 'karakter', file: 'bapak-petani.glb' },
   { id: 'om-gun', nama: 'Om Gun', jenis: 'karakter', file: 'om-gun.glb' },
   { id: 'pencopet', nama: 'Pencopet pasar', jenis: 'karakter', file: 'pencopet.glb' },

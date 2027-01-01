@@ -7,10 +7,6 @@ Catatan teknis per kelompok: apa yang bisa bergerak, dibuka, atau dinyalakan, da
 - `assets/motor-bebek-standar.glb`, `motor-bebek-pedagang.glb`, `motor-bebek-harian.glb`: motor bebek tua, polos, dengan dua bronjong bambu, dan untuk harian atau ojek kampung.
 - `assets/motor-matic-ramping.glb`, `motor-anti-banjir.glb`, `motor-ojek-paket.glb`: matic ramping untuk macet, bebek trail anti banjir, dan motor ojek dengan tas kirim.
 - `src/character.js`: kontrol siap pakai untuk three.js.
-- `src/motion.js`: lapisan gerak alami di atas klip (lihat [teknis.md](teknis.md)).
-- `src/skin.js`: sendi melipat tanpa mengecil; dipakai `motion.js`.
-- `src/fur.js`: bulu tebal untuk kucing, anjing, kambing, dan sapi.
-- `src/solid.js`: membuat benda tidak bisa ditembus dan bisa dinaiki, diukur dari bentuknya.
 - `assets/motor-polisi.glb`: motor polisi. `use()` menyalakan lampu biru dan merah bergantian; bunyi sirene di demo ada di `demo/sirene.js`.
 - `assets/sound-horeg.glb`: pikap yang menarik gandengan sound horeg. `use()` menyalakan pertunjukan lampu dan layar, `tempo` mengatur ketukannya, `beat` bisa disamakan dengan musik, dan gandengan ikut berbelok lewat node `Trailer`.
 - `assets/spbu.glb`, `reklame-jam.glb`, dan lapak lain di kelompok "Lapak dan papan": gambar iklannya memakai material bernama `Iklan`, jadi mudah diganti. Jam di papan reklame menunjukkan waktu sebenarnya (`showTime()` untuk waktu lain).
@@ -37,8 +33,7 @@ Catatan teknis per kelompok: apa yang bisa bergerak, dibuka, atau dinyalakan, da
 - Toren air: `toren-atap`, `toren-menara`, `toren-gang` (kerannya mengalir dengan `use()`).
 - Pikap: `pikap-bak`, `pikap-terpal`, `pikap-warung`; pintu dan bak belakangnya (`Tailgate`) bisa dibuka.
 - Pendingin: `ac-dinding`, `ac-plafon`, `ac-portable`, `blower-ac`, `remote-ac`, `kipas-berdiri`, `kipas-meja`, `kipas-dinding`. `use()` menyalakannya: sirip AC terbuka dan angkanya menyala, baling-baling berputar, kipas menoleh kanan kiri. Yang punya `info.hang` (`dinding` atau `plafon`) dipasang di ketinggian `info.high`, punggungnya di z 0. Siku besi blower adalah node `Siku`, sembunyikan kalau blowernya di lantai.
-- `assets/pemuda-detail.glb`: karakter pertama untuk dilihat dari dekat (238 ribu segitiga, sekitar 11 MB): pori kulit, alis dan rambut helai demi helai, mata berlapis, jahitan dan kancing, 27 bentuk wajah. Orangnya sama, tanpa gerakan, jadi pinjamkan: `Character.load('assets/pemuda-detail.glb', { clips: pemuda })`, lalu `refineMaterials(...)`. Dibuat ulang dengan `python3 tools/character/nyata.py assets/character.glb assets/pemuda-detail.glb`.
-- `assets/ibu-detail.glb`, `bu-tini-detail.glb`, `bang-rompal-detail.glb`, `freekitiew-detail.glb`: tokoh yang paling sering dilihat dari dekat, dibuat mesin yang sama dari karakter biasanya. Gerakannya juga dipinjam. Cara membuat versi detail orang lain ada di `tools/character/README.md`.
+- `assets/freekitiew-detail.glb`: Freekitiew untuk dilihat dari dekat. Gerakannya dipinjam dari karakter biasanya.
 - Tab **Bedah** di demo menunjukkan cara karakter dibuat: rangka segitiga, bobot tulang, jangkauan tangan (IK), kotak UV, relief, kilap, mimik, tiga lampu, bayangan, dan fokus kamera (`demo/bedah.js`).
 - `assets/pemuda-*.glb`: lemari baju karakter pertama (surjan, seragam, koko, dan lainnya). Orang dan tulangnya sama, tetapi filenya tidak membawa gerakan. Pinjamkan gerakannya: `Character.load('assets/pemuda-surjan.glb', { clips: pemuda })`.
 - `assets/freekitiew.glb`: tokoh Freekitiew, dibuat dengan izin pemiliknya: mantel bertudung, syal, ikat kepala, dan headphone studio dengan kabel. Punya gerakan tambahan `Greet`.

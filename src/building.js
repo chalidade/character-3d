@@ -144,14 +144,6 @@ export class Building {
     }, 0);
   }
 
-  /** The highest thing under a point that he could stand on, no higher than `reach`; null: nothing. */
-  topAt(x, z, reach, radius = 0.1) {
-    this.object.updateMatrixWorld();
-    const p = this.object.worldToLocal(PUSH.set(x, reach, z));
-    const top = this.blocks.reduce((y, [x0, x1, z0, z1, h]) => (p.x > x0 - radius && p.x < x1 + radius && p.z > z0 - radius && p.z < z1 + radius && h <= p.y ? Math.max(y, h) : y), -Infinity);
-    return Number.isFinite(top) ? this.object.localToWorld(PUSH.set(p.x, top, p.z)).y : null;
-  }
-
   /** How far one can see from a point along a direction before a wall, at most `far`. */
   clear(from, direction, far) {
     this.object.updateMatrixWorld();

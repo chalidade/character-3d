@@ -36,18 +36,6 @@
    "coba": "https://3d.covatom.com/#pemuda"
   },
   {
-   "id": "pemuda-detail",
-   "nama": "Pemuda versi detail",
-   "jenis": "karakter",
-   "kelas": "Character",
-   "file": "assets/pemuda-detail.glb",
-   "ukuran": 10226528,
-   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/pemuda-detail.glb",
-   "gambar": "https://3d.covatom.com/gambar/pemuda-detail.webp",
-   "coba": "https://3d.covatom.com/#pemuda-detail",
-   "gerak": "assets/character.glb"
-  },
-  {
    "id": "ranger",
    "nama": "Penjaga safari",
    "jenis": "karakter",
@@ -1555,18 +1543,6 @@
    "coba": "https://3d.covatom.com/#bu-tini"
   },
   {
-   "id": "bu-tini-detail",
-   "nama": "Bu Tini versi detail",
-   "jenis": "karakter",
-   "kelas": "Character",
-   "file": "assets/bu-tini-detail.glb",
-   "ukuran": 8459928,
-   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/bu-tini-detail.glb",
-   "gambar": "https://3d.covatom.com/gambar/bu-tini-detail.webp",
-   "coba": "https://3d.covatom.com/#bu-tini-detail",
-   "gerak": "assets/character.glb"
-  },
-  {
    "id": "bayi",
    "nama": "Bayi berhijab",
    "jenis": "karakter",
@@ -1609,18 +1585,6 @@
    "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/bang-rompal.glb",
    "gambar": "https://3d.covatom.com/gambar/bang-rompal.webp",
    "coba": "https://3d.covatom.com/#bang-rompal"
-  },
-  {
-   "id": "bang-rompal-detail",
-   "nama": "Bang Rompal versi detail",
-   "jenis": "karakter",
-   "kelas": "Character",
-   "file": "assets/bang-rompal-detail.glb",
-   "ukuran": 9918108,
-   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/bang-rompal-detail.glb",
-   "gambar": "https://3d.covatom.com/gambar/bang-rompal-detail.webp",
-   "coba": "https://3d.covatom.com/#bang-rompal-detail",
-   "gerak": "assets/character.glb"
   },
   {
    "id": "bang-jek",
@@ -1764,18 +1728,6 @@
    "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/ibu.glb",
    "gambar": "https://3d.covatom.com/gambar/ibu.webp",
    "coba": "https://3d.covatom.com/#ibu"
-  },
-  {
-   "id": "ibu-detail",
-   "nama": "Ibu versi detail",
-   "jenis": "karakter",
-   "kelas": "Character",
-   "file": "assets/ibu-detail.glb",
-   "ukuran": 6724268,
-   "unduh": "https://raw.githubusercontent.com/chalidade/character-3d/main/assets/ibu-detail.glb",
-   "gambar": "https://3d.covatom.com/gambar/ibu-detail.webp",
-   "coba": "https://3d.covatom.com/#ibu-detail",
-   "gerak": "assets/character.glb"
   },
   {
    "id": "bapak-petani",

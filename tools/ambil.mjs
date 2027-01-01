@@ -31,7 +31,7 @@ const files = new Set(['LICENSE.md', 'CREDITS.md']);
 for (const a of picked) {
   files.add(a.file); files.add(data.modul[a.kelas]);
   if (a.gerak) files.add(a.gerak);
-  if (a.kelas === 'Character') { files.add('src/materials.js'); files.add('src/motion.js'); files.add('src/solid.js'); files.add('src/skin.js'); files.add('src/fur.js'); }
+  if (a.kelas === 'Character') files.add('src/materials.js');
   if (a.kelas === 'Furniture') files.add('src/building.js');
 }
 for (const path of files) {
