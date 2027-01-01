@@ -57,30 +57,6 @@ Pakaian, rambut, topi, dan sepatu baru ditulis sebagai fungsi `@outfit` di `wear
 
 Setelan lain: `portrait.ease` memindahkan hidung, mulut, dan dagu dari potret kartun ke tempat aslinya di wajah model (`rows`, `across`, `set`), dan `flat` menurunkan ujung bibir yang digambar melengkung. `beard.stubble` untuk jenggot tipis. `peaceful` untuk anak-anak: tanpa gerakan berkelahi. `silver` mengecat semuanya jadi logam. Pakaian yang lebih baru ada di `wear_more.py`.
 
-## Resep lengkap: dari sheet sampai bergerak seperti karakter utama
-
-Karakter baru tidak perlu mulai dari nol. Bentuk badan, rangka, gerakan, dan cara membuat detailnya sama dengan karakter utama; yang diukur ulang cuma wajah, rambut, dan baju.
-
-1. **Salin setelan yang paling dekat:** badan laki-laki dewasa dari `pemuda.json`, wajah laki-laki dari `dodi.json` (garis rahangnya dari `pemuda.json`), anak-anak dari `anak-sd-cepak.json`, perempuan dari `bu-tini.json` atau perempuan lain yang sudah ada.
-2. **Ukur ulang `portrait`, `hair`, dan warna baju** dari sheet baru, lalu jalankan `build.py`.
-3. **Periksa wajahnya** dari depan, 40 derajat, samping, dan waktu tertawa, di samping gambar sheet.
-4. **Versi detail** (kalau akan dilihat dari dekat): `nyata.py assets/<nama>.glb assets/<nama>-detail.glb`. Tidak ada yang perlu disetel, umur dan brewok dibaca dari json-nya.
-5. **Salinan ringan** untuk game dan HP: `tools/ringan.py`.
-6. **Gerakan:** tidak ada yang dibuat ulang. Semua karakter memakai rangka yang sama, jadi cukup `new Motion(orang, { ground })` dari `src/motion.js`. Kaki menapak, lompat dua kali, membawa benda, dan jatuhnya langsung ikut, ukurannya menyesuaikan tinggi badan. Lihat `docs/teknis.md`.
-
-## Versi detail untuk dilihat dari dekat
-
-`nyata.py` mengubah karakter yang sudah jadi menjadi versi detail: segitiga lebih rapat, kulit 4096 titik dengan pori, alis dan brewok helai demi helai, kerutan sebagai relief, mata berlapis, dan kain bertenun.
-
-    python3 tools/character/nyata.py assets/ibu.glb assets/ibu-detail.glb
-
-- Berlaku untuk semua karakter orang di `characters/`. Semua orang dibentuk dari satu tubuh, jadi letak mata, bibir, dan pipi di gambar kulitnya sama. Hewan, kendaraan, dan foto tidak bisa.
-- Umur, jenis kelamin, dan brewok dibaca dari `characters/<nama>.json`. Kalau perlu disetel sendiri, tambahkan `"detail": { "age": 0.4, "beard": false }`.
-- Bekas luka: `"detail": { "scars": [[[[x, y], ...], lebar]] }`, letak dan lebar dalam meter di wajah karakter utama (lihat `bang-rompal.json`).
-- Orang dengan riasan (lihat `riasan` di `wear_lapangan.py`): buat dulu model polosnya dengan `"riasan": {"mata": 0, "pipi": 0, "bibir": 0, "tinta_alis": 0}` di salinan json-nya, lalu sebutkan sebagai berkas ketiga: `python3 tools/character/nyata.py assets/freekitiew.glb assets/freekitiew-detail.glb /tmp/polos.glb`. Kulitnya dibaca dari yang polos, riasannya dipasang di atas pori dan rambut alis.
-- Waktunya sekitar satu menit dan memorinya sekitar 6 GB per orang. Hasilnya 6 sampai 10 MB, tanpa gerakan.
-- Selalu periksa wajahnya dari depan, menyamping, dan waktu tertawa sebelum dipakai. Rambut panjang dan kain dihaluskan saja, bentuknya tetap mengikuti model biasanya.
-
 ## Potongan baju laki-laki
 
 `pola-pria.npz` menyimpan jarak kemeja dan jeans karakter pertama dari kulitnya. `wear.py` memakainya untuk semua laki-laki dewasa, supaya bentuk badan, letak sabuk, dan lipatan saat bergerak sama dengan karakter pertama. Buat ulang dengan:

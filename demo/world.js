@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { Solid } from '../src/solid.js';
 import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 
 /** Towards the sun in the panorama, lifted a little so that he stays well lit. */
@@ -84,7 +83,6 @@ export function buildWorld(scene, seatHeight, sky) {
   obstacles.push({ x: 1.9, z: 0.6, r: 0.2 });
 
   // benches facing the middle
-  const benches = [];
   for (const a of [0.55, 2.2, 3.7, 5.3]) {
     const b = new THREE.Group();
     for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(1.7, 0.04, 0.13), wood, 0, seatHeight - 0.02, -0.145 + i * 0.145, b);
@@ -101,7 +99,6 @@ export function buildWorld(scene, seatHeight, sky) {
     b.rotation.y = a + Math.PI;
     scene.add(b);
     if (b.position.z < 0) inTheWay.push(b);
-    benches.push(b);
     b.updateMatrixWorld();
     for (const x of [-0.42, 0.42]) seats.push({ position: b.localToWorld(new THREE.Vector3(x, 0, 0)), heading: b.rotation.y });
     for (const x of [-0.6, 0, 0.6]) {
@@ -110,57 +107,15 @@ export function buildWorld(scene, seatHeight, sky) {
     }
   }
 
-  // a few steps up and a slope down, to walk over: [z0, z1, height at z0, height at z1]
-  const course = new THREE.Group(), stone = mat('#9c968a', 0.92), X0 = -6.5, X1 = -4.9;
-  const floors = [[1.0, 1.3, 0.15, 0.15], [0.7, 1.0, 0.3, 0.3], [-0.9, 0.7, 0.45, 0.45], [-3.3, -0.9, 0, 0.45]];
-  for (const [z0, z1, h0, h1] of floors) {
-    const g = new THREE.BoxGeometry(X1 - X0, 1, z1 - z0), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) > 0 ? (p.getZ(i) < 0 ? h0 : h1) : 0);
-    g.computeVertexNormals();
-    add(g, stone, (X0 + X1) / 2, 0.001, (z0 + z1) / 2, course);
-  }
-  // a parcel to pick up
-  const parcel = new THREE.Group(), card = mat('#b88d5a', 0.95);
-  add(new THREE.BoxGeometry(0.36, 0.26, 0.28), card, 0, 0.13, 0, parcel);
-  add(new THREE.BoxGeometry(0.062, 0.262, 0.282), mat('#d8c7a2', 0.5), 0, 0.13, 0, parcel);
-  add(new THREE.BoxGeometry(0.1, 0.07, 0.004), mat('#efece4', 0.8), 0.1, 0.17, 0.141, parcel);
-  parcel.position.set(-1.5, 0, 1.3); parcel.rotation.y = 0.5;
-  scene.add(parcel);
-
-  // two bars to go under: bend for the high one, crouch for the low one
-  const bars = new THREE.Group();
-  for (const [z, under] of [[0, 1.42], [1.5, 1.14]]) {
-    for (const x of [-0.85, 0.85]) { add(new THREE.BoxGeometry(0.09, under + 0.12, 0.09), metal, x, (under + 0.12) / 2, z, bars); add(new THREE.BoxGeometry(0.3, 0.05, 0.4), stone, x, 0.025, z, bars); }
-    add(new THREE.BoxGeometry(1.9, 0.12, 0.07), mat('#d8742c', 0.6), 0, under + 0.06, z, bars);
-    for (const x of [-0.6, -0.2, 0.2, 0.6]) add(new THREE.BoxGeometry(0.16, 0.122, 0.072), mat('#efece4', 0.7), x, under + 0.06, z, bars);
-    const s = softSpot(2.2, 0.5, 0.5); s.position.z = z; bars.add(s);
-  }
-  bars.position.set(4.6, 0, -1.6); bars.rotation.y = -0.35;
-  scene.add(bars); inTheWay.push(bars);
-
-  const shade = softSpot(2.3, 5.4, 0.5);
-  shade.position.set((X0 + X1) / 2, 0.005, -1);
-  course.add(shade);
-  scene.add(course);
-  /** Height of the ground in the park. */
-  const floorAt = ({ x, z }) => {
-    if (!course.visible || x < X0 || x > X1) return 0;
-    const f = floors.find(([z0, z1]) => z >= z0 && z <= z1);
-    return f ? f[2] + (f[3] - f[2]) * (z - f[0]) / (f[1] - f[0]) : 0;
-  };
-
-  const solids = [stool, ...benches, bars].map((o) => new Solid(o)), box = new Solid(parcel, { cell: 0.03 });
-
   const all = { seats: [...seats], obstacles: [...obstacles] };
   const gone = (p) => inTheWay.some((o) => Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1);
   return {
-    seats, obstacles, radius: ROAD - 0.4, photo, floorAt, parcel, solids, box, bars, benches, stool,
+    seats, obstacles, radius: ROAD - 0.4, photo,
     yard(on, size = 1) {
       const k = Math.max(1, size); // the sky moves back for tall buildings
       photo.scale.setScalar(k);
       photo.position.y = 2.2 * k - 0.08;
       court.visible = on;
-      course.visible = !on;
       for (const o of inTheWay) o.visible = !on;
       seats.splice(0, seats.length, ...all.seats.filter((s) => !on || !gone(s.position)));
       obstacles.splice(0, obstacles.length, ...all.obstacles.filter((o) => !on || !gone(o)));

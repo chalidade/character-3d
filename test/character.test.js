@@ -412,20 +412,9 @@ test('a traffic light goes round by itself, and a handle slides out', () => {
   assert.ok(Math.abs(handle.position.y - 1) < 1e-3);
 });
 
-test('the close-up copy is Pemuda: same parts, same shirt picture, every expression', async () => {
-  const b = await readFile(new URL('../assets/pemuda-detail.glb', import.meta.url)), g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
-  for (const m of json.meshes) assert.ok(g.meshes.some((q) => q.name === m.name), m.name); // the game changes his clothes by these names
-  const shapes = g.meshes.find((m) => m.name === 'Body').extras.targetNames, eyes = g.meshes.find((m) => m.name === 'Eyes').extras.targetNames;
-  for (const n of json.meshes.find((m) => m.name === 'Body').extras.targetNames) assert.ok(shapes.includes(n), n);
-  for (const e of Object.values(EXPRESSIONS)) for (const n of Object.keys(e)) assert.ok(shapes.includes(n) || eyes.includes(n), n);
-  for (const n of ['lookLeft', 'lookRight', 'lookUp', 'lookDown']) assert.ok(eyes.includes(n), n);
-  assert.ok(g.materials.filter((m) => m.extras?.detail).length >= 4);
-  assert.ok(b.length < 12e6);
-});
-
 test('the engine made close-up copies of others too: their own bones and parts, every expression', async () => {
   const read = async (n) => { const b = await readFile(new URL(`../assets/${n}.glb`, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
-  for (const n of ['ibu', 'bu-tini', 'bang-rompal', 'freekitiew']) {
+  for (const n of ['freekitiew']) {
     const [[a], [b, size]] = [await read(n), await read(`${n}-detail`)], name = (g) => g.skins[0].joints.map((j) => g.nodes[j].name);
     assert.deepEqual(name(b), name(a)); assert.ok(size < 11e6);
     for (const m of a.meshes) assert.ok(b.meshes.some((q) => q.name === m.name), `${n}: ${m.name}`);

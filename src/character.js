@@ -61,21 +61,6 @@ export const EXPRESSIONS = {
   smug: { smileL: 0.85, browUpR: 0.8, browDownL: 0.2, squint: 0.25 },
   wink: { blinkR: 1, smileR: 0.7, smile: 0.25, browDownR: 0.35 },
 };
-/** The blows of a combo after the first one. */
-const STYLES = { Punch2: { left: true }, Punch3: { style: 'hook' }, Punch4: { left: true, style: 'upper' }, Kick2: { left: true }, Kick3: { style: 'round' }, Kick4: { left: true, style: 'spin' }, KickLow: { style: 'low' } };
-const ORDER = { jab: 'Punch', cross: 'Punch2', hook: 'Punch3', upper: 'Punch4', front: 'Kick', round: 'Kick3', spin: 'Kick4', low: 'KickLow' }; // blows asked for by name
-const mirrors = new WeakMap(); // by clip, shared by everybody who uses it
-/** The same movement with left and right exchanged. The bones of these models rest without a turn, so it is only signs. */
-function mirrored(clip) {
-  if (!mirrors.has(clip)) {
-    mirrors.set(clip, new THREE.AnimationClip(`${clip.name}Left`, clip.duration, clip.tracks.map((t) => {
-      const turn = t.name.endsWith('.quaternion'), values = t.values.slice();
-      if (turn) for (let i = 0; i < values.length; i += 4) { values[i + 1] *= -1; values[i + 2] *= -1; } else if (t.name.endsWith('.position')) for (let i = 0; i < values.length; i += 3) values[i] *= -1;
-      return new t.constructor(t.name.replace(/^(Left|Right)/, (s) => (s === 'Left' ? 'Right' : 'Left')), t.times, values);
-    })));
-  }
-  return mirrors.get(clip).clone();
-}
 const ACTIVITY_FACE = { Wave: 'happy', Dance: 'happy', Punch: 'angry', Kick: 'angry', HitReact: 'surprised', Fall: 'surprised', Lying: 'sad', HandsUp: 'surprised', Scold: 'angry', Cheer: 'happy', Offer: 'happy', Selfie: 'happy', Peace: 'happy' };
 const HANDS = /^(Ride|Drive|Pedal|HandsUp)/; // no hand left for a bag
 const ROUGH = /^(Punch|Kick|HitReact|Fall|Lying|GetUp|Ride|Drive|Pedal)/; // not lent to children
@@ -86,7 +71,6 @@ const ROUGH = /^(Punch|Kick|HitReact|Fall|Lying|GetUp|Ride|Drive|Pedal)/; // not
  * `jump()`, `wave()`, `dance()`, `spin()`, `sit(seat)`, `stand()`, `punch()`, `kick()`, `hit()`, `fall()`,
  * `getUp()`, `handsUp()`, `float()`, and `ride(vehicle, clip)` with `leave()`. The face is separate and
  * works during any action: `express(name)` and `talk(seconds)`. He blinks by himself.
- * `new Motion(character)` from motion.js makes humans move more naturally on top of all this.
  * Not every model has every clip: ghosts and animals have their own set. A call the model has no clip for returns false.
  */
 export class Character extends THREE.EventDispatcher {
@@ -169,10 +153,6 @@ export class Character extends THREE.EventDispatcher {
     this.current = null; // name of the one-shot being played
     this.seat = null;
     this.reported = 'Idle';
-    this.starts = 0; // clips started so far
-    this.planted = false; // true while he has somebody to hit: blows are then given standing, not on the walk
-    this.lag = 0; // seconds that his next blow comes later: a fight sets it after one that missed or was blocked
-    this.motion = null; // the optional layer of motion.js: foot locking, leaning, landing and so on
   }
 
   /** Copies of all movements that fit another model with the same bones: only the height of the hips differs. */
@@ -191,9 +171,6 @@ export class Character extends THREE.EventDispatcher {
     });
   }
 
-  /** The running one-shot without the number of its variant: 'Punch' for every punch of a combo. */
-  get kind() { return this.info[this.current]?.kind ?? this.current; }
-
   get position() { return this.object.position; }
   get heading() { return this.object.rotation.y; }
   set heading(a) { this.object.rotation.y = a; }
@@ -201,7 +178,7 @@ export class Character extends THREE.EventDispatcher {
   /** What he is doing, for a HUD or game logic. */
   get activity() {
     if (this.striking) return 'Punch';
-    if (this.state === 'action') return this.kind;
+    if (this.state === 'action') return this.current;
     if (this.state === 'sitting') return 'SitIdle';
     if (this.state === 'sitDown') return 'SitDown';
     if (this.state === 'standUp') return 'StandUp';
@@ -228,16 +205,13 @@ export class Character extends THREE.EventDispatcher {
     if (this.state === 'sitting') this.stand();
     else if (this.state === 'down') this.getUp();
     else if (this.state === 'approach' || this.state === 'pose') this.state = 'free';
-    else if (this.planted && this.blow) return; // a blow at somebody is given from both feet
-    else if (this.state === 'action' && this.kind === 'Punch' && this.actions.PunchUpper) { // the arms go on by themselves
-      this.#strike(this.actions[this.current].time, this.current);
+    else if (this.state === 'action' && this.current === 'Punch' && this.actions.PunchUpper) { // the arms go on by themselves
+      this.#strike(this.actions.Punch.time);
       this.state = 'free';
-    } else if (this.state === 'action' && this.current !== 'Jump' && this.kind !== 'Kick') this.state = 'free';
+    } else if (this.state === 'action' && this.current !== 'Jump' && this.current !== 'Kick') this.state = 'free';
   }
 
-  /** Jump, standing or on the run. Once more in the air is a double jump, for a character with a Motion. */
   jump() {
-    if (this.state === 'action' && this.current === 'Jump') return this.motion?.hop() ?? false;
     // a running jump skips most of the standing crouch
     return this.#play('Jump', this.speed > 0.5 ? 0.33 : 0.1);
   }
@@ -255,53 +229,17 @@ export class Character extends THREE.EventDispatcher {
   eat() { return this.#play('Eat'); }
 
   /**
-   * Hit and kick. They land `info.Punch.hit` and `info.Kick.hit` seconds in. Both work on the move, and he can hit in the
-   * middle of a kick. With a Motion, asking again during or right after a blow makes a combo of different ones: straight
-   * right, straight left, hook, uppercut; front kick right and left, roundhouse, spinning back kick. Mix them freely.
-   * Or ask for one of them: 'jab', 'cross', 'hook', 'upper'; 'front', 'round', 'spin', and 'low', a sweep at the shins.
+   * Hit and kick with the right hand and foot. They land `info.Punch.hit` and `info.Kick.hit` seconds in.
+   * Both work on the move, and he can hit in the middle of a kick.
    */
-  punch(style) { return this.#blow('Punch', style); }
-  kick(style) { return this.#blow('Kick', style); }
-  /** Break off the blow he is giving, or what is waiting behind it: a feint, or to dodge in time. */
-  cancel() {
-    this.queued = null; if (!this.blow) return false;
-    if (this.striking) { this.striking.stop(); this.striking = null; } else this.state = 'free';
+  punch() {
+    const busy = this.state === 'action' && this.current === 'Kick';
+    if (!this.actions.PunchUpper || !(busy || (this.state === 'free' && !this.floating && !this.crawling && this.wish.length() > 0.1))) return this.#play('Punch');
+    this.spinLeft = 0;
+    this.#strike(0);
     return true;
   }
-  #blow(kind, style) {
-    if (!this.actions[kind]) return false;
-    const now = this.blow, fancy = this.motion?.live && this.motion.detail > 1;
-    if (fancy && now && now.time < this.#free(now, kind)) { this.queued = { kind, style }; return true; } // it follows as soon as this one has landed
-    if (!fancy || !this.combo || this.clock > this.combo.until) this.combo = { Punch: 0, Kick: 0, count: 0, until: 0 };
-    const n = fancy ? this.combo[kind]++ % 4 : 0, name = this.#variant(kind, (fancy && ORDER[style]) || (n ? kind + (n + 1) : kind)), at = this.combo.count ? 0.06 : 0;
-    const busy = this.state === 'action' && this.kind === 'Kick' && kind === 'Punch' && !(fancy && now);
-    if (kind === 'Punch' && this.actions.PunchUpper && !this.planted && (busy || (this.state === 'free' && !this.floating && !this.crawling && this.wish.length() > 0.1))) { this.spinLeft = 0; this.#strike(at, name); } else {
-      if (!this.#play(name, at)) return false;
-      if (this.striking) { this.striking.stop(); this.striking = null; }
-    }
-    this.actions[name].timeScale = this.combo.count ? 1.12 : 1;
-    this.combo.count++; this.combo.until = this.clock + 1.2;
-    this.queued = null;
-    return true;
-  }
-  /** From when on the next blow may follow: a second kick waits until the foot of the first is nearly down. */
-  #free(b, next) { return this.info[b.kind].hit + this.lag + (next === 'Kick' && b.kind === 'Kick' ? 0.23 : 0.1); }
-  /** The blow he is giving: kind, style, whether it is the left hand or foot, and how far it is in seconds. */
-  get blow() {
-    if (this.striking) return { kind: 'Punch', name: this.struck, ...STYLES[this.struck] ?? {}, time: this.striking.time };
-    const kind = this.kind;
-    return this.state === 'action' && (kind === 'Punch' || kind === 'Kick') && this.actions[this.current].time < this.info[this.current].duration - 0.05 ? { kind, name: this.current, ...STYLES[this.current] ?? {}, time: this.actions[this.current].time } : null;
-  }
-  /** The n-th blow of a combo; the left ones are the recorded movement in a mirror. */
-  #variant(kind, name) {
-    if (this.actions[name]) return name;
-    const own = this.clips.find((c) => c.name === kind), clip = STYLES[name].left ? mirrored(own) : own.clone(); clip.name = name;
-    const add = (c, to) => { const a = this.actions[to] = this.mixer.clipAction(c).setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; };
-    add(clip, name).play().setEffectiveWeight(0);
-    this.info[name] = { ...this.info[kind], kind }; this.weights[name] = 0;
-    if (kind === 'Punch') add(new THREE.AnimationClip(`${name}Upper`, clip.duration, clip.tracks.filter((t) => UPPER.test(t.name))), `${name}Upper`);
-    return name;
-  }
+  kick() { return this.#play('Kick'); }
   /** Stagger back from a blow. */
   hit() { return this.#play('HitReact'); }
 
@@ -462,7 +400,6 @@ export class Character extends THREE.EventDispatcher {
     a.timeScale = rate;
     a.play();
     this.current = name;
-    this.starts++;
   }
 
   #play(name, at) {
@@ -475,10 +412,8 @@ export class Character extends THREE.EventDispatcher {
   }
 
   /** The punch of the upper body alone, on top of whatever the legs do. */
-  #strike(at, name = 'Punch') {
-    this.striking?.stop();
-    this.struck = name;
-    this.striking = this.actions[`${name}Upper`];
+  #strike(at) {
+    this.striking = this.actions.PunchUpper;
     this.striking.reset().play();
     this.striking.time = at;
     this.striking.setEffectiveWeight(0);
@@ -491,8 +426,6 @@ export class Character extends THREE.EventDispatcher {
 
   update(dt) {
     dt = Math.min(dt, 0.1);
-    if (this.queued) { const b = this.blow; if (!b || b.time >= this.#free(b, this.queued.kind)) { const next = this.queued; this.queued = null; if (this.state === 'free' || this.state === 'action' && this.current !== 'Jump') this.#blow(next.kind, next.style); } }
-    const motion = this.motion?.begin(dt) ? this.motion : null;
     let target = 0;
     let face = null;
 
@@ -516,23 +449,21 @@ export class Character extends THREE.EventDispatcher {
       } else {
         face = s.heading;
         if (Math.abs(wrap(s.heading - this.heading)) < 0.04) {
-          if (motion) motion.warp({ position: to.add(this.position), heading: s.heading, seconds: 0.45 }); // the last centimetres go while he bends
-          else this.heading = s.heading;
+          this.heading = s.heading;
           this.#start('SitDown');
           this.state = 'sitDown';
         }
       }
-    } else if (this.state === 'free' || this.current === 'Jump' || (this.state === 'action' && this.kind === 'Kick')) {
+    } else if (this.state === 'free' || this.current === 'Jump' || (this.state === 'action' && this.current === 'Kick')) {
       const k = this.wish.length();
-      if (k > 0.1 && !(this.planted && this.blow)) {
-        target = k * (this.kind === 'Kick' && this.state === 'action' ? this.pace.walk * 0.7 : this.crawling ? this.info.Crawl.speed * 1.5 : this.floating && this.info.Float.speed ? this.info.Float.speed * (this.running ? 1.6 : 1) : this.running ? this.pace.run : this.pace.walk);
+      if (k > 0.1) {
+        target = k * (this.current === 'Kick' && this.state === 'action' ? this.pace.walk * 0.7 : this.crawling ? this.info.Crawl.speed * 1.5 : this.floating && this.info.Float.speed ? this.info.Float.speed * (this.running ? 1.6 : 1) : this.running ? this.pace.run : this.pace.walk);
         face = Math.atan2(this.wish.x, this.wish.z);
       }
     }
-    if (motion) { target *= motion.pace; this.actions.Jump && (this.actions.Jump.timeScale = this.current === 'Jump' ? motion.hang(this.actions.Jump.time) : 1); }
     if (this.state === 'sitDown' && this.#done()) this.state = 'sitting';
     if ((this.state === 'standUp' || this.state === 'getUp') && this.#done()) this.state = 'free';
-    if (this.state === 'action' && (this.#done(0.05) || motion?.runsOn)) this.state = 'free';
+    if (this.state === 'action' && this.#done(0.05)) this.state = 'free';
 
     // heading and travel
     let turning = 0;
@@ -555,7 +486,7 @@ export class Character extends THREE.EventDispatcher {
       this.position.z += Math.cos(this.heading) * this.speed * dt;
     }
 
-    this.#blend(dt, turning, motion);
+    this.#blend(dt, turning);
     if (this.striking) { // the mixer averages clips by weight, so a heavy one takes over the bones it moves
       const left = this.info.Punch.duration - this.striking.time;
       if (left < 0.02 || !['free', 'action'].includes(this.state)) { this.striking.stop(); this.striking = null; }
@@ -573,7 +504,6 @@ export class Character extends THREE.EventDispatcher {
       }
       for (const h of this.holds) reach(...h.bones, h.on.localToWorld(h.at.clone()));
     }
-    motion?.apply(dt);
     this.#animateFace(dt);
     const activity = this.activity;
     if (activity !== this.reported) {
@@ -626,12 +556,11 @@ export class Character extends THREE.EventDispatcher {
   }
 
   /** Choose clip weights. Walk and run share one phase, so their steps stay in sync. */
-  #blend(dt, turning, motion) {
+  #blend(dt, turning) {
     const goal = Object.fromEntries(Object.keys(this.weights).map((n) => [n, 0]));
     const walk = this.info.Walk.speed;
     const run = this.info.Run.speed;
     let rate = 10;
-    const gait = motion?.gait(this.speed, this.info.Walk, this.info.Run, dt, turning);
     if (this.state === 'action' || ['sitDown', 'standUp', 'down', 'getUp', 'pose', 'riding'].includes(this.state)) {
       goal[this.current] = 1;
       rate = this.current === 'SitFloor' ? 5 : { action: this.info[this.current].hit ? 30 : 12, pose: 9, riding: 60 }[this.state] ?? 25;
@@ -646,11 +575,6 @@ export class Character extends THREE.EventDispatcher {
       rate = 5;
       this.actions.Crawl.timeScale = 0; // the knees stop where they are when the baby stops
       this.actions.Crawl.time = (this.actions.Crawl.time + (Math.max(this.speed, turning * 0.1) / this.info.Crawl.speed) * dt) % this.info.Crawl.duration;
-    } else if (gait) { // turning on the spot needs no walk: the feet step by themselves
-      goal.Idle = 1 - gait.w;
-      goal.Walk = gait.w * (1 - gait.r);
-      goal.Run = gait.w * gait.r;
-      rate = 14;
     } else {
       const v = this.speed;
       const r = THREE.MathUtils.clamp((v - walk) / (run - walk), 0, 1);
@@ -661,7 +585,7 @@ export class Character extends THREE.EventDispatcher {
     }
     let sum = 0;
     for (const n in goal) {
-      this.weights[n] = motion?.cut ? goal[n] : damp(this.weights[n], goal[n], rate, dt);
+      this.weights[n] = damp(this.weights[n], goal[n], rate, dt);
       if (this.weights[n] < 0.002) this.weights[n] = 0;
       sum += this.weights[n];
     }
@@ -669,8 +593,8 @@ export class Character extends THREE.EventDispatcher {
 
     const v = Math.max(this.speed, turning * walk * 0.8);
     const r = THREE.MathUtils.clamp((v - walk) / (run - walk), 0, 1);
-    const cadence = gait ? gait.cadence : (1 - r) * (v / walk) / this.info.Walk.duration + r * (v / run) / this.info.Run.duration;
-    this.phase = (gait?.phase ?? this.phase + cadence * dt) % 1;
+    const cadence = (1 - r) * (v / walk) / this.info.Walk.duration + r * (v / run) / this.info.Run.duration;
+    this.phase = (this.phase + cadence * dt) % 1;
     for (const n of ['Walk', 'Run']) {
       this.actions[n].timeScale = 0;
       this.actions[n].time = this.phase * this.info[n].duration;
