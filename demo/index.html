@@ -63,7 +63,11 @@
   #run { position: fixed; left: 50%; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 18px; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); white-space: nowrap; font-variant-numeric: tabular-nums; }
   #run button { min-height: 40px; padding: 0 14px; border-radius: 13px; background: rgba(255, 255, 255, .14); color: #fff; }
   #run.done { background: #1f7a4d; }
-  .touch.sheet #run { display: none; }
+  .touch.sheet #run, .touch.sheet #foe { display: none; }
+  #foe { position: fixed; left: 50%; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%); display: none; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 18px; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fight #foe { display: flex; }
+  #foe b { min-width: 74px; }
+  #foe i { width: 130px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ff8a3d var(--left, 100%), rgba(255, 255, 255, .2) 0); }
 
   #stick { position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%;
     background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); color: rgba(255, 255, 255, .6); touch-action: none; user-select: none; -webkit-user-select: none; display: none; }
@@ -79,6 +83,12 @@
   .touch #thumb button, .touch #near { display: grid; justify-items: center; align-content: center; gap: 1px; width: 62px; height: 62px; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); font-size: 12px; font-weight: 600; line-height: 1.15; }
   .touch #thumb button[aria-pressed="true"] { background: #fff; color: #12181c; }
   .touch #thumb #low { position: absolute; right: 98px; bottom: 76px; }
+  .touch.fight #tip { transform: translateY(58px); }
+  #fist, #foot { display: none !important; }
+  .touch.fight #fist, .touch.fight #foot { display: grid !important; }
+  .touch #thumb #fist { position: absolute; right: 6px; bottom: 98px; width: 74px; height: 74px; }
+  .touch #thumb #foot { position: absolute; right: 90px; bottom: 76px; }
+  .touch.fight #thumb #low { display: none; }
   .touch #thumb #main { width: 84px; height: 84px; font-size: 13px; }
   .touch #thumb button:active { transform: scale(.94); }
   .touch #near { left: auto; transform: none; right: calc(29px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); background: var(--pop); color: #151613; box-shadow: none; }
@@ -244,11 +254,14 @@
   <p id="tip"></p>
 </div>
 <div id="run" hidden><b></b><span></span><button id="again">Ulang dari titik terakhir</button></div>
+<div id="foe"><b>Lawan</b><i></i></div>
 <button id="near" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="17" r="3"/><circle cx="18.500" cy="17" r="3"/><path d="M8.500 17h5.500l3-7h-3M5 11.500h6l2.500 5.500M16.800 10.500l1.700 6.500"/></svg><span>Naik <i></i></span></button>
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 132 132"><path d="M60 14l6-6 6 6M60 118l6 6 6-6M14 60l-6 6 6 6M118 60l6 6-6 6"/></svg><div id="knob"></div></div>
 <div id="thumb">
   <button id="more" aria-expanded="false" aria-controls="dock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Aksi</span></button>
   <button id="low" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.500" cy="6" r="2"/><path d="M13 9l-4 3.500 5 2-1.500 5.500M9 12.500L6.500 16l3 4.500M13 9.500l4.500 3"/></svg><span>Jongkok</span></button>
+  <button id="foot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="4" r="2"/><path d="M7.500 8l1 6.500L6.500 21M8.500 14l6-1L21 8M4 12l3.500-3.500L12 10"/></svg><span>Tendang</span></button>
+  <button id="fist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V9.500a1.700 1.700 0 013.400 0V8a1.700 1.700 0 013.400 0v0a1.700 1.700 0 013.400 0v1.500a1.700 1.700 0 013.300.500V14a6 6 0 01-6 6h-2.500A5.600 5.600 0 016 14.500zM6 11.500h6.500a1.600 1.600 0 010 3.200H10M9.400 9.500v2M12.800 8v3.500M16.200 9.500v2"/></svg><span>Pukul</span></button>
   <button id="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></svg><span>Lompat</span></button>
 </div>
 <div id="dock">
@@ -260,6 +273,8 @@
     <button data-do="duck" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.500" cy="8" r="2"/><path d="M14.500 8.500L9 9.500v5.500l3 2v4.500M9 15l-2.500 6.500M14 9l1.500 4.500"/></svg><span>Menunduk</span><kbd>X</kbd></button>
     <button data-do="crouch" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.500" cy="6" r="2"/><path d="M13 9l-4 3.500 5 2-1.500 5.500M9 12.500L6.500 16l3 4.500M13 9.500l4.500 3"/></svg><span>Jongkok</span><kbd>C</kbd></button>
     <button data-do="arena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-5h5v5M8 20v-9h6v9M14 20V6h7v14M2 20h20M17.500 6V2l3 1.300-3 1.200"/></svg><span>Tantangan</span><kbd>\</kbd></button>
+    <button data-do="spar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 8.500V14l-2.500 6.500M6 14l2.500 6.500M6 10h5M18 8.500V14l-2.500 6.500M18 14l2.500 6.500M18 10.500l-4-2"/></svg><span>Lawan latihan</span><kbd>`</kbd></button>
+    <button data-do="boxes" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.500h6v5H9zM7.500 9h9v6.500h-9zM8 17h3v5H8zM13 17h3v5h-3z"/></svg><span>Lihat hitbox</span></button>
     <button data-do="autocam" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11v9H3zM14 11l6-3v9l-6-3M6 4.500h5"/></svg><span>Kamera ikut</span></button>
     <button data-do="golden" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M6 21h12M7 18a5 5 0 0110 0M12 5v4M4.500 9.500l2.500 2.500M19.500 9.500L17 12"/></svg><span>Golden hour</span></button>
     <button data-do="fur" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c0-5 1-9 3-12M9 20c0-6 .500-10 2-15M14 20c0-6 1-10 3-14M19 20c0-4 .500-7 2-10"/></svg><span>Bulu</span></button>

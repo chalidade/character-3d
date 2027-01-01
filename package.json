@@ -8,6 +8,9 @@
   "exports": {
     ".": "./src/character.js",
     "./motion": "./src/motion.js",
+    "./fight": "./src/fight.js",
+    "./sway": "./src/sway.js",
+    "./skin": "./src/skin.js",
     "./materials": "./src/materials.js",
     "./vehicle": "./src/vehicle.js",
     "./building": "./src/building.js",

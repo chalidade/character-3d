@@ -6,6 +6,7 @@ import { supple } from './skin.js';
  * This layer sits on top of the clips of a Character and changes the pose after the mixer wrote it:
  *   walking:  gait and stride warping, foot locking, steps while standing, surface normal, counter rotation, additive lean
  *   weight:   overlapping action, anticipation, hang time, landing recovery, kinetic chain
+ *   fighting: a guard, lunges, blows that reach what they are aimed at, balance on one foot, smears (see fight.js)
  *   contact:  hand IK, motion warping, inertialization between clips, active ragdoll for blows and falls
  * Everything is done in the space of the model (x to his left, y up, z forward) on 22 bones, without touching the scene graph.
  */
@@ -44,6 +45,15 @@ class Spring {
 const PARTS = [[HIPS, 0.1], [SPINE2, 0.11], [HEAD, 0.1], [7, 0.07], [11, 0.07], [8, 0.05], [12, 0.05], [9, 0.04], [13, 0.04], [14, 0.09], [18, 0.09], [15, 0.06], [19, 0.06], [16, 0.07], [20, 0.07]];
 const STICKS = [[0, 1], [1, 2], [1, 3], [1, 4], [3, 4], [2, 3], [2, 4], [0, 9], [0, 10], [9, 10], [3, 9], [4, 10], [3, 10], [4, 9], [3, 5], [5, 7], [4, 6], [6, 8], [9, 11], [11, 13], [10, 12], [12, 14]];
 
+/** How much of a blow each of those parts takes, by where it lands. */
+const TAKES = {
+  all: [0.45, 1, 1.15, 1, 1, 0.5, 0.5, 0.2, 0.2, 0.25, 0.25, 0, 0, 0, 0],
+  head: [0.15, 0.7, 2.1, 0.75, 0.75, 0.3, 0.3, 0.1, 0.1, 0.1, 0.1, 0, 0, 0, 0],
+  chest: [0.5, 1.5, 0.5, 1.3, 1.3, 0.3, 0.3, -0.2, -0.2, 0.3, 0.3, 0, 0, 0, 0],
+  belly: [1.5, 0.35, -0.35, 0.2, 0.2, -0.2, -0.2, -0.5, -0.5, 1.1, 1.1, 0, 0, 0, 0], // he folds over it
+  legs: [0.6, 0.1, -0.2, 0.1, 0.1, 0, 0, 0, 0, 1.2, 1.2, 0.6, 0.6, 0, 0],
+};
+
 const learnt = new WeakMap(); // what a walk clip looks like, by clip
 /** When each foot leaves the floor in a clip, and how low its toes get. */
 function study(clip, bones) {
@@ -78,6 +88,8 @@ const PATHS = {
   front: { leg: true, points: [[0.13, 0.5, 0.2], [0.07, 0.98, 0.8], [0.11, 0.56, 0.34]], times: [-0.2, 0.2], bend: [0.1, 0.9, 0.8, 0.35] },
   spin: { leg: true, points: [[0.16, 0.5, 0.12], [0.0, 1.14, 0.8], [-0.05, 0.85, 0.66]], times: [-0.14, 0.12], bend: [0.3, 0.6, 0.6, 0.3] },
 };
+/** Parts of the body between two joints, and their share of his weight. */
+const MASS = [[0, 3, 0.43], [4, 5, 0.08], [7, 8, 0.03], [11, 12, 0.03], [8, 9, 0.025], [12, 13, 0.025], [14, 15, 0.12], [18, 19, 0.12], [15, 17, 0.07], [19, 21, 0.07]];
 const SPRING = 2.1, HOP = 3.9; // speed upwards of the first and the second jump, on top of the clip, in m/s
 const LIFT = 1.3, GRAB = 0.58; // seconds to take something, and when the hands close
 const OFFSET = [['x', 'vx'], ['z', 'vz'], ['yaw', 'vyaw']]; // how far a foot is from its place in the clip, and how fast that changes
@@ -115,7 +127,9 @@ export class Motion {
     this.low = (this.walk?.floor ?? 0.042 * this.size) + 0.027 * this.size;
     this.feet = [0, 1].map(() => ({ down: false, lock: new THREE.Vector3(), turn: 0, x: 0, z: 0, yaw: 0, y: 0, last: 0, step: 1, vx: 0, vz: 0, vyaw: 0, from: new THREE.Vector3(), turned: 0, normal: new THREE.Vector3(0, 1, 0), at: new THREE.Vector3(1e9, 0, 0), floor: 0, goal: new THREE.Vector3(), facing: new THREE.Quaternion() }));
     this.hands = [0, 1].map(() => ({ goal: null, at: new THREE.Vector3(), normal: null, k: 0 }));
-    this.springs = { pitch: new Spring(9, 0.85), roll: new Spring(9, 0.8), armPitch: new Spring(11, 0.38), armRoll: new Spring(11, 0.4), forePitch: new Spring(15, 0.35), headPitch: new Spring(13, 0.5), look: new Spring(9, 0.9), twist: new Spring(10, 0.5), sink: new Spring(13, 0.62), aloft: new Spring(16, 1), sinking: new Spring(9, 1), squat: new Spring(9, 0.95), stoop: new Spring(9, 0.95), slope: new Spring(8, 1), pelvis: new Spring(20, 1) };
+    this.springs = { pitch: new Spring(9, 0.85), roll: new Spring(9, 0.8), armPitch: new Spring(11, 0.38), armRoll: new Spring(11, 0.4), forePitch: new Spring(15, 0.35), headPitch: new Spring(13, 0.5), look: new Spring(9, 0.9), twist: new Spring(10, 0.5), sink: new Spring(13, 0.62), aloft: new Spring(16, 1), sinking: new Spring(9, 1), squat: new Spring(9, 0.95), stoop: new Spring(9, 0.95), slope: new Spring(8, 1), pelvis: new Spring(20, 1), ready: new Spring(9, 0.9), drama: new Spring(24, 0.42) };
+    this.ready = false; // true: fists up, the body turned half away; for somebody in a fight
+    this.shift = new THREE.Vector3(); this.com = new THREE.Vector3(); this.soles = [new THREE.Vector3(NaN), new THREE.Vector3(NaN)];
     this.world = new THREE.Matrix4(); this.inverse = new THREE.Matrix4();
     this.before = new THREE.Vector3(NaN, 0, 0);
     this.reset();
@@ -128,7 +142,7 @@ export class Motion {
     for (const s of Object.values(this.springs)) s.stop();
     for (const f of this.feet) { Object.assign(f, { down: false, x: 0, z: 0, yaw: 0, y: 0, step: 1, vx: 0, vz: 0, vyaw: 0 }); f.at.x = 1e9; }
     for (const s of [...this.slip, this.slipHips]) { s.x.set(0, 0, 0); s.v.set(0, 0, 0); }
-    Object.assign(this, { key: null, fresh: 0, real: 1, fall: 0, dropped: 0, recover: 0, side: 0, doll: null, goal: null, climbing: null, leg: 1, landed: false, lastSpeed: this.who.speed, lastHeading: this.who.heading, pace: 1, struck: null });
+    Object.assign(this, { key: null, fresh: 0, real: 1, fall: 0, dropped: 0, recover: 0, side: 0, doll: null, goal: null, climbing: null, aim: null, steps: null, leg: 1, landed: false, lastSpeed: this.who.speed, lastHeading: this.who.heading, pace: 1, struck: null });
   }
 
   /** True while the last update used this layer. */
@@ -136,10 +150,10 @@ export class Motion {
 
   /**
    * Motion warping: bend the running movement so that he ends up exactly there.
-   * @param {{position?: THREE.Vector3, heading?: number, seconds: number}} goal
+   * @param {{position?: THREE.Vector3, heading?: number, seconds: number, firm?: boolean}} goal firm: walking does not stop it
    */
-  warp({ position = null, heading = null, seconds }) {
-    this.goal = { position: position?.clone(), heading, left: max(seconds, 1e-3), all: max(seconds, 1e-3) };
+  warp({ position = null, heading = null, seconds, firm = false }) {
+    this.goal = { firm, position: position?.clone(), heading, left: max(seconds, 1e-3), all: max(seconds, 1e-3) };
   }
 
   /**
@@ -273,12 +287,13 @@ export class Motion {
    * Active ragdoll: the body flies with the blow while the muscles pull it back into the running clip.
    * @param {THREE.Vector3} blow speed given to the chest, in world metres per second
    * @param {{limp?: number}} [options] seconds before the muscles come back
+   *   `at`: where it lands, 'head', 'chest', 'belly' or 'legs'; that part goes first and the others follow
    */
-  push(blow, { limp = 0 } = {}) {
+  push(blow, { limp = 0, at = null } = {}) {
     if (!this.ok) return;
     this.doll ??= { at: PARTS.map(() => new THREE.Vector3(NaN, 0, 0)), was: PARTS.map(() => new THREE.Vector3()), t: 0, k: 1, blow: new THREE.Vector3(), limp: 0, lasts: 0 };
     this.doll.blow.add(blow);
-    Object.assign(this.doll, { t: 0, limp, lasts: limp ? limp + 0.75 : 0.5 });
+    Object.assign(this.doll, { t: 0, limp, part: at, lasts: limp ? limp + 0.75 : 0.5 });
   }
 
   // ---- called by Character -------------------------------------------------------------------
@@ -290,6 +305,7 @@ export class Motion {
       this.bones.forEach((b, i) => b.quaternion.copy(this.clip[i]));
       this.bones[HIPS].position.copy(this.clipHips);
       for (const h of this.hands) if (h.posed) { h.bones.forEach((b, i) => b.quaternion.copy(h.clip[i])); h.posed = false; }
+      this.hands.forEach((h, s) => { if (h.balled) { this.fists[s].forEach(([b], i) => b.quaternion.copy(h.fist[i])); h.balled = false; } });
       this.dirty = false;
     }
     if (this.paused) return this.#rest();
@@ -319,12 +335,18 @@ export class Motion {
     const key = `${c.state === 'action' || c.state === 'pose' || c.state === 'down' ? c.current : c.state === 'approach' ? 'free' : c.state}${c.starts}`;
     if (this.key !== null && key !== this.key) this.fresh = 2; // a cut: this frame takes over what was moving
     if (key !== this.key) {
-      if (c.state === 'action' && c.current === 'HitReact') this.push(v0.set(-sin(c.heading), 0.15, -cos(c.heading)).multiplyScalar(2.6));
-      const b = c.blow; if (b && !this.goal && c.combo?.count && c.wish.lengthSq() < 0.01 && this.detail > 1) this.warp({ position: v0.set(c.position.x + sin(c.heading) * 0.16, 0, c.position.z + cos(c.heading) * 0.16), seconds: 0.22 });
-      if (c.state === 'down') this.push(v0.set(sin(c.heading), 0, cos(c.heading)).multiplyScalar(c.speed * 0.8 - 1.2), { limp: 0.35 });
+      if (c.state === 'action' && c.current === 'HitReact') { const k = this.taken; if (k) this.push(k.blow, { at: k.part }); else this.push(v0.set(-sin(c.heading), 0.15, -cos(c.heading)).multiplyScalar(2.6)); }
+      const b = c.blow; this.aim = null; if (b) this.onblow?.(b); if (b && !this.goal && c.combo?.count && c.wish.lengthSq() < 0.01 && this.detail > 1) this.warp({ position: v0.set(c.position.x + sin(c.heading) * 0.16, 0, c.position.z + cos(c.heading) * 0.16), seconds: 0.22 });
+      if (c.state === 'down' && this.taken) this.push(this.taken.blow, { limp: 0.3, at: this.taken.part }); else if (c.state === 'down') this.push(v0.set(sin(c.heading), 0, cos(c.heading)).multiplyScalar(c.speed * 0.8 - 1.2), { limp: 0.35 });
+      this.taken = null;
       if (c.current === 'Jump' && c.state === 'action') { this.landed = this.hopped = this.sprung = false; this.hopping = null; this.up = 0; }
     }
     this.key = key;
+    const b = c.blow;
+    if (b && this.detail > 1) { // slow while he winds up, fast into the blow, a moment longer at its end: that is what makes it heavy
+      const t = b.time - c.info[b.kind].hit, a = c.striking ?? c.actions[c.current];
+      a.timeScale = (c.combo?.count > 1 ? 1.12 : 1) * (1 - 0.18 * hump(t, -0.34, -0.19, -0.09) + 0.35 * hump(t, -0.15, -0.05, 0.01) - 0.3 * hump(t, 0, 0.04, 0.12));
+    }
     return true;
   }
 
@@ -414,6 +436,7 @@ export class Motion {
     this.clipHips.copy(bones[HIPS].position);
     this.dirty = true;
     this.#settle(dt);
+    const firm = this.goal?.firm; if (firm) this.#warpBody(dt); // the step into a blow: the feet of this frame already know about it
 
     bones[HIPS].parent.updateWorldMatrix(true, false);
     this.world.copy(bones[HIPS].parent.matrixWorld);
@@ -431,6 +454,8 @@ export class Motion {
 
     // the feet as the clip wants them, before the body is moved
     if (this.detail > 1) this.#plan(dt, { free, air, walking, jump, turn });
+
+    if (this.detail > 1) this.#lunge();
 
     // counter rotation: the chest turns against the hips, and the head stays ahead
     const ahead = walking * clamp((p[LEG[0] + 3].z - p[LEG[1] + 3].z) / (0.8 * k), -1, 1), run = clamp((speed - 1.4) / 2, 0, 1);
@@ -497,8 +522,9 @@ export class Motion {
     }
     this.#climbs(dt);
     this.#windUp(dt);
+    const ready = this.#getReady(dt, free, walking); this.#balance(dt);
     const bow = this.#lift(dt);
-    if (this.detail > 1) this.#stand(dt, sink - (max(0.5 * bow, (0.42 - 0.13 * walking) * squat) + 0.07 * stoop) * k, air);
+    if (this.detail > 1) this.#stand(dt, sink - 0.055 * ready * k - (max(0.5 * bow, (0.42 - 0.13 * walking) * squat) + 0.07 * stoop) * k, air);
     if (hop) { p[HIPS].y += hop.y * k; this.#spread(HIPS); }
     if (this.detail > 1) {
       this.#strikes(dt);
@@ -509,8 +535,9 @@ export class Motion {
     this.#rests(dt);
     if (this.detail > 1 && !this.doll) { this.#trail(dt); this.#joints(); }
     if (this.doll) this.#tumble(dt);
-    this.real1 = dt; this.#write();
-    this.#warpBody(dt);
+    this.real1 = dt; this.#weigh(); this.#speedLines(dt); this.#write();
+    LEG.forEach((a, s) => this.soles[s].copy(p[a + 2]).applyMatrix4(this.world));
+    if (!firm) this.#warpBody(dt);
   }
 
   // ---- parts ----------------------------------------------------------------------------------
@@ -582,15 +609,20 @@ export class Motion {
 
   /** What the whole body does for the hooks, uppercuts and turning kicks of a combo. */
   #windUp(dt) {
-    const c = this.who, b = c.blow; if (!b?.style) return;
-    const t = b.time - c.info[b.kind].hit, side = b.left ? 1 : -1;
+    const c = this.who, b = c.blow, t = b ? b.time - c.info[b.kind].hit : 9, side = b?.left ? 1 : -1;
+    // one clear line from the back foot to the fist, readable as a shadow; on a spring, so that the body swings past it and back
+    if (b) { this.lastKind = b.style && b.kind === 'Kick' ? b.style : b.kind; this.lastSide = side; }
+    const d = this.springs.drama.to(hump(t, -0.13, 0.01, 0.3) - 0.45 * hump(t, -0.3, -0.16, -0.05), dt), left = this.lastSide;
+    if (abs(d) > 0.004 && this.lastKind === 'Punch') { this.#turn(HIPS, 0.07 * d, -left * 0.1 * d, 0); this.#turn(SPINE, 0.08 * d, -left * 0.1 * d, 0); this.#turn(SPINE2, 0.05 * d, -left * 0.12 * d, 0); this.#turn(HEAD, -0.12 * d, left * 0.26 * d, 0); }
+    if (abs(d) > 0.004 && this.lastKind === 'Kick') { this.#turn(HIPS, -0.08 * d, 0, 0); this.#turn(SPINE, -0.12 * d, 0, 0); this.#turn(HEAD, 0.16 * d, 0, 0); }
+    if (!b?.style) return;
     if (b.style === 'hook') this.#turn(SPINE, 0.08 * hump(t, -0.2, 0, 0.3), 0, side * 0.12 * hump(t, -0.16, 0.02, 0.3));
     if (b.style === 'upper') { const dip = hump(t, -0.24, -0.12, 0.02), rise = hump(t, -0.06, 0.05, 0.3); this.springs.sink.v -= dip * 9 * dt * this.size; this.#turn(SPINE, 0.35 * dip - 0.14 * rise, 0, -side * 0.15 * dip); }
     if (b.style === 'round' || b.style === 'spin') {
       const open = hump(t, -0.22, 0.02, 0.4), round = b.style === 'round';
       this.#turn(HIPS, -0.1 * open, -side * (round ? 0.55 : 0.2) * open, 0); this.#turn(SPINE, -0.12 * open, side * 0.2 * open, -side * (round ? 0.34 : 0.2) * open); this.#turn(HEAD, 0.1 * open, side * 0.3 * open, side * 0.2 * open);
       ARM.forEach((u, i) => { const s = i ? -1 : 1; this.#turn(u, 0, 0, s * 0.35 * open); });
-      if (!round) { const turned = ease((t + 0.31) / 0.33) * 2 * PI, more = turned - (this.turned ?? 0); if (more > 0 && more < 3) c.heading -= side * more; this.turned = turned >= 2 * PI - 1e-3 ? 2 * PI : turned; }
+      if (!round) { const turned = ease((t + 0.32) / 0.3) * 2 * PI, more = turned - (this.turned ?? 0); if (more > 0 && more < 3) c.heading -= side * more; this.turned = turned >= 2 * PI - 1e-3 ? 2 * PI : turned; }
     }
   }
   /** The path of the fist or the foot. */
@@ -608,6 +640,13 @@ export class Motion {
     const [from, hit, past] = way.points, part = t < 0 ? clamp((t - t0) / -t0, 0, 1) : clamp(t / t1, 0, 1), e = t < 0 ? part * part * (1.6 - 0.6 * part) : b.style ? 1 - (1 - part) ** 2 : part * part * (3 - 2 * part), one = t < 0 ? from : hit, two = t < 0 ? hit : past;
     const a = (way.leg ? LEG : ARM)[b.left ? 0 : 1], goal = new THREE.Vector3(side * (one[0] + (two[0] - one[0]) * e), one[1] + (two[1] - one[1]) * e, one[2] + (two[2] - one[2]) * e).multiplyScalar(k);
     if (way.leg) goal.add(v0.set(0, p[a].y - 0.9 * k, p[a].z)); else goal.add(v0.set(p[SPINE2].x, p[SPINE2].y - 1.22 * k, p[SPINE2].z));
+    if (this.aim) { // from the recorded movement (FK) over to the point he wants to hit (IK), and back after the blow
+      const top = new THREE.Vector3(side * hit[0], hit[1], hit[2]).multiplyScalar(k); if (way.leg) top.add(v0.set(0, p[a].y - 0.9 * k, p[a].z)); else top.add(v0.set(p[SPINE2].x, p[SPINE2].y - 1.22 * k, p[SPINE2].z));
+      const to = new THREE.Vector3().copy(this.aim).applyMatrix4(this.inverse), dir = v0.subVectors(to, p[a]).normalize();
+      const fore = way.leg ? null : this.hands[b.left ? 0 : 1].fore; // the knuckles are ahead of the wrist, the way the forearm points
+      if (fore) to.addScaledVector(dir, 0.02 * k).addScaledVector(fore, -0.085 * k); else to.addScaledVector(dir, -0.05 * k);
+      to.sub(top).clampLength(0, 0.5 * k); goal.addScaledVector(to, t < 0 ? ease(1 - t / t0) : 1 - ease(t / (t1 + 0.05)));
+    }
     goal.lerp(p[a + 2], 1 - much);
     if (!way.leg) this.#shoulder(b.left ? 0 : 1, goal);
     this.#limb(a, goal, v5.set(side * way.bend[0], way.bend[1], way.bend[2]), way.bend[3] * much);
@@ -619,8 +658,74 @@ export class Motion {
     ARM.forEach((a, s) => {
       if (!kick && s === (b.left ? 0 : 1)) return;
       const side = s ? -1 : 1, far = hump(t, -0.16, 0, 0.3), lead = s === (b.left ? 0 : 1), goal = new THREE.Vector3(side * (kick ? 0.2 + (lead ? 0.14 : -0.04) * far : 0.15) * k, p[SPINE2].y + (kick ? 0.06 - (lead ? 0.16 : 0) * far : 0.14 + 0.02 * far) * k, p[SPINE2].z + (kick ? 0.3 - (lead ? 0.16 : 0) * far : 0.25 - 0.03 * far) * k);
-      goal.lerp(p[a + 2], 1 - on); this.#limb(a, goal, v5.set(side * 0.35, -1, 0), 0.5 * on);
+      goal.lerp(p[a + 2], 1 - on); this.#limb(a, goal, v5.set(side * 0.3, -1, 0.1), 1.3 * on);
     });
+  }
+
+  /** The step into a blow: one foot goes ahead and lands just before the fist does, the other stays where it was and follows afterwards. */
+  #lunge() {
+    const c = this.who, b = c.state === 'action' ? c.blow : null, { feet, p } = this, k = this.size; if (!b || !Number.isFinite(this.soles[0].x)) { this.steps = null; return; }
+    const key = b.name + c.starts, t = b.time - c.info[b.kind].hit, kick = b.kind === 'Kick';
+    if (this.steps?.key !== key) this.steps = { key, lead: kick ? (b.left ? 1 : 0) : feet[0].goal.z >= feet[1].goal.z ? 0 : 1, from: this.soles.map((o) => o.clone()) };
+    const { lead, from } = this.steps, wide = kick ? 0 : hump(t, -0.24, -0.03, 0.36);
+    feet.forEach((f, s) => {
+      const first = s === lead;
+      if (kick && !first) { const up = ease((t + 0.28) / 0.1); if (up < 1) f.goal.lerp(v1.copy(from[s]).applyMatrix4(this.inverse), 1 - up); return; } // the foot that kicks has its own path, once the other one stands
+      f.goal.z += (first ? 0.1 : -0.13) * wide * k; f.goal.x += (s ? -0.03 : 0.03) * wide * k;
+      const e = kick ? ease((t + 0.34) / 0.19) : first ? ease((t + 0.22) / 0.19) : ease((t - 0.05) / 0.2); if (e >= 1) return;
+      const old = v1.copy(from[s]).applyMatrix4(this.inverse), far = hypot(old.x - f.goal.x, old.z - f.goal.z);
+      const high = f.goal.y; f.goal.lerp(old, 1 - e); if (kick) f.goal.y = high + (old.y - high) * (1 - ease((t + 0.34) / 0.1)); f.goal.y += sin(PI * e) * min((kick ? 0.03 : 0.07) * k, far * 0.25);
+      const dx = f.goal.x - p[HIPS].x, dz = f.goal.z - p[HIPS].z, l = hypot(dx, dz), most = 0.56 * k; if (l > most) { f.goal.x = p[HIPS].x + dx / l * most; f.goal.z = p[HIPS].z + dz / l * most; f.goal.y += 0.1 * (l - most); } // it drags along
+    });
+  }
+
+  /** Ready for a fight: half turned, knees soft, fists beside the chin. Returns how much. */
+  #getReady(dt, free, walking) {
+    const on = this.ready && free && !this.stance && !this.load && !this.climbing && this.who.speed < 2.6, w = this.springs.ready.to(on ? 1 : 0, dt); if (w < 0.003) return 0;
+    const { p, feet } = this, k = this.size, still = w * (1 - walking), breath = sin((this.breath = (this.breath ?? 0) + dt) * 4.2);
+    if (free) { feet[0].goal.z += 0.13 * still * k; feet[1].goal.z -= 0.15 * still * k; feet[0].goal.x += 0.02 * still * k; feet[1].goal.x -= 0.05 * still * k; }
+    p[HIPS].y += 0.008 * breath * still * k; this.#spread(HIPS);
+    this.#turn(HIPS, 0.03 * w, -0.34 * still, 0); this.#turn(SPINE, 0.12 * w, -0.1 * w, 0); this.#turn(NECK, 0, 0.16 * w, 0); this.#turn(HEAD, 0.04 * w, 0.1 * w + 0.16 * still, 0);
+    ARM.forEach((a, s) => {
+      const side = s ? -1 : 1, goal = new THREE.Vector3(p[SPINE2].x + side * (s ? 0.1 : 0.11) * k, p[SPINE2].y + (s ? 0.15 : 0.13) * k + 0.012 * breath * k, p[SPINE2].z + (s ? 0.25 : 0.36) * k);
+      goal.lerp(p[a + 2], 1 - w); this.#limb(a, goal, v5.set(side * 0.35, -1, 0.1), 1.2 * w);
+    });
+    return w;
+  }
+
+  /** Where the middle of his weight is. */
+  #weigh() {
+    const { p, com } = this; com.set(0, 0, 0);
+    for (const [i, j, m] of MASS) com.addScaledVector(p[i], m / 2).addScaledVector(p[j], m / 2);
+  }
+  /** Centre of gravity: on one foot the hips move until the weight is above that foot. */
+  #balance(dt) {
+    const c = this.who, b = c.state === 'action' ? c.blow : null, { p, com, shift } = this, k = this.size;
+    if (b?.kind === 'Kick') {
+      const t = b.time - c.info.Kick.hit, on = hump(t, -0.32, -0.1, 0.36), f = this.feet[b.left ? 1 : 0].goal, rate = (1 - exp(-14 * dt)) * on;
+      shift.x = clamp(shift.x + (f.x - com.x) * rate, -0.13 * k, 0.13 * k); shift.z = clamp(shift.z + (f.z + 0.06 * k - com.z) * rate, -0.16 * k, 0.1 * k);
+      shift.multiplyScalar(1 - (1 - on) * (1 - exp(-10 * dt)));
+    } else shift.multiplyScalar(exp(-10 * dt));
+    if (shift.lengthSq() > 1e-7) { p[HIPS].add(shift); this.#spread(HIPS); }
+  }
+
+  /** Smear frames and scale distortion: a fist or a foot that is faster than the eye leaves a trail, and is a little too big at the moment it lands. */
+  #speedLines(dt) {
+    const c = this.who, b = c.blow, { skin } = this; if (!b && !this.smears) return;
+    this.smears ??= [...ARM, ...LEG].map((a) => { const end = this.bones[a + 2], all = []; end.traverse((o) => { if (o.isBone) all.push(skin.extra(o, end)); }); return { a, was: new THREE.Vector3(NaN), v: new THREE.Vector3(), end: all, mid: skin.extra(this.bones[a + 1]) }; });
+    const t = b ? b.time - c.info[b.kind].hit : 9, mine = b ? (b.kind === 'Kick' ? 2 : 0) + (b.left ? 0 : 1) : -1, grow = b ? hump(t, -0.1, 0, 0.14) : 0;
+    this.smears.forEach((m, i) => {
+      const now = v1.copy(this.p[m.a + 2]).applyMatrix4(this.world), on = i === mine; m.v.subVectors(now, m.was).divideScalar(dt); m.was.copy(now);
+      const speed = m.v.length(), much = on && speed < 40 ? clamp((speed - 3.2) / 3, 0, 1) * min(speed * 0.03, i < 2 ? 0.2 : 0.13) * this.scale : 0, back = v2.set(0, 0, 0);
+      if (much) back.copy(m.v).multiplyScalar(-much / speed);
+      for (const e of m.end) { e.smear.copy(back); e.swell = on ? (i < 2 ? 0.2 : 0.13) * grow : 0; }
+      m.mid.smear.copy(back).multiplyScalar(0.45);
+    });
+  }
+  /** Scale distortion where he was hit: that part is squashed along the blow. much: 0..1, for the one who hit him to let fade. */
+  dent(part, way, much) {
+    if (!this.ok) return;
+    const e = this.skin.extra(this.bones[{ head: HEAD, chest: SPINE2, belly: SPINE }[part] ?? HIPS]); e.way.copy(way).normalize(); e.squash = much < 0.01 ? 0 : (part === 'head' ? 0.16 : 0.1) * much;
   }
 
   /** Floor height and slope under a foot, asked again only after the foot has moved. */
@@ -890,7 +995,7 @@ export class Motion {
     const d = this.doll, { p } = this, goal = PARTS.map(([i]) => p[i].clone().applyMatrix4(this.world));
     d.t += dt;
     if (d.t > d.lasts) { this.doll = null; return; }
-    const first = !Number.isFinite(d.at[0].x), chest = [0.45, 1, 1.15, 1, 1, 0.5, 0.5, 0.2, 0.2, 0.25, 0.25, 0, 0, 0, 0];
+    const first = !Number.isFinite(d.at[0].x), chest = TAKES[d.part] ?? TAKES.all;
     const vel = v0.set(0, 0, 0); if (first && d.limp) vel.set(sin(this.who.heading), 0, cos(this.who.heading)).multiplyScalar(this.who.speed * 0.6);
     d.at.forEach((a, i) => { if (first) { a.copy(goal[i]); d.was[i].copy(a).addScaledVector(vel, -1 / 60); } d.was[i].addScaledVector(d.blow, -chest[i] / 60); });
     d.blow.set(0, 0, 0);
@@ -929,6 +1034,8 @@ export class Motion {
 
   /** Fingers: open while a hand comes near, then closed around what it touches. */
   #fingers() {
+    this.fist = this.who.blow ? min(1, (this.fist ?? 0) + this.real1 / 0.08) : max(0, (this.fist ?? 0) - this.real1 / 0.3);
+    const tight = clamp(max(this.springs.ready.x, this.fist), 0, 1); if (tight > 0.01) { this.#fist(tight); return; }
     this.hands.forEach((h, s) => {
       if (!h.k || this.doll) return;
       const list = h.bones ??= [1, 2, 3].flatMap((n) => ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => this.bones[ARM[s] + 2].getObjectByName(`${s ? 'Right' : 'Left'}Hand${f}${n}`))).filter(Boolean);
@@ -936,6 +1043,23 @@ export class Motion {
       h.close = (h.close ?? 0.1) + ((h.curl ?? 0.1) - (h.close ?? 0.1)) * (1 - exp(-14 * this.real1));
       list.forEach((b, i) => { h.clip[i].copy(b.quaternion); b.quaternion.slerp(q0.setFromAxisAngle(axis, h.close * [0.3, 0.75, 0.5][Math.floor(i / 4)] * (1 + 0.08 * (i % 4))), k); });
       h.posed = true;
+    });
+  }
+
+  /** Closed fists, as in the recorded punch. */
+  #fist(k) {
+    this.fists ??= ['Left', 'Right'].map((side) => {
+      const clip = this.who.clips.find((c) => c.name === 'Punch'), hit = this.who.info.Punch?.hit ?? 0.25, list = []; if (!clip) return list;
+      for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) for (const n of [1, 2, 3]) { // the hand that strikes, and its mirror image
+        const bone = this.who.object.getObjectByName(`${side}Hand${f}${n}`), track = clip.tracks.find((t) => t.name === `RightHand${f}${n}.quaternion`); if (!bone || !track) continue;
+        const q = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(hit)); if (side === 'Left') q.set(q.x, -q.y, -q.z, q.w); list.push([bone, q]);
+      }
+      return list;
+    });
+    this.fists.forEach((list, s) => {
+      const h = this.hands[s]; h.fist ??= list.map(() => new THREE.Quaternion());
+      list.forEach(([bone, q], i) => { h.fist[i].copy(bone.quaternion); bone.quaternion.slerp(q, ease(k) * ease(this.amount)); });
+      h.balled = true;
     });
   }
 
@@ -955,7 +1079,7 @@ export class Motion {
 
   #warpBody(dt) {
     const g = this.goal, c = this.who; if (!g) return;
-    if (c.wish.lengthSq() > 0.01 && c.state === 'free') { this.goal = null; return; } // the player decides
+    if (!g.firm && c.wish.lengthSq() > 0.01 && c.state === 'free') { this.goal = null; return; } // the player decides
     const a = 1 - g.left / g.all, b = min(1, a + dt / g.all), part = b >= 1 ? 1 : (ease(b) - ease(a)) / (1 - ease(a)); g.left -= dt;
     if (g.position) { c.position.x += (g.position.x - c.position.x) * part; c.position.z += (g.position.z - c.position.z) * part; }
     if (g.heading !== null) c.heading += wrap(g.heading - c.heading) * part;

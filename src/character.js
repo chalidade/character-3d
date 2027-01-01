@@ -169,6 +169,7 @@ export class Character extends THREE.EventDispatcher {
     this.seat = null;
     this.reported = 'Idle';
     this.starts = 0; // clips started so far
+    this.planted = false; // true while he has somebody to hit: blows are then given standing, not on the walk
     this.motion = null; // the optional layer of motion.js: foot locking, leaning, landing and so on
   }
 
@@ -225,6 +226,7 @@ export class Character extends THREE.EventDispatcher {
     if (this.state === 'sitting') this.stand();
     else if (this.state === 'down') this.getUp();
     else if (this.state === 'approach' || this.state === 'pose') this.state = 'free';
+    else if (this.planted && this.blow) return; // a blow at somebody is given from both feet
     else if (this.state === 'action' && this.kind === 'Punch' && this.actions.PunchUpper) { // the arms go on by themselves
       this.#strike(this.actions[this.current].time, this.current);
       this.state = 'free';
@@ -260,11 +262,11 @@ export class Character extends THREE.EventDispatcher {
   #blow(kind) {
     if (!this.actions[kind]) return false;
     const now = this.blow, fancy = this.motion?.live && this.motion.detail > 1;
-    if (fancy && now && now.time < this.info[now.kind].hit + 0.1) { this.queued = kind; return true; } // it follows as soon as this one has landed
+    if (fancy && now && now.time < this.#free(now, kind)) { this.queued = kind; return true; } // it follows as soon as this one has landed
     if (!fancy || !this.combo || this.clock > this.combo.until) this.combo = { Punch: 0, Kick: 0, count: 0, until: 0 };
     const n = fancy ? this.combo[kind]++ % 4 : 0, name = this.#variant(kind, n), at = this.combo.count ? 0.06 : 0;
     const busy = this.state === 'action' && this.kind === 'Kick' && kind === 'Punch' && !(fancy && now);
-    if (kind === 'Punch' && this.actions.PunchUpper && (busy || (this.state === 'free' && !this.floating && !this.crawling && this.wish.length() > 0.1))) { this.spinLeft = 0; this.#strike(at, name); } else {
+    if (kind === 'Punch' && this.actions.PunchUpper && !this.planted && (busy || (this.state === 'free' && !this.floating && !this.crawling && this.wish.length() > 0.1))) { this.spinLeft = 0; this.#strike(at, name); } else {
       if (!this.#play(name, at)) return false;
       if (this.striking) { this.striking.stop(); this.striking = null; }
     }
@@ -273,6 +275,8 @@ export class Character extends THREE.EventDispatcher {
     this.queued = null;
     return true;
   }
+  /** From when on the next blow may follow: a second kick waits until the foot of the first is nearly down. */
+  #free(b, next) { return this.info[b.kind].hit + (next === 'Kick' && b.kind === 'Kick' ? 0.23 : 0.1); }
   /** The blow he is giving: kind, style, whether it is the left hand or foot, and how far it is in seconds. */
   get blow() {
     if (this.striking) return { kind: 'Punch', name: this.struck, ...STYLES[this.struck] ?? {}, time: this.striking.time };
@@ -479,7 +483,7 @@ export class Character extends THREE.EventDispatcher {
 
   update(dt) {
     dt = Math.min(dt, 0.1);
-    if (this.queued) { const b = this.blow; if (!b || b.time >= this.info[b.kind].hit + 0.1) { const next = this.queued; this.queued = null; if (this.state === 'free' || this.state === 'action' && this.current !== 'Jump') this.#blow(next); } }
+    if (this.queued) { const b = this.blow; if (!b || b.time >= this.#free(b, this.queued)) { const next = this.queued; this.queued = null; if (this.state === 'free' || this.state === 'action' && this.current !== 'Jump') this.#blow(next); } }
     const motion = this.motion?.begin(dt) ? this.motion : null;
     let target = 0;
     let face = null;
@@ -512,7 +516,7 @@ export class Character extends THREE.EventDispatcher {
       }
     } else if (this.state === 'free' || this.current === 'Jump' || (this.state === 'action' && this.kind === 'Kick')) {
       const k = this.wish.length();
-      if (k > 0.1) {
+      if (k > 0.1 && !(this.planted && this.blow)) {
         target = k * (this.kind === 'Kick' && this.state === 'action' ? this.pace.walk * 0.7 : this.crawling ? this.info.Crawl.speed * 1.5 : this.floating && this.info.Float.speed ? this.info.Float.speed * (this.running ? 1.6 : 1) : this.running ? this.pace.run : this.pace.walk);
         face = Math.atan2(this.wish.x, this.wish.z);
       }
