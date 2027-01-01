@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { Character, EXPRESSIONS } from '../src/character.js';
+import { Motion } from '../src/motion.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
 import { Horeg } from './horeg.js';
@@ -135,6 +136,7 @@ async function start() {
   let thing = null; // the piece of furniture on stage, and its catalogue entry
   let thingItem = null;
   const riding = () => hero.state === 'riding';
+  const at = new THREE.Vector3();
 
   const nearestSeat = () => ([thing, house].find((o) => o?.seats.length) ?? world).seats.reduce((a, b) =>
     (a.position.distanceTo(hero.position) < b.position.distanceTo(hero.position) ? a : b));
@@ -169,6 +171,7 @@ async function start() {
       for (const n of ['Tailgate', 'DoorBL', 'DoorBR']) car.door(n, car.bootOpen);
       for (const n in car.parts) if (/^Rolling[A-C][LR]$/.test(n)) car.door(n, car.bootOpen); // a fire engine opens all its lockers
     },
+    natural: () => { natural = !natural; $('[data-do=natural]').setAttribute('aria-pressed', natural); lib.say(null); },
     run: () => {
       runLock = !runLock;
       $('[data-do=run]').setAttribute('aria-pressed', runLock);
@@ -196,6 +199,10 @@ async function start() {
     for (const b of document.querySelectorAll('[data-face]')) b.setAttribute('aria-pressed', b.dataset.face === next);
   };
   const tall = () => hero.height / 1.5; // 1 for a grown-up; the camera comes down to a cat
+  /** Height of the floor he walks on. */
+  const floorAt = (p) => (house ? house.floorAt(p) : world.floorAt(p));
+  let natural = true; // the layer of src/motion.js; the button shows the difference
+  const enliven = () => { if (!hero.motion) new Motion(hero, { ground: (x, z, y) => floorAt(at.set(x, y, z)) }); hero.motion.enabled = natural && !bedah.mode; $('[data-do=natural]').hidden = !hero.motion.ok; };
   const near = () => Math.max(tall(), hero.height < 0.06 ? 0.06 : hero.height < 0.15 ? 0.12 : 0.4); // closer still to a chick or a sparrow
   let faceCam = false;
   const lookAtFace = (on = !faceCam) => {
@@ -526,7 +533,7 @@ async function start() {
 
   // --- loop ----------------------------------------------------------------
   const down = (...c) => (c.some((k) => keys.has(k)) ? 1 : 0);
-  const at = new THREE.Vector3();
+  const was = new THREE.Vector3(); // where he was a frame ago
   function drive(dt, x, y) {
     const want = -y * (y < 0 ? carItem.top : 3); // forward, or back up slowly
     const rate = want * car.speed < 0 || Math.abs(want) < Math.abs(car.speed) ? 7 : 3.2;
@@ -576,26 +583,35 @@ async function start() {
     if ((x || y) && !$('#tip').hidden && !$('#tip').classList.contains('gone')) learnt();
     if (car) car.update(dt, hero);
     if (music) { if (music.beat) car.beat = music.beat; music.loudness(document.hidden ? 0 : 0.5 / (1 + hero.position.distanceTo(car.position) / 9)); }
+    enliven();
     bedah.before();
     hero.update(dt);
     $('#caption').innerHTML = bedah.after(dt) ?? $('#caption').innerHTML;
     if (hero.speed > 0.3 && faceCam) lookAtFace(false); // step back when he walks off
 
     // keep him on the square and out of the furniture
-    const p = hero.position;
+    const p = hero.position, kept = { x: p.x, z: p.z };
     if (hero.state === 'free' || hero.state === 'action') {
+      if (!house && world.floorAt(p) - p.y > 0.28) { // the side of the platform is a wall
+        const x0 = was.x, z0 = was.z;
+        if (world.floorAt({ x: p.x, z: z0 }) - p.y <= 0.28) p.z = z0; else if (world.floorAt({ x: x0, z: p.z }) - p.y <= 0.28) p.x = x0; else { p.x = x0; p.z = z0; }
+      }
       for (const o of world.obstacles) {
         const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.24;
         if (d < min && d > 1e-5) { p.x += dx / d * (min - d); p.z += dz / d * (min - d); }
       }
       around(p);
       house?.keepOut(p);
+      const wall = { x: p.x, z: p.z };
       thing?.keepOut(p);
+      wall.x = house ? wall.x - kept.x : 0; wall.z = house ? wall.z - kept.z : 0;
+      hero.motion.blocked(wall.x, wall.z, dt, (way) => { const d = house?.clear(at.set(p.x, p.y + 1.3, p.z), way, 1) ?? 1; return d < 1 ? d : null; });
     }
+    was.copy(p);
     const r = riding() ? 0 : Math.hypot(p.x, p.z);
     if (r > world.radius) { p.x *= world.radius / r; p.z *= world.radius / r; }
 
-    if (!riding()) p.y += ((house?.floorAt(p) ?? 0) - p.y) * (1 - Math.exp(-14 * dt)); // up and down the steps
+    if (!riding()) p.y += (floorAt(p) - p.y) * (1 - Math.exp(-14 * dt)); // up and down the steps
     house?.update(dt);
     thing?.update(dt);
 

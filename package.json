@@ -7,6 +7,7 @@
   "private": true,
   "exports": {
     ".": "./src/character.js",
+    "./motion": "./src/motion.js",
     "./materials": "./src/materials.js",
     "./vehicle": "./src/vehicle.js",
     "./building": "./src/building.js",

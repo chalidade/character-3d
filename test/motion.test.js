@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import * as THREE from 'three';
+import { Character } from '../src/character.js';
+import { Motion } from '../src/motion.js';
+
+const file = await readFile(new URL('../assets/character.glb', import.meta.url));
+const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()), data = file.subarray(28 + file.readUInt32LE(12));
+/** The numbers of an accessor; rotations may be stored as whole numbers. */
+function read(i) {
+  const a = json.accessors[i], v = json.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type], T = { 5126: Float32Array, 5122: Int16Array, 5120: Int8Array }[a.componentType];
+  const at = data.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0), list = new T(data.buffer.slice(at, at + n * T.BYTES_PER_ELEMENT));
+  return T === Float32Array ? list : Float32Array.from(list, (x) => Math.max(x / (T === Int16Array ? 32767 : 127), -1));
+}
+const clips = json.animations.map((a) => Object.assign(new THREE.AnimationClip(a.name, json.accessors[a.samplers[0].input].max[0], a.channels.map((c) => {
+  const s = a.samplers[c.sampler], name = json.nodes[c.target.node].name;
+  return c.target.path === 'rotation' ? new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, read(s.input), read(s.output)) : new THREE.VectorKeyframeTrack(`${name}.position`, read(s.input), read(s.output));
+})), { userData: a.extras }));
+
+/** The real skeleton with its real movements. */
+function make(options) {
+  const bones = json.nodes.map((n) => Object.assign(new THREE.Bone(), { name: n.name }));
+  json.nodes.forEach((n, i) => { if (n.translation) bones[i].position.fromArray(n.translation); n.children?.forEach((k) => bones[i].add(bones[k])); });
+  const c = new Character({ scene: new THREE.Group().add(bones.find((b) => b.name === 'Hips')), animations: clips });
+  if (options !== null) new Motion(c, options);
+  return c;
+}
+const at = (c, n) => { c.object.updateMatrixWorld(true); return c.object.getObjectByName(n).getWorldPosition(new THREE.Vector3()); };
+const run = (c, seconds, each) => { for (let i = 0; i < Math.round(seconds * 60); i++) { c.update(1 / 60); each?.(i); } };
+const sane = (c) => c.object.traverse((o) => assert.ok(!o.isBone || Number.isFinite(o.quaternion.x + o.quaternion.w + o.position.y), o.name));
+/** Mean speed of toes that are on the floor. */
+function slide(c, seconds, drive) {
+  let sum = 0, n = 0; const old = {};
+  for (let i = 0; i < seconds * 60; i++) {
+    drive(i / 60); c.update(1 / 60);
+    for (const s of ['Left', 'Right']) { const t = at(c, `${s}ToeBase`), low = t.y < 0.062; if (low && old[s]?.low) { sum += Math.hypot(t.x - old[s].t.x, t.z - old[s].t.z) * 60; n++; } old[s] = { t, low }; }
+  }
+  return sum / n;
+}
+
+test('feet on the floor stay where they are, much more than in the bare clips', () => {
+  const ways = { walk: (c) => () => c.move(0, 1), slow: (c) => () => c.move(0, 0.45), run: (c) => () => c.move(0, 1, true), bend: (c) => (t) => c.move(Math.sin(t), Math.cos(t)), spin: (c) => (t) => t || c.spin() };
+  for (const [name, way] of Object.entries(ways)) { const a = make(), b = make(null), now = slide(a, 3, way(a)), then = slide(b, 3, way(b)); assert.ok(now < then * 0.45, `${name}: ${now} against ${then}`); }
+});
+
+test('slow walking takes shorter steps', () => {
+  const step = (k) => { const c = make(); let far = 0; c.move(0, k); run(c, 2); run(c, 2, () => { far = Math.max(far, Math.abs(at(c, 'LeftFoot').z - at(c, 'RightFoot').z)); }); return far; };
+  assert.ok(step(0.4) < step(1) * 0.8);
+});
+
+test('each foot finds its own height and follows the slope', () => {
+  const c = make({ ground: (x) => (x > 0 ? 0.12 : 0) }); run(c, 1);
+  assert.ok(Math.abs(at(c, 'LeftToeBase').y - at(c, 'RightToeBase').y - 0.12) < 0.02);
+  const d = make({ ground: (x, z) => z * 0.3 }); run(d, 1);
+  const e = make(); run(e, 1);
+  const pitch = (q) => { const a = at(q, 'LeftFoot'), b = at(q, 'LeftToeBase'); return Math.atan2(b.y - a.y, b.z - a.z); };
+  assert.ok(Math.abs(pitch(d) - pitch(e) - Math.atan(0.3)) < 0.05);
+});
+
+test('leans into the start, and the chest turns against the hips', () => {
+  const c = make(); c.move(0, 1, true); let lean = 0;
+  run(c, 0.4, () => { lean = Math.max(lean, at(c, 'Neck').z - at(c, 'Hips').z); });
+  assert.ok(lean > 0.1);
+  const twist = (q) => { let most = 0; q.move(0, 1); run(q, 2); run(q, 1.2, () => { const y = (a, b) => { const l = at(q, a).sub(at(q, b)); return Math.atan2(-l.z, l.x); }; most = Math.max(most, Math.abs(y('LeftArm', 'RightArm') - y('LeftUpLeg', 'RightUpLeg'))); }); return most; };
+  assert.ok(twist(make()) > twist(make(null)) * 1.2);
+});
+
+test('jump: a longer time at the top, knees bend on landing, and he runs on', () => {
+  const top = (c) => { let n = 0; c.jump(); run(c, 2, () => { if (at(c, 'Hips').y > 1.2) n++; }); return n; };
+  assert.ok(top(make()) > top(make(null)) * 1.1);
+  const c = make(); let y = 1.5, v = 0, low = 9; c.position.y = y; run(c, 0.1);
+  run(c, 1.2, () => { v += 9.8 / 60; y = Math.max(0, y - v / 60); c.position.y = y; if (!y) low = Math.min(low, at(c, 'Hips').y); });
+  assert.ok(low < 0.88, `hips at ${low}`);
+  const d = make(); d.move(0, 1, true); run(d, 1); d.jump(); run(d, 1); assert.equal(d.activity, 'Run');
+});
+
+test('no jump of the body when one clip takes over from another', () => {
+  for (const act of ['wave', 'punch', 'kick', 'hit', 'jump', 'dance', 'fall']) {
+    const c = make(); c.move(0, 1); run(c, 0.7); c.move(0, 0); const hand = at(c, 'Head'); c[act](); c.update(1 / 60);
+    assert.ok(at(c, 'Head').distanceTo(hand) < 0.08, act); run(c, 2); sane(c);
+  }
+});
+
+test('a palm stays on its point, and lets go', () => {
+  const c = make(), p = new THREE.Vector3(-0.25, 1.2, 0.42); c.motion.hand('Right', p, new THREE.Vector3(0, 0, -1)); run(c, 0.6);
+  assert.ok(at(c, 'RightHandMiddle1').distanceTo(p) < 0.06); c.motion.hand('Right', null); run(c, 0.6); assert.ok(at(c, 'RightHand').y < 1);
+  const d = make(); d.move(0, 1); for (let i = 0; i < 100; i++) { d.update(1 / 60); const over = Math.min(0, 1 - d.position.z); d.position.z += over; d.motion.blocked(0, over, 1 / 60, () => 0.35); d.move(0, 1); }
+  assert.ok(Math.abs(at(d, 'LeftHandMiddle1').z - 1.35) < 0.1); assert.ok(at(d, 'LeftHandMiddle1').y > 1.15);
+});
+
+test('warping ends exactly at the goal, and the player can break it off', () => {
+  const c = make(), p = new THREE.Vector3(0.3, 0, 0.5); c.punch(); c.motion.warp({ position: p, heading: 1, seconds: 0.2 }); run(c, 0.3);
+  assert.ok(Math.hypot(c.position.x - 0.3, c.position.z - 0.5) < 1e-6); assert.ok(Math.abs(c.heading - 1) < 1e-6);
+  const d = make(); d.motion.warp({ position: p, seconds: 1 }); d.move(0, 1); run(d, 0.1); assert.equal(d.motion.goal, null);
+});
+
+test('ragdoll: a blow throws the chest back and the muscles bring it home', () => {
+  const c = make(), b = make(null); let far = 0; c.hit(); b.hit();
+  for (let i = 0; i < 60; i++) { c.update(1 / 60); b.update(1 / 60); far = Math.max(far, at(c, 'Spine2').distanceTo(at(b, 'Spine2'))); sane(c); }
+  assert.ok(far > 0.03); assert.equal(c.motion.doll, null); assert.ok(at(c, 'Head').distanceTo(at(b, 'Head')) < 0.03);
+  c.fall(); run(c, 2); assert.ok(at(c, 'Head').y < 0.3); assert.ok(c.getUp()); run(c, 2); assert.equal(c.state, 'free');
+});
+
+test('paused or switched off it leaves the clip alone', () => {
+  const c = make(), b = make(null), same = () => assert.ok(at(c, 'LeftFoot').sub(c.position).distanceTo(at(b, 'LeftFoot').sub(b.position)) < 1e-3);
+  c.move(0, 1); run(c, 1); c.move(0, 0); c.motion.paused = true; run(c, 2); run(b, 3); same();
+  c.motion.paused = false; c.motion.enabled = false; run(c, 1); same();
+  const bare = new Character({ scene: new THREE.Group(), animations: clips.map((k) => Object.assign(new THREE.AnimationClip(k.name, k.duration, []), { userData: k.userData })) }); assert.equal(new Motion(bare).ok, false); bare.move(0, 1); run(bare, 0.5); assert.ok(bare.speed > 1);
+});

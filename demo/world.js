@@ -107,15 +107,36 @@ export function buildWorld(scene, seatHeight, sky) {
     }
   }
 
+  // a few steps up and a slope down, to walk over: [z0, z1, height at z0, height at z1]
+  const course = new THREE.Group(), stone = mat('#9c968a', 0.92), X0 = -6.5, X1 = -4.9;
+  const floors = [[1.0, 1.3, 0.15, 0.15], [0.7, 1.0, 0.3, 0.3], [-0.9, 0.7, 0.45, 0.45], [-3.3, -0.9, 0, 0.45]];
+  for (const [z0, z1, h0, h1] of floors) {
+    const g = new THREE.BoxGeometry(X1 - X0, 1, z1 - z0), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) > 0 ? (p.getZ(i) < 0 ? h0 : h1) : 0);
+    g.computeVertexNormals();
+    add(g, stone, (X0 + X1) / 2, 0.001, (z0 + z1) / 2, course);
+  }
+  const shade = softSpot(2.3, 5.4, 0.5);
+  shade.position.set((X0 + X1) / 2, 0.005, -1);
+  course.add(shade);
+  scene.add(course);
+  /** Height of the ground in the park. */
+  const floorAt = ({ x, z }) => {
+    if (!course.visible || x < X0 || x > X1) return 0;
+    const f = floors.find(([z0, z1]) => z >= z0 && z <= z1);
+    return f ? f[2] + (f[3] - f[2]) * (z - f[0]) / (f[1] - f[0]) : 0;
+  };
+
   const all = { seats: [...seats], obstacles: [...obstacles] };
   const gone = (p) => inTheWay.some((o) => Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1);
   return {
-    seats, obstacles, radius: ROAD - 0.4, photo,
+    seats, obstacles, radius: ROAD - 0.4, photo, floorAt,
     yard(on, size = 1) {
       const k = Math.max(1, size); // the sky moves back for tall buildings
       photo.scale.setScalar(k);
       photo.position.y = 2.2 * k - 0.08;
       court.visible = on;
+      course.visible = !on;
       for (const o of inTheWay) o.visible = !on;
       seats.splice(0, seats.length, ...all.seats.filter((s) => !on || !gone(s.position)));
       obstacles.splice(0, obstacles.length, ...all.obstacles.filter((o) => !on || !gone(o)));

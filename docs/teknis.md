@@ -49,6 +49,41 @@ Tinggi kursi yang pas ada di `orang.info.SitIdle.seat` (meter). Karakter tidak m
 
 Kalau warna baju diganti dengan `material.clone()`, panggil `refineMaterials(orang.object)` dari `src/materials.js` sesudahnya.
 
+## Gerak alami (`Motion`)
+
+Klip saja membuat kaki terpeleset, badan kaku, dan pergantian gerakan terasa patah. `src/motion.js` adalah lapisan di atas klip yang memperbaikinya. Pemakaiannya satu baris, dan tanpa itu `Character` bergerak seperti biasa:
+
+```js
+import { Motion } from './aset-3d/src/motion.js';
+
+new Motion(orang, { ground: (x, z, y) => tinggiLantai(x, z, y) }); // ground boleh dikosongkan kalau lantainya rata di 0
+```
+
+Setelah itu `orang.update(dt)` mengurus semuanya. Yang dikerjakan:
+
+| Hal | Hasilnya |
+| --- | --- |
+| Gait, stride warping | Irama dan panjang langkah mengikuti kecepatan, dari pelan sampai lari |
+| Foot locking | Telapak yang menapak tetap di tempatnya |
+| Counter rotation, kinetic chain | Dada berputar melawan pinggul; pukulan dan tendangan mulai dari pinggul, lalu dada, lalu tangan |
+| Overlapping action, additive lean | Kepala dan tangan menyusul badan; badan condong saat mulai jalan, mengerem, dan berbelok |
+| Anticipation, hang time, landing recovery | Menekuk dulu sebelum lompat, sedikit lebih lama di puncak, lutut menahan saat mendarat |
+| Surface normal | Tiap kaki mencari tinggi lantainya sendiri dan mengikuti kemiringan |
+| Hand IK | `motion.hand('Left', titik, normal)` menaruh telapak di sebuah titik, `null` melepasnya |
+| Motion warping | `motion.warp({ position, heading, seconds })` membawa badan tepat ke satu tempat; `sit()` memakainya sendiri |
+| Inertialization | Pergantian gerakan halus tanpa loncatan |
+| Active ragdoll | `hit()` dan `fall()` mendorong badan sungguhan, lalu otot mengembalikannya. `motion.push(vektor)` untuk dorongan sendiri |
+
+Yang lain:
+
+- `motion.blocked(x, z, dt, jarak)` dipanggil setelah tabrakan dengan pergeseran akibat dinding. Orangnya berhenti melangkah di tempat dan menaruh tangan di dinding. `jarak(arah)` memberi jarak ke dinding, atau `null`.
+- `motion.enabled = false` mematikannya pelan-pelan, `motion.paused = true` memberi klip polos untuk satu `update` (untuk adegan yang mengatur pose sendiri).
+- `motion.airborne = true` selama badan dibawa kode lain, misalnya memanjat. `motion.reset()` setelah orangnya dipindah jauh.
+- `new Motion(orang, { detail: 1 })` lebih ringan, untuk orang di sekitar pemain.
+- Hewan, hantu yang melayang, dan rangka lain yang tidak lengkap dilewati (`motion.ok` bernilai `false`).
+
+Di demo, tombol **Gerak alami** menyalakan dan mematikannya supaya bedanya kelihatan. Di sisi taman ada tangga dan tanjakan kecil untuk mencobanya.
+
 ## Pakai di engine lain
 
 Impor `assets/character.glb` seperti model biasa (Godot dan Blender langsung bisa, Unity lewat paket glTFast, Unreal lewat glTF Importer). Model, rangka, animasi, ekspresi, dan teksturnya ikut. Kontrol gerak dan efek di `src/` hanya untuk three.js, jadi di engine lain perlu dibuat ulang.

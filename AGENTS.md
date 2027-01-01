@@ -41,10 +41,10 @@ Perintah itu mengunduh file GLB yang diminta, modul kontrol yang dibutuhkan (`sr
 
 ```
 public/aset-3d/character.glb, becak.glb, warung-bu-tini.glb
-public/aset-3d/src/character.js, materials.js, vehicle.js, building.js
+public/aset-3d/src/character.js, materials.js, motion.js, vehicle.js, building.js
 ```
 
-Tanpa skrip itu, unduh sendiri alamat `unduh` dan file `src/` yang tercantum di `modul` dalam `katalog.json`. `character.js` butuh `materials.js`, dan `furniture.js` butuh `building.js`.
+Tanpa skrip itu, unduh sendiri alamat `unduh` dan file `src/` yang tercantum di `modul` dalam `katalog.json`. `character.js` butuh `materials.js` (dan `motion.js` kalau mau gerak alami), dan `furniture.js` butuh `building.js`.
 
 ## 3. Pakai di three.js
 
@@ -77,6 +77,7 @@ orang.update(dt);
 Yang sering dipakai:
 
 - **Character:** `move(x, z, lari)`, `jump()`, `wave()`, `dance()`, `punch()`, `kick()`, `sit(seat)`, `stand()`, `express('happy')`, `talk(detik)`, `act('NamaKlip')`, `ride(...)`, `leave()`, `float()` untuk hantu. Posisi di `orang.position`, arah hadap di `orang.heading`.
+- **Gerak alami:** `new Motion(orang, { ground: (x, z, y) => tinggiLantai })` dari `src/motion.js`, sekali saja setelah dimuat. Kaki menapak, badan condong, tangan dan kepala menyusul, jatuh seperti sungguhan. Lihat `docs/teknis.md`.
 - **Karakter yang punya `gerak`** (baju Pemuda dan versi detail): muat pemiliknya dulu, lalu pinjamkan. `const pemuda = await Character.load('/aset-3d/character.glb'); const surjan = await Character.load('/aset-3d/pemuda-surjan.glb', { clips: pemuda });`
 - **Vehicle:** `parked = false`, `speed` (m/detik), `steer` (-1 kanan sampai 1 kiri), `door(nama)`, `use()` untuk sirene atau lampu, lalu `update(dt, pengendara)`. Naik: `orang.ride(motor.body, 'RideScooter', motor.info.seat)`; klip lain: `RideTrail`, `Pedal` (becak), `Drive` (mobil).
 - **Building dan Furniture:** `use()` membuka pintu atau menyalakan alat, `seats` memberi tempat duduk untuk `orang.sit(seat)`, `keepOut(titik)` menahan pemain agar tidak menembus dinding, `lights = 1` menyalakan jendela malam hari.
