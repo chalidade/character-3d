@@ -74,6 +74,11 @@ Setelah itu `orang.update(dt)` mengurus semuanya. Yang dikerjakan:
 | Inertialization | Pergantian gerakan halus tanpa loncatan |
 | Active ragdoll | `hit()` dan `fall()` mendorong badan sungguhan, lalu otot mengembalikannya. `motion.push(vektor)` untuk dorongan sendiri |
 
+Gerakan tambahan:
+
+- **Lompat dua kali:** panggil `orang.jump()` sekali lagi selagi di udara. Lompat sambil lari sudah termasuk: `orang.move(x, z, true)` lalu `orang.jump()`.
+- **Membawa benda:** `motion.carry(benda, [lebar, tinggi, tebal])` membuat orangnya jongkok, mengangkat, dan membawanya dengan dua tangan. `motion.putDown()` menaruhnya, `motion.drop()` menjatuhkannya, `motion.carrying` benda yang sedang dipegang. Titik asal benda ada di tengah alasnya, dan orangnya berdiri di depannya.
+
 Yang lain:
 
 - `motion.blocked(x, z, dt, jarak)` dipanggil setelah tabrakan dengan pergeseran akibat dinding. Orangnya berhenti melangkah di tempat dan menaruh tangan di dinding. `jarak(arah)` memberi jarak ke dinding, atau `null`.

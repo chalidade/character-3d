@@ -116,6 +116,14 @@ export function buildWorld(scene, seatHeight, sky) {
     g.computeVertexNormals();
     add(g, stone, (X0 + X1) / 2, 0.001, (z0 + z1) / 2, course);
   }
+  // a parcel to pick up
+  const parcel = new THREE.Group(), card = mat('#b88d5a', 0.95);
+  add(new THREE.BoxGeometry(0.36, 0.26, 0.28), card, 0, 0.13, 0, parcel);
+  add(new THREE.BoxGeometry(0.062, 0.262, 0.282), mat('#d8c7a2', 0.5), 0, 0.13, 0, parcel);
+  add(new THREE.BoxGeometry(0.1, 0.07, 0.004), mat('#efece4', 0.8), 0.1, 0.17, 0.141, parcel);
+  parcel.position.set(-1.5, 0, 1.3); parcel.rotation.y = 0.5;
+  scene.add(parcel);
+
   const shade = softSpot(2.3, 5.4, 0.5);
   shade.position.set((X0 + X1) / 2, 0.005, -1);
   course.add(shade);
@@ -130,7 +138,7 @@ export function buildWorld(scene, seatHeight, sky) {
   const all = { seats: [...seats], obstacles: [...obstacles] };
   const gone = (p) => inTheWay.some((o) => Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1);
   return {
-    seats, obstacles, radius: ROAD - 0.4, photo, floorAt,
+    seats, obstacles, radius: ROAD - 0.4, photo, floorAt, parcel,
     yard(on, size = 1) {
       const k = Math.max(1, size); // the sky moves back for tall buildings
       photo.scale.setScalar(k);

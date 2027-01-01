@@ -171,6 +171,14 @@ async function start() {
       for (const n of ['Tailgate', 'DoorBL', 'DoorBR']) car.door(n, car.bootOpen);
       for (const n in car.parts) if (/^Rolling[A-C][LR]$/.test(n)) car.door(n, car.bootOpen); // a fire engine opens all its lockers
     },
+    carry: () => { // the parcel: walk up to it, or have it put in front of him
+      const m = hero.motion, box = world.parcel, c = hero.position, size = [0.36, 0.26, 0.28];
+      if (m.load) { m.putDown(); return; }
+      if (hero.state !== 'free') return;
+      if (Math.hypot(box.position.x - c.x, box.position.z - c.z) > 1.1 || Math.abs(box.position.y - c.y) > 0.5) { box.position.set(c.x + Math.sin(hero.heading) * 0.5, c.y, c.z + Math.cos(hero.heading) * 0.5); box.rotation.set(0, hero.heading, 0); }
+      const way = Math.atan2(box.position.x - c.x, box.position.z - c.z), far = 0.3 + size[2] / 2;
+      if (m.carry(box, size)) m.warp({ position: at.set(box.position.x - Math.sin(way) * far, 0, box.position.z - Math.cos(way) * far), heading: way, seconds: 0.35 });
+    },
     natural: () => { natural = !natural; $('[data-do=natural]').setAttribute('aria-pressed', natural); lib.say(null); },
     run: () => {
       runLock = !runLock;
@@ -202,7 +210,9 @@ async function start() {
   /** Height of the floor he walks on. */
   const floorAt = (p) => (house ? house.floorAt(p) : world.floorAt(p));
   let natural = true; // the layer of src/motion.js; the button shows the difference
-  const enliven = () => { if (!hero.motion) new Motion(hero, { ground: (x, z, y) => floorAt(at.set(x, y, z)) }); hero.motion.enabled = natural && !bedah.mode; $('[data-do=natural]').hidden = !hero.motion.ok; };
+  const enliven = () => { if (!hero.motion) new Motion(hero, { ground: (x, z, y) => floorAt(at.set(x, y, z)) }); hero.motion.enabled = natural && !bedah.mode; $('[data-do=natural]').hidden = !hero.motion.ok; $('[data-do=carry]').hidden = !hero.motion.ok || !natural || !!bedah.mode || tall() < 0.9;
+    const word = hero.motion.load ? 'Taruh' : 'Angkat'; if ($('[data-do=carry] span').textContent !== word) $('[data-do=carry] span').textContent = word;
+    if (!hero.motion.load && !hero.motion.loose) world.parcel.position.y = floorAt(world.parcel.position); };
   const near = () => Math.max(tall(), hero.height < 0.06 ? 0.06 : hero.height < 0.15 ? 0.12 : 0.4); // closer still to a chick or a sparrow
   let faceCam = false;
   const lookAtFace = (on = !faceCam) => {
@@ -233,7 +243,7 @@ async function start() {
   for (const f of ['happy', 'sad', 'angry', 'surprised', 'laughing', 'afraid', 'disgusted', 'sleepy', 'smug', 'wink']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
+    Enter: 'carry', KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { 
