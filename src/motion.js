@@ -113,7 +113,7 @@ export class Motion {
     for (const s of Object.values(this.springs)) s.stop();
     for (const f of this.feet) { Object.assign(f, { down: false, x: 0, z: 0, yaw: 0, y: 0, step: 1 }); f.at.x = 1e9; }
     for (const s of [...this.slip, this.slipHips]) { s.x.set(0, 0, 0); s.v.set(0, 0, 0); }
-    Object.assign(this, { key: null, fresh: 0, real: 1, fall: 0, recover: 0, side: 0, doll: null, goal: null, leg: 1, landed: false, lastSpeed: this.who.speed, lastHeading: this.who.heading, pace: 1, struck: null });
+    Object.assign(this, { key: null, fresh: 0, real: 1, fall: 0, dropped: 0, recover: 0, side: 0, doll: null, goal: null, leg: 1, landed: false, lastSpeed: this.who.speed, lastHeading: this.who.heading, pace: 1, struck: null });
   }
 
   /** True while the last update used this layer. */
@@ -192,9 +192,9 @@ export class Motion {
       this.bones[HIPS].position.copy(this.clipHips);
       this.dirty = false;
     }
-    if (this.paused) { this.idle = true; return false; }
+    if (this.paused) return this.#rest();
     this.amount = clamp(this.amount + (this.enabled ? dt : -dt) / 0.16, 0, 1);
-    if (!this.live) { this.idle = true; return false; }
+    if (!this.live) return this.#rest();
     const c = this.who, p = c.position;
     if (this.idle) { this.reset(); this.before.x = NaN; this.idle = false; this.amount = min(this.amount, 0.1); }
     // what really happened since the last frame: walls and floors move him after the update
@@ -203,7 +203,8 @@ export class Motion {
       if (went > 0.45 + wanted * 2 || abs(p.y - this.before.y) > 1) { this.reset(); this.still = true; } else {
         if (wanted > 1e-4) this.real += (clamp(went / wanted, 0, 1) - this.real) * (1 - exp(-10 * dt)); else this.real += (1 - this.real) * (1 - exp(-4 * dt));
         const vy = (p.y - this.before.y) / max(this.lastDt, 1e-3);
-        if (vy < -2.2) this.fall = max(this.fall, -vy);
+        this.dropped = vy < -2.2 ? this.dropped + this.before.y - p.y : 0;
+        if (this.dropped > 0.15) this.fall = max(this.fall, -vy); // not when something sets him down a kerb at once
         else if (this.fall && vy > -0.6) { if (c.state !== 'down') this.land(clamp((this.fall - 1.5) / 6, 0.15, 1)); this.fall = 0; }
       }
     }
@@ -220,6 +221,13 @@ export class Motion {
     }
     this.key = key;
     return true;
+  }
+
+  /** The bare clips take over: whoever is sitting down still has to arrive on the seat. */
+  #rest() {
+    const g = this.goal, c = this.who; this.goal = null; this.idle = true;
+    if (g && c.state !== 'free' && c.state !== 'action') { if (g.position) { c.position.x = g.position.x; c.position.z = g.position.z; } if (g.heading !== null) c.heading = g.heading; }
+    return false;
   }
 
   /** After a landing on the move he runs on, instead of sliding through the end of the jump. */
