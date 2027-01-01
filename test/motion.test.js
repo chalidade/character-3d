@@ -95,6 +95,12 @@ test('warping ends exactly at the goal, and the player can break it off', () => 
   const d = make(); d.motion.warp({ position: p, seconds: 1 }); d.move(0, 1); run(d, 0.1); assert.equal(d.motion.goal, null);
 });
 
+test('a kerb taken at once is not a fall, and sitting down arrives even when the layer stops', () => {
+  const c = make(); c.move(0, 1); run(c, 0.5); c.position.y -= 0.12; run(c, 0.1); assert.equal(c.motion.recover, 0); assert.equal(c.motion.fall, 0);
+  const d = make(), seat = { position: new THREE.Vector3(0.6, 0, 0.8), heading: 1 }; d.sit(seat); for (let i = 0; i < 400 && !d.motion.goal; i++) d.update(1 / 60); assert.ok(d.motion.goal); const to = d.motion.goal.position.clone();
+  d.motion.paused = true; d.update(1 / 60); assert.ok(Math.hypot(d.position.x - to.x, d.position.z - to.z) < 0.02); assert.equal(d.heading, 1);
+});
+
 test('ragdoll: a blow throws the chest back and the muscles bring it home', () => {
   const c = make(), b = make(null); let far = 0; c.hit(); b.hit();
   for (let i = 0; i < 60; i++) { c.update(1 / 60); b.update(1 / 60); far = Math.max(far, at(c, 'Spine2').distanceTo(at(b, 'Spine2'))); sane(c); }
