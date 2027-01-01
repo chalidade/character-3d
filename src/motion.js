@@ -521,7 +521,7 @@ export class Motion {
       ARM.forEach((u, i) => { const sign = i ? -1 : 1; this.#turn(u, -(0.75 * squat + 0.45 * stoop) * arms, 0, 0.1 * sign * squat * arms); this.#turn(u + 1, -(1.0 * squat + 0.3 * stoop) * arms, 0, 0); });
     }
     this.#climbs(dt);
-    this.#windUp(dt);
+    this.#windUp(dt); this.#straighten();
     const ready = this.#getReady(dt, free, walking); this.#balance(dt);
     const bow = this.#lift(dt);
     if (this.detail > 1) this.#stand(dt, sink - 0.055 * ready * k - (max(0.5 * bow, (0.42 - 0.13 * walking) * squat) + 0.07 * stoop) * k, air);
@@ -605,6 +605,14 @@ export class Motion {
       if (b.left) for (const n in out) out[n] *= -1;
     }
     return out;
+  }
+
+  /** No back turns further than a back can: in a blow the clip, the chain and the wind-up add up, and the waist would be wrung out. The head keeps looking at him. */
+  #straighten() {
+    if (!this.who.blow && !this.wrung) return;
+    const yaw = (i) => { v0.set(0, 0, 1).applyQuaternion(this.q[i]); return Math.atan2(v0.x, v0.z); }, soft = (a, free, most) => { const over = abs(a) - free; return over <= 0 ? 0 : Math.sign(a) * (over - (most - free) * (1 - exp(-over / (most - free)))); };
+    const chest = yaw(SPINE2), back = max(abs(soft(chest, 0.6, 1)), abs(soft(wrap(chest - yaw(HIPS)), 0.35, 0.62))) * Math.sign(chest); this.wrung = abs(back) > 0.01; if (!this.wrung) return;
+    this.#turn(SPINE, 0, -back * 0.5, 0); this.#turn(SPINE2, 0, -back * 0.5, 0); this.#turn(NECK, 0, back * 0.5, 0); this.#turn(HEAD, 0, back * 0.5, 0);
   }
 
   /** What the whole body does for the hooks, uppercuts and turning kicks of a combo. */
@@ -716,9 +724,9 @@ export class Motion {
     const t = b ? b.time - c.info[b.kind].hit : 9, mine = b ? (b.kind === 'Kick' ? 2 : 0) + (b.left ? 0 : 1) : -1, grow = b ? hump(t, -0.1, 0, 0.14) : 0;
     this.smears.forEach((m, i) => {
       const now = v1.copy(this.p[m.a + 2]).applyMatrix4(this.world), on = i === mine; m.v.subVectors(now, m.was).divideScalar(dt); m.was.copy(now);
-      const speed = m.v.length(), much = on && speed < 40 ? clamp((speed - 3.2) / 3, 0, 1) * min(speed * 0.03, i < 2 ? 0.2 : 0.13) * this.scale : 0, back = v2.set(0, 0, 0);
+      const speed = m.v.length(), much = on && speed < 40 ? clamp((speed - 3.2) / 3, 0, 1) * min(speed * 0.005, 0.03) * this.scale : 0, back = v2.set(0, 0, 0);
       if (much) back.copy(m.v).multiplyScalar(-much / speed);
-      for (const e of m.end) { e.smear.copy(back); e.swell = on ? (i < 2 ? 0.2 : 0.13) * grow : 0; }
+      for (const e of m.end) { e.smear.copy(back); e.swell = on ? 0.06 * grow : 0; }
       m.mid.smear.copy(back).multiplyScalar(0.45);
     });
   }
@@ -957,10 +965,12 @@ export class Motion {
     if (l.t < 0.1) return; // the eyes and the back go first
     const open = l.held ? 0 : 0.11 * (1 - ease((l.t - GRAB + 0.24) / 0.24)) * this.scale; // the hands come around it and then close
     ['Left', 'Right'].forEach((n, i) => {
-      const s = i ? -1 : 1, hand = this.hands[i], [out, high] = l.grip[i], q = at.clone().addScaledVector(side, s * (out + open)).addScaledVector(Y, high);
+      const s = i ? -1 : 1, hand = this.hands[i], out = l.grip[i][0], high = l.grip[i][1] + (min(l.grip[i][1], 0.03 * this.scale) - l.grip[i][1]) * up, // once it is off the floor the hands slide to the lower edge
+         q = at.clone().addScaledVector(side, s * (out + open)).addScaledVector(Y, high);
       const fore = (hand.fore ? v1.copy(hand.fore) : v1.set(0, -1, 0)).transformDirection(this.world); // the wrist stays nearly straight: the fingers go on where the forearm points
       this.hand(n, q, side.clone().multiplyScalar(s)); hand.slow = 0.42; hand.curl = l.held ? -0.35 : 0.3 - 0.65 * (1 - open / (0.11 * this.scale)); hand.off = 0.042;
-      (hand.along ??= ahead.clone()).lerp(fore.multiplyScalar(0.9).addScaledVector(ahead, 0.7).addScaledVector(Y, -0.2).normalize(), 0.25).normalize();
+      (hand.along ??= ahead.clone()).lerp(fore.multiplyScalar(0.9).addScaledVector(ahead, 0.7 - 0.25 * up).addScaledVector(Y, -0.2 - 0.55 * up).normalize(), 0.25).normalize();
+      hand.under = { y: at.y, much: l.held ? up : 0 };
     });
   }
 
@@ -1038,11 +1048,31 @@ export class Motion {
     const tight = clamp(max(this.springs.ready.x, this.fist), 0, 1); if (tight > 0.01) { this.#fist(tight); return; }
     this.hands.forEach((h, s) => {
       if (!h.k || this.doll) return;
+      if (this.load && h.under) { this.#grasp(h, s); return; }
       const list = h.bones ??= [1, 2, 3].flatMap((n) => ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => this.bones[ARM[s] + 2].getObjectByName(`${s ? 'Right' : 'Left'}Hand${f}${n}`))).filter(Boolean);
       h.clip ??= list.map(() => new THREE.Quaternion()); const k = ease(h.k) * ease(this.amount), axis = v0.set(0.55, s ? 0.6 : -0.6, s ? 0.58 : -0.58).normalize();
       h.close = (h.close ?? 0.1) + ((h.curl ?? 0.1) - (h.close ?? 0.1)) * (1 - exp(-14 * this.real1));
       list.forEach((b, i) => { h.clip[i].copy(b.quaternion); b.quaternion.slerp(q0.setFromAxisAngle(axis, h.close * [0.3, 0.75, 0.5][Math.floor(i / 4)] * (1 + 0.08 * (i % 4))), k); });
       h.posed = true;
+    });
+  }
+
+  /** Hands on a thing he carries: fingers side by side, and those that reach past its lower edge close under it. */
+  #grasp(h, s) {
+    const wrist = ARM[s] + 2, { bones } = this, k = ease(h.k) * ease(this.amount), name = s ? 'Right' : 'Left';
+    h.rows ??= ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => [1, 2, 3].map((n) => bones[wrist].getObjectByName(`${name}Hand${f}${n}`)));
+    const [index, middle, , little] = h.rows; if (h.rows.flat().some((b) => !b)) return;
+    h.bones ??= h.rows.flat(); h.clip ??= h.bones.map(() => new THREE.Quaternion()); h.bones.forEach((b, i) => h.clip[i].copy(b.quaternion)); h.posed = true;
+    const straight = new THREE.Vector3().copy(middle[0].position).normalize(), side = new THREE.Vector3().subVectors(index[0].position, little[0].position), palm = new THREE.Vector3().crossVectors(side, straight).multiplyScalar(s ? 1 : -1).normalize(), axis = new THREE.Vector3().crossVectors(straight, palm).normalize();
+    const hand = this.q[wrist], up = new THREE.Vector3(0, 1, 0).applyQuaternion(q0.copy(hand).invert()), from = v4.copy(this.p[wrist]).applyMatrix4(this.world).y;
+    h.rows.forEach((row, f) => {
+      const long = row[1].position.length(), way = v2.copy(row[1].position).normalize().applyQuaternion(row[0].quaternion), flat = new THREE.Quaternion().setFromUnitVectors(way, v3.copy(straight).addScaledVector(side, [0.9, 0.15, -0.5, -1.3][f]).normalize());
+      const knuckle = from + (row[0].position.dot(up) + long * straight.dot(up)) * this.scale, past = ease((h.under.y + 0.012 - knuckle) / 0.03) * h.under.much; // how far the middle joint is below the edge
+      const bend = [0.06 + 0.1 * past, 0.12 + 1.25 * past, 0.1 + 0.3 * past]; let sum = new THREE.Quaternion();
+      row.forEach((b, n) => {
+        const own = n ? new THREE.Quaternion() : flat.multiply(b.quaternion), turn = q1.setFromAxisAngle(v1.copy(axis).applyQuaternion(q0.copy(sum).invert()), bend[n]);
+        const next = turn.clone().multiply(own); sum = sum.clone().multiply(next); b.quaternion.slerp(next, k);
+      });
     });
   }
 
