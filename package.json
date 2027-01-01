@@ -9,6 +9,7 @@
     ".": "./src/character.js",
     "./motion": "./src/motion.js",
     "./fight": "./src/fight.js",
+    "./brain": "./src/brain.js",
     "./sway": "./src/sway.js",
     "./skin": "./src/skin.js",
     "./materials": "./src/materials.js",

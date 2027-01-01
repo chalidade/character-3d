@@ -62,7 +62,8 @@ export const EXPRESSIONS = {
   wink: { blinkR: 1, smileR: 0.7, smile: 0.25, browDownR: 0.35 },
 };
 /** The blows of a combo after the first one. */
-const STYLES = { Punch2: { left: true }, Punch3: { style: 'hook' }, Punch4: { left: true, style: 'upper' }, Kick2: { left: true }, Kick3: { style: 'round' }, Kick4: { left: true, style: 'spin' } };
+const STYLES = { Punch2: { left: true }, Punch3: { style: 'hook' }, Punch4: { left: true, style: 'upper' }, Kick2: { left: true }, Kick3: { style: 'round' }, Kick4: { left: true, style: 'spin' }, KickLow: { style: 'low' } };
+const ORDER = { jab: 'Punch', cross: 'Punch2', hook: 'Punch3', upper: 'Punch4', front: 'Kick', round: 'Kick3', spin: 'Kick4', low: 'KickLow' }; // blows asked for by name
 const mirrors = new WeakMap(); // by clip, shared by everybody who uses it
 /** The same movement with left and right exchanged. The bones of these models rest without a turn, so it is only signs. */
 function mirrored(clip) {
@@ -170,6 +171,7 @@ export class Character extends THREE.EventDispatcher {
     this.reported = 'Idle';
     this.starts = 0; // clips started so far
     this.planted = false; // true while he has somebody to hit: blows are then given standing, not on the walk
+    this.lag = 0; // seconds that his next blow comes later: a fight sets it after one that missed or was blocked
     this.motion = null; // the optional layer of motion.js: foot locking, leaning, landing and so on
   }
 
@@ -256,15 +258,22 @@ export class Character extends THREE.EventDispatcher {
    * Hit and kick. They land `info.Punch.hit` and `info.Kick.hit` seconds in. Both work on the move, and he can hit in the
    * middle of a kick. With a Motion, asking again during or right after a blow makes a combo of different ones: straight
    * right, straight left, hook, uppercut; front kick right and left, roundhouse, spinning back kick. Mix them freely.
+   * Or ask for one of them: 'jab', 'cross', 'hook', 'upper'; 'front', 'round', 'spin', and 'low', a sweep at the shins.
    */
-  punch() { return this.#blow('Punch'); }
-  kick() { return this.#blow('Kick'); }
-  #blow(kind) {
+  punch(style) { return this.#blow('Punch', style); }
+  kick(style) { return this.#blow('Kick', style); }
+  /** Break off the blow he is giving, or what is waiting behind it: a feint, or to dodge in time. */
+  cancel() {
+    this.queued = null; if (!this.blow) return false;
+    if (this.striking) { this.striking.stop(); this.striking = null; } else this.state = 'free';
+    return true;
+  }
+  #blow(kind, style) {
     if (!this.actions[kind]) return false;
     const now = this.blow, fancy = this.motion?.live && this.motion.detail > 1;
-    if (fancy && now && now.time < this.#free(now, kind)) { this.queued = kind; return true; } // it follows as soon as this one has landed
+    if (fancy && now && now.time < this.#free(now, kind)) { this.queued = { kind, style }; return true; } // it follows as soon as this one has landed
     if (!fancy || !this.combo || this.clock > this.combo.until) this.combo = { Punch: 0, Kick: 0, count: 0, until: 0 };
-    const n = fancy ? this.combo[kind]++ % 4 : 0, name = this.#variant(kind, n), at = this.combo.count ? 0.06 : 0;
+    const n = fancy ? this.combo[kind]++ % 4 : 0, name = this.#variant(kind, (fancy && ORDER[style]) || (n ? kind + (n + 1) : kind)), at = this.combo.count ? 0.06 : 0;
     const busy = this.state === 'action' && this.kind === 'Kick' && kind === 'Punch' && !(fancy && now);
     if (kind === 'Punch' && this.actions.PunchUpper && !this.planted && (busy || (this.state === 'free' && !this.floating && !this.crawling && this.wish.length() > 0.1))) { this.spinLeft = 0; this.#strike(at, name); } else {
       if (!this.#play(name, at)) return false;
@@ -276,7 +285,7 @@ export class Character extends THREE.EventDispatcher {
     return true;
   }
   /** From when on the next blow may follow: a second kick waits until the foot of the first is nearly down. */
-  #free(b, next) { return this.info[b.kind].hit + (next === 'Kick' && b.kind === 'Kick' ? 0.23 : 0.1); }
+  #free(b, next) { return this.info[b.kind].hit + this.lag + (next === 'Kick' && b.kind === 'Kick' ? 0.23 : 0.1); }
   /** The blow he is giving: kind, style, whether it is the left hand or foot, and how far it is in seconds. */
   get blow() {
     if (this.striking) return { kind: 'Punch', name: this.struck, ...STYLES[this.struck] ?? {}, time: this.striking.time };
@@ -284,9 +293,8 @@ export class Character extends THREE.EventDispatcher {
     return this.state === 'action' && (kind === 'Punch' || kind === 'Kick') && this.actions[this.current].time < this.info[this.current].duration - 0.05 ? { kind, name: this.current, ...STYLES[this.current] ?? {}, time: this.actions[this.current].time } : null;
   }
   /** The n-th blow of a combo; the left ones are the recorded movement in a mirror. */
-  #variant(kind, n) {
-    if (!n) return kind;
-    const name = kind + (n + 1); if (this.actions[name]) return name;
+  #variant(kind, name) {
+    if (this.actions[name]) return name;
     const own = this.clips.find((c) => c.name === kind), clip = STYLES[name].left ? mirrored(own) : own.clone(); clip.name = name;
     const add = (c, to) => { const a = this.actions[to] = this.mixer.clipAction(c).setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; };
     add(clip, name).play().setEffectiveWeight(0);
@@ -483,7 +491,7 @@ export class Character extends THREE.EventDispatcher {
 
   update(dt) {
     dt = Math.min(dt, 0.1);
-    if (this.queued) { const b = this.blow; if (!b || b.time >= this.#free(b, this.queued)) { const next = this.queued; this.queued = null; if (this.state === 'free' || this.state === 'action' && this.current !== 'Jump') this.#blow(next); } }
+    if (this.queued) { const b = this.blow; if (!b || b.time >= this.#free(b, this.queued.kind)) { const next = this.queued; this.queued = null; if (this.state === 'free' || this.state === 'action' && this.current !== 'Jump') this.#blow(next.kind, next.style); } }
     const motion = this.motion?.begin(dt) ? this.motion : null;
     let target = 0;
     let face = null;

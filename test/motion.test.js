@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Character } from '../src/character.js';
 import { Motion } from '../src/motion.js';
 import { Fight, Hurtboxes, shapes } from '../src/fight.js';
+import { Brain, LEVELS } from '../src/brain.js';
 import { denser } from '../src/skin.js';
 import { Sway } from '../src/sway.js';
 
@@ -265,6 +266,38 @@ test('every blow of a combo lands once, on the body it is aimed at, and both sta
 
 test('a blow at nobody, or at somebody out of reach, hits nothing', () => {
   const { a, fight, hits } = ring(3.4); a.punch(); for (let i = 0; i < 60; i++) fight.update(1 / 60); a.kick(); for (let i = 0; i < 60; i++) fight.update(1 / 60); assert.equal(hits.length, 0);
+});
+
+const play = (fight, n, each) => { for (let i = 0; i < n; i++) { each?.(i); fight.update(1 / 60); } };
+
+test('a guard holds at its own height, just in time it is a parry, and a throw goes through it', () => {
+  for (const [low, what, held] of [[false, 'punch', true], [true, 'low', true], [false, 'low', false]]) {
+    const { a, b, fight, hits } = ring(1.2); fight.block(b, true, low); play(fight, 15); fight.press(a, what); play(fight, 50, () => fight.block(b, true, low));
+    assert.equal(hits.length, 1); assert.equal(hits[0].guarded && !hits[0].parried, held, `${what} ${low}`);
+  }
+  const { a, b, fight, hits } = ring(1.2); fight.press(a, 'punch'); play(fight, 10); fight.block(b, true); play(fight, 30); assert.ok(hits[0].parried); assert.equal(fight.of(b).health, 1); assert.equal(fight.able(a), false); assert.equal(fight.phase(a).name, 'recovery');
+  const r = ring(1); r.fight.block(r.b, true); play(r.fight, 20); assert.ok(r.fight.press(r.a, 'throw')); play(r.fight, 60, () => { sane(r.a); sane(r.b); }); assert.equal(r.hits[0].blow, 'throw'); assert.equal(r.b.state, 'down'); play(r.fight, 60); assert.equal(r.b.object.children[0].rotation.z, 0);
+});
+
+test('a step aside makes a straight blow miss, and a miss costs time', () => {
+  const { a, b, fight, hits } = ring(1.2); let missed = 0; fight.addEventListener('miss', () => missed++); fight.press(a, 'punch', 'jab'); play(fight, 5); assert.ok(fight.dodge(b, 0, 1)); play(fight, 24); assert.equal(hits.length, 0); assert.equal(missed, 1); assert.ok(a.lag > 0.1); assert.ok(Math.abs(b.position.x) > 0.4); assert.ok(fight.of(b).stamina < 1);
+});
+
+test('a wish that comes a little early is kept, a feint is broken off', () => {
+  const { a, fight, hits } = ring(1.2); fight.dodge(a, -1, 0); play(fight, 2); assert.equal(fight.press(a, 'punch'), false); play(fight, 10); assert.ok(a.blow); play(fight, 1); assert.ok(a.cancel()); play(fight, 30); assert.equal(hits.length, 0);
+});
+
+test('the opponent keeps his distance, mixes his blows, can be hit, and is late', () => {
+  for (const level in LEVELS) {
+    let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, { a, b, fight, hits } = ring(2.6), brains = [new Brain(fight, a, { style: 'seimbang', random }), new Brain(fight, b, { level, random })], plans = [], aside = []; let plan = null;
+    play(fight, 60 * 40, () => {
+      for (const m of brains) m.update(1 / 60); for (const w of [a, b]) { w.motion.ready = true; const o = fight.of(w); if (w.state === 'down' && w.getUp()) o.health = 1; sane(w); }
+      if (brains[1].plan && brains[1].plan !== plan) plans.push(brains[1].plan.list.join()); plan = brains[1].plan; if (fight.of(b).dash) aside.push(1);
+      assert.ok(Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) < 8);
+    });
+    assert.ok(hits.filter((h) => h.by === a).length > 3 && hits.filter((h) => h.by === b).length > 5, level); assert.ok(new Set(plans).size > 4, `${plans}`); assert.ok(aside.length > 60);
+    for (let i = 2; i < plans.length; i++) assert.ok(!(plans[i] === plans[i - 1] && plans[i] === plans[i - 2]) || /hook,upper|round|hook,low/.test(plans[i]), plans[i]);
+  }
 });
 
 test('in a kick the weight stays above the foot he stands on', () => {

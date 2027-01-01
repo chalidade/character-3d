@@ -64,10 +64,17 @@
   #run button { min-height: 40px; padding: 0 14px; border-radius: 13px; background: rgba(255, 255, 255, .14); color: #fff; }
   #run.done { background: #1f7a4d; }
   .touch.sheet #run, .touch.sheet #foe { display: none; }
-  #foe { position: fixed; left: 50%; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%); display: none; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 18px; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .fight #foe { display: flex; }
-  #foe b { min-width: 74px; }
-  #foe i { width: 130px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ff8a3d var(--left, 100%), rgba(255, 255, 255, .2) 0); }
+  #foe { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); display: none; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 12px; width: min(560px, 46vw); padding: 10px 16px; border-radius: 18px; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); font-size: 13px; }
+  .fight #foe { display: grid; }
+  .duel { display: none !important; }
+  body.fight:not(.touch) .panel .duel { display: grid !important; }
+  body.fight:not(.touch) #tabs, body.fight:not(.touch) [data-panel="gerakan"] > button:not(.duel, [data-do="jump"], [data-do="punch"], [data-do="kick"], [data-do="spar"], [data-do="boxes"]) { display: none; }
+  #foe div { display: grid; gap: 4px; } #foe div:nth-of-type(2) { text-align: right; } #foe div:nth-of-type(2) i { transform: scaleX(-1); }
+  #foe > b { min-width: 104px; text-align: center; font-size: 15px; }
+  #foe i { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ff8a3d var(--left, 100%), rgba(255, 255, 255, .2) 0); }
+  #foe i + i { height: 4px; background: linear-gradient(90deg, #7fd6ff var(--left, 100%), rgba(255, 255, 255, .2) 0); } #foe i.tired { background: linear-gradient(90deg, #ff6b6b var(--left, 100%), rgba(255, 255, 255, .2) 0); }
+  #foe p { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; margin: 2px 0 0; } #foe button { min-height: 32px; padding: 2px 12px; border-radius: 11px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 12.5px; }
+  .touch #foe { top: calc(74px + env(safe-area-inset-top)); width: min(440px, 94vw); padding: 8px 12px; } .touch #foe button { min-height: 36px; }
 
   #stick { position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%;
     background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); color: rgba(255, 255, 255, .6); touch-action: none; user-select: none; -webkit-user-select: none; display: none; }
@@ -83,12 +90,13 @@
   .touch #thumb button, .touch #near { display: grid; justify-items: center; align-content: center; gap: 1px; width: 62px; height: 62px; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); font-size: 12px; font-weight: 600; line-height: 1.15; }
   .touch #thumb button[aria-pressed="true"] { background: #fff; color: #12181c; }
   .touch #thumb #low { position: absolute; right: 98px; bottom: 76px; }
-  .touch.fight #tip { transform: translateY(58px); }
-  #fist, #foot { display: none !important; }
-  .touch.fight #fist, .touch.fight #foot { display: grid !important; }
-  .touch #thumb #fist { position: absolute; right: 6px; bottom: 98px; width: 74px; height: 74px; }
-  .touch #thumb #foot { position: absolute; right: 90px; bottom: 76px; }
-  .touch.fight #thumb #low { display: none; }
+  .touch.fight #tip { transform: translateY(112px); }
+  #fist, #foot, [data-fight="sweep_"], [data-fight="throw_"], [data-fight="dodge"], #shield { display: none !important; }
+  .touch.fight #thumb button { display: grid !important; position: absolute; }
+  .touch.fight #thumb #more { right: 158px; bottom: 0; } .touch.fight #thumb #main { right: 82px; bottom: 0; width: 64px; height: 64px; font-size: 12px; }
+  .touch.fight #thumb #shield { right: 0; bottom: 0; width: 74px; height: 74px; } .touch.fight #thumb #fist { right: 0; bottom: 84px; width: 74px; height: 74px; }
+  .touch.fight #thumb #foot { right: 82px; bottom: 74px; } .touch.fight #thumb [data-fight="dodge"] { right: 152px; bottom: 72px; } .touch.fight #thumb [data-fight="sweep_"] { right: 82px; bottom: 144px; } .touch.fight #thumb [data-fight="throw_"] { right: 6px; bottom: 168px; }
+  .touch.fight #thumb #low { display: none !important; }
   .touch #thumb #main { width: 84px; height: 84px; font-size: 13px; }
   .touch #thumb button:active { transform: scale(.94); }
   .touch #near { left: auto; transform: none; right: calc(29px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); background: var(--pop); color: #151613; box-shadow: none; }
@@ -109,6 +117,8 @@
     .touch.sheet #dock { left: auto; width: calc(332px + env(safe-area-inset-right)); height: 100%; padding-right: calc(12px + env(safe-area-inset-right)); border-radius: 26px 0 0 26px; animation-name: in; }
     .touch.sheet #stick { display: block; }
     #tip { max-width: 240px; }
+    .touch.fight #tip { transform: none; }
+    .touch #foe { top: 8px; left: 52%; width: min(400px, calc(100vw - 420px)); padding: 6px 12px; gap: 2px 8px; } #foe > b { min-width: 86px; font-size: 13px; } .touch #foe button { min-height: 28px; padding: 0 9px; font-size: 11.5px; }
   }
   @keyframes in { from { transform: translateX(40px); opacity: 0; } }
 
@@ -254,12 +264,16 @@
   <p id="tip"></p>
 </div>
 <div id="run" hidden><b></b><span></span><button id="again">Ulang dari titik terakhir</button></div>
-<div id="foe"><b>Lawan</b><i></i></div>
+<div id="foe"><div><span>Kamu</span><i></i><i></i></div><b aria-live="polite">Ronde 1</b><div><span>Lawan</span><i></i><i></i></div><p><button data-fight="level"></button><button data-fight="style"></button></p></div>
 <button id="near" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="17" r="3"/><circle cx="18.500" cy="17" r="3"/><path d="M8.500 17h5.500l3-7h-3M5 11.500h6l2.500 5.500M16.800 10.500l1.700 6.500"/></svg><span>Naik <i></i></span></button>
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 132 132"><path d="M60 14l6-6 6 6M60 118l6 6 6-6M14 60l-6 6 6 6M118 60l6 6-6 6"/></svg><div id="knob"></div></div>
 <div id="thumb">
   <button id="more" aria-expanded="false" aria-controls="dock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Aksi</span></button>
   <button id="low" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.500" cy="6" r="2"/><path d="M13 9l-4 3.500 5 2-1.500 5.500M9 12.500L6.500 16l3 4.500M13 9.500l4.500 3"/></svg><span>Jongkok</span></button>
+  <button id="shield" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.500V11c0 5-3 8.200-7.500 10-4.500-1.800-7.500-5-7.500-10V5.500z"/></svg><span>Tangkis</span></button>
+  <button data-fight="dodge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6.500l5.500 5.500-5.500 5.500M4 6v12"/></svg><span>Hindar</span></button>
+  <button data-fight="sweep_"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="5" r="2"/><path d="M8 8.500L7 14l-3 6M7 14l5 3.500h9"/></svg><span>Sapu</span></button>
+  <button data-fight="throw_"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><path d="M6 9v6l-2 6M6 15l3 6M6 10.500l6-2.500M12 8c5-2 8 1 7 6M16 17l3.500 3L22 16"/></svg><span>Banting</span></button>
   <button id="foot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="4" r="2"/><path d="M7.500 8l1 6.500L6.500 21M8.500 14l6-1L21 8M4 12l3.500-3.500L12 10"/></svg><span>Tendang</span></button>
   <button id="fist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V9.500a1.700 1.700 0 013.400 0V8a1.700 1.700 0 013.400 0v0a1.700 1.700 0 013.400 0v1.500a1.700 1.700 0 013.300.500V14a6 6 0 01-6 6h-2.500A5.600 5.600 0 016 14.500zM6 11.500h6.500a1.600 1.600 0 010 3.200H10M9.400 9.500v2M12.800 8v3.500M16.200 9.500v2"/></svg><span>Pukul</span></button>
   <button id="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></svg><span>Lompat</span></button>
@@ -283,6 +297,10 @@
     <button data-do="use" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500v8M7 6.500a7.500 7.500 0 1010 0"/></svg><span>Pakai</span><kbd>P</kbd></button>
     <button data-do="punch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V9.500a1.700 1.700 0 013.400 0V8a1.700 1.700 0 013.400 0v0a1.700 1.700 0 013.400 0v1.500a1.700 1.700 0 013.300.500V14a6 6 0 01-6 6h-2.500A5.600 5.600 0 016 14.500zM6 11.500h6.500a1.600 1.600 0 010 3.200H10M9.400 9.500v2M12.800 8v3.500M16.200 9.500v2"/></svg><span>Pukul</span><kbd>J</kbd></button>
     <button data-do="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="4" r="2"/><path d="M7.500 8l1 6.500L6.500 21M8.500 14l6-1L21 8M4 12l3.500-3.500L12 10"/></svg><span>Tendang</span><kbd>K</kbd></button>
+    <button data-do="sweep_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="5" r="2"/><path d="M8 8.500L7 14l-3 6M7 14l5 3.500h9"/></svg><span>Sapu</span><kbd>L</kbd></button>
+    <button data-do="throw_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><path d="M6 9v6l-2 6M6 15l3 6M6 10.500l6-2.500M12 8c5-2 8 1 7 6M16 17l3.500 3L22 16"/></svg><span>Banting</span><kbd>U</kbd></button>
+    <button data-do="guard" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.500V11c0 5-3 8.200-7.500 10-4.500-1.800-7.500-5-7.500-10V5.500z"/></svg><span>Tangkis</span><kbd>I</kbd></button>
+    <button data-do="dodge" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6.500l5.500 5.500-5.500 5.500M4 6v12"/></svg><span>Hindar</span><kbd>Q</kbd></button>
   </div>
   <div class="panel" data-panel="aksi" hidden>
     <button data-do="wave"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="6.500" r="2"/><path d="M11 10.500V16l-2.500 5M11 16l2.500 5M11 11.500l5-1.500 1.500-5M11 11.500L7 15M19.500 3l1.200 1.200M20 7h1.500"/></svg><span>Lambai</span><kbd>1</kbd></button>
