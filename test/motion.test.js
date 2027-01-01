@@ -149,6 +149,17 @@ test('ducking and crouching: lower head, slower steps, feet stay on the floor, u
   const c = make(); c.motion.posture('crouch'); run(c, 1); c.jump(); run(c, 0.2); assert.equal(c.motion.stance, null);
 });
 
+test('walking crouched: knees stay in front of the feet, off the floor, and not out to the side', () => {
+  for (const fast of [false, true]) {
+    const c = make(); c.motion.posture('crouch'); run(c, 1); c.move(0, 1, fast); run(c, 0.6);
+    run(c, 3, () => { for (const [s, side] of [['Left', 1], ['Right', -1]]) {
+      const knee = c.object.worldToLocal(at(c, `${s}Leg`)), foot = c.object.worldToLocal(at(c, `${s}Foot`));
+      assert.ok(knee.y > 0.25, `knee at ${knee.y.toFixed(2)}`); assert.ok(knee.x * side < 0.3, `knee ${knee.x.toFixed(2)} aside`); assert.ok(knee.z > foot.z, 'knee in front of the foot');
+    } });
+    assert.ok(c.speed > 0.5); sane(c);
+  }
+});
+
 test('climbing: both palms on the edge, and he ends exactly where he should', () => {
   const c = make(), to = new THREE.Vector3(0, 1.1, 0.75); c.motion.ground = () => c.position.y; run(c, 0.2); assert.ok(c.motion.climb(to, new THREE.Vector3(0, 1.1, 0.4)));
   run(c, 0.2); for (const s of ['Left', 'Right']) assert.ok(Math.abs(at(c, `${s}HandMiddle1`).y - 1.1) < 0.12, `${at(c, `${s}HandMiddle1`).y}`);
