@@ -68,6 +68,7 @@
   .fight #foe { display: grid; }
   .duel { display: none !important; }
   body.fight:not(.touch) .panel .duel { display: grid !important; }
+  body.fight:not(.touch) .panel kbd.duel { display: inline !important; } body.fight .calm { display: none; }
   body.fight:not(.touch) #tabs, body.fight:not(.touch) [data-panel="gerakan"] > button:not(.duel, [data-do="jump"], [data-do="punch"], [data-do="kick"], [data-do="spar"], [data-do="boxes"]) { display: none; }
   #foe div { display: grid; gap: 4px; } #foe div:nth-of-type(2) { text-align: right; } #foe div:nth-of-type(2) i { transform: scaleX(-1); }
   #foe > b { min-width: 104px; text-align: center; font-size: 15px; }
@@ -295,12 +296,14 @@
     <button data-do="sit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.500" cy="4.500" r="2"/><path d="M9.500 8.500V15H16v6M9.500 11.500H14M5.500 10v11M5.500 17.500H12"/></svg><span>Duduk</span><kbd>E</kbd></button>
     <button data-do="clothes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3.500L3 7l2 4 2.500-1.200V20.500h9V9.800L19 11l2-4-5.500-3.500a3.600 3.600 0 0 1-7 0z"/></svg><span>Ganti baju</span><kbd>0</kbd></button>
     <button data-do="use" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500v8M7 6.500a7.500 7.500 0 1010 0"/></svg><span>Pakai</span><kbd>P</kbd></button>
-    <button data-do="punch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V9.500a1.700 1.700 0 013.400 0V8a1.700 1.700 0 013.400 0v0a1.700 1.700 0 013.400 0v1.500a1.700 1.700 0 013.300.500V14a6 6 0 01-6 6h-2.500A5.600 5.600 0 016 14.500zM6 11.500h6.500a1.600 1.600 0 010 3.200H10M9.400 9.500v2M12.800 8v3.500M16.200 9.500v2"/></svg><span>Pukul</span><kbd>J</kbd></button>
-    <button data-do="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="4" r="2"/><path d="M7.500 8l1 6.500L6.500 21M8.500 14l6-1L21 8M4 12l3.500-3.500L12 10"/></svg><span>Tendang</span><kbd>K</kbd></button>
-    <button data-do="sweep_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="5" r="2"/><path d="M8 8.500L7 14l-3 6M7 14l5 3.500h9"/></svg><span>Sapu</span><kbd>L</kbd></button>
-    <button data-do="throw_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><path d="M6 9v6l-2 6M6 15l3 6M6 10.500l6-2.500M12 8c5-2 8 1 7 6M16 17l3.500 3L22 16"/></svg><span>Banting</span><kbd>U</kbd></button>
-    <button data-do="guard" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.500V11c0 5-3 8.200-7.500 10-4.500-1.800-7.500-5-7.500-10V5.500z"/></svg><span>Tangkis</span><kbd>I</kbd></button>
-    <button data-do="dodge" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6.500l5.500 5.500-5.500 5.500M4 6v12"/></svg><span>Hindar</span><kbd>Q</kbd></button>
+    <button data-do="punch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V9.500a1.700 1.700 0 013.400 0V8a1.700 1.700 0 013.400 0v0a1.700 1.700 0 013.400 0v1.500a1.700 1.700 0 013.300.500V14a6 6 0 01-6 6h-2.500A5.600 5.600 0 016 14.500zM6 11.500h6.500a1.600 1.600 0 010 3.200H10M9.400 9.500v2M12.800 8v3.500M16.200 9.500v2"/></svg><span>Pukul</span><kbd class="calm">J</kbd><kbd class="duel">U</kbd></button>
+    <button data-do="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="4" r="2"/><path d="M7.500 8l1 6.500L6.500 21M8.500 14l6-1L21 8M4 12l3.500-3.500L12 10"/></svg><span>Tendang</span><kbd class="calm">K</kbd><kbd class="duel">J</kbd></button>
+    <button data-do="strong_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V9.500a1.700 1.700 0 013.400 0V8a1.700 1.700 0 013.400 0v0a1.700 1.700 0 013.400 0v1.500a1.700 1.700 0 013.300.500V14a6 6 0 01-6 6h-2.500A5.600 5.600 0 016 14.500zM6 11.500h6.500a1.600 1.600 0 010 3.200H10M9.400 9.500v2M12.800 8v3.500M16.200 9.500v2"/></svg><span>Pukul kuat</span><kbd>I</kbd></button>
+    <button data-do="stamp_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="4" r="2"/><path d="M7.500 8l1 6.500L6.500 21M8.500 14l6-1L21 8M4 12l3.500-3.500L12 10"/></svg><span>Tendang kuat</span><kbd>K</kbd></button>
+    <button data-do="sweep_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="5" r="2"/><path d="M8 8.500L7 14l-3 6M7 14l5 3.500h9"/></svg><span>Sapu</span><kbd>S + J</kbd></button>
+    <button data-do="throw_" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><path d="M6 9v6l-2 6M6 15l3 6M6 10.500l6-2.500M12 8c5-2 8 1 7 6M16 17l3.500 3L22 16"/></svg><span>Banting</span><kbd>O</kbd></button>
+    <button data-do="guard" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.500V11c0 5-3 8.200-7.500 10-4.500-1.800-7.500-5-7.500-10V5.500z"/></svg><span>Tangkis</span><kbd>L</kbd></button>
+    <button data-do="dodge" class="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6.500l5.500 5.500-5.500 5.500M4 6v12"/></svg><span>Hindar</span><kbd>arah 2x</kbd></button>
   </div>
   <div class="panel" data-panel="aksi" hidden>
     <button data-do="wave"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="6.500" r="2"/><path d="M11 10.500V16l-2.500 5M11 16l2.500 5M11 11.500l5-1.500 1.500-5M11 11.500L7 15M19.500 3l1.200 1.200M20 7h1.500"/></svg><span>Lambai</span><kbd>1</kbd></button>

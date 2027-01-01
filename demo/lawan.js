@@ -43,7 +43,12 @@ export class Spar {
   press(what, style) { return this.fight.press(this.hero, what, style); }
   /** Which way he wants to go, seen from the line between them: [ahead, aside]. */
   #ways(x, z, d) { const w = this.hero.wish; return [-(w.x * x + w.z * z) / d, (-w.x * z + w.z * x) / d]; }
-  dodge() { const p = this.foe.position, h = this.hero.position, x = h.x - p.x, z = h.z - p.z, [a, s] = this.#ways(x, z, Math.hypot(x, z) || 1); return this.fight.press(this.hero, 'dodge', Math.hypot(a, s) > 0.2 ? [a, s] : [-1, 0.25]); }
+  dodge() { this.hop = true; }
+  /** The strong punch or kick: one, and when pressed again right after it the next one. */
+  heavy(what) {
+    const list = what === 'punch' ? ['hook', 'upper'] : ['round', 'spin'], last = this.strong; const style = last && last.what === what && performance.now() - last.at < 1100 ? list[(list.indexOf(last.style) + 1) % 2] : list[0];
+    this.strong = { what, style, at: performance.now() }; return this.press(what, style);
+  }
 
   showBoxes(on) { if (on === Boolean(this.view)) return; if (on) this.view = new FightView(this.fight, this.scene); else { this.view.dispose(); this.view = null; } }
 
@@ -53,11 +58,14 @@ export class Spar {
     hero.motion.ready = near; foe.motion.ready = close || foe.blow !== null;
     // soft lock: near his opponent the player keeps his face to him and steps around him; running away breaks it
     const [ahead, aside] = this.#ways(x, z, d), leaving = hero.running && ahead < -0.4, low = this.auto ? this.fight.phase(foe)?.style === 'low' : this.low;
-    this.fight.block(hero, this.guard && near && !(hero.blow), low);
+    if (this.hop) { this.hop = false; this.fight.press(hero, 'dodge', Math.hypot(ahead, aside) > 0.2 ? [ahead, aside] : [-1, 0.25]); }
+    // as in the arcade: whoever backs away from a blow guards himself; the button guards always
+    const seen = this.fight.phase(foe), back = ahead < -0.55 && d < 2.3 && (seen?.name === 'startup' || seen?.name === 'active') && seen.style !== 'throw'; this.backed = back ? 0.25 : Math.max(0, (this.backed ?? 0) - dt);
+    this.fight.block(hero, (this.guard || this.backed > 0) && near && !hero.blow && !me.dash, low);
     if (near && !leaving && hero.state === 'free' && hero.motion.height < 0.05) {
       hero.move(0, 0); const slow = me.guard ? 0.35 : me.grab || me.held || me.dash || me.stop > 0 || me.busy > 0.2 ? 0 : 1; pace(this.fight, hero, this.go, ahead * slow, aside * slow, dt, undefined, Math.atan2(-x, -z));
     } else this.go.ahead = this.go.aside = 0;
-    for (const one of [me, it]) if (one.who.state === 'down' && !(this.over && this.over.left > 1)) { one.lies = (one.lies ?? 0.5) - dt; if (one.lies < 0 && one.who.getUp()) one.lies = null; } // thrown, not beaten
+    for (const one of [me, it]) if (one.who.state === 'down' && !one.held && !(this.over && this.over.left > 1)) { one.lies = (one.lies ?? 0.5) - dt; if (one.lies < 0 && one.who.getUp()) one.lies = null; } // thrown, not beaten
     if (this.over && (this.over.left -= dt) < 0) { // the next round
       const n = STEPS.indexOf(this.level), { won } = this.over; if (true) this.brain.level = STEPS[Math.min(STEPS.length - 1, Math.max(0, n + (won ? 1 : -1)))];
       for (const one of [me, it]) { one.health = one.stamina = 1; } this.round++; this.over = null; this.brain.wait = 1.2; this.combo = 0; this.word = { text: `Ronde ${this.round}`, left: 1.4 };

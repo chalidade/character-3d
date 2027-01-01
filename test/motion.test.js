@@ -276,7 +276,7 @@ test('a guard holds at its own height, just in time it is a parry, and a throw g
     assert.equal(hits.length, 1); assert.equal(hits[0].guarded && !hits[0].parried, held, `${what} ${low}`);
   }
   const { a, b, fight, hits } = ring(1.2); fight.press(a, 'punch'); play(fight, 10); fight.block(b, true); play(fight, 30); assert.ok(hits[0].parried); assert.equal(fight.of(b).health, 1); assert.equal(fight.able(a), false); assert.equal(fight.phase(a).name, 'recovery');
-  const r = ring(1); r.fight.block(r.b, true); play(r.fight, 20); assert.ok(r.fight.press(r.a, 'throw')); play(r.fight, 60, () => { sane(r.a); sane(r.b); }); assert.equal(r.hits[0].blow, 'throw'); assert.equal(r.b.state, 'down'); play(r.fight, 60); assert.equal(r.b.object.children[0].rotation.z, 0);
+  const r = ring(1); r.fight.block(r.b, true); play(r.fight, 20); assert.ok(r.fight.press(r.a, 'throw')); const z = r.b.position.z; let top = 0, upside = 0; play(r.fight, 80, () => { sane(r.a); sane(r.b); top = Math.max(top, at(r.b, 'Hips').y); upside = Math.max(upside, at(r.b, 'Hips').y - at(r.b, 'Head').y); assert.ok(at(r.b, 'Head').y > 0); }); assert.equal(r.hits[0].blow, 'throw'); assert.equal(r.b.state, 'down'); assert.ok(top > 1.1, 'over the shoulder'); assert.ok(upside > 0.3, 'head over heels'); play(r.fight, 60); assert.ok(at(r.b, 'Head').y < 0.3); assert.ok(r.b.position.z < z - 0.5, 'on the other side'); assert.ok(r.b.getUp()); assert.equal(r.fight.able(r.a), true);
 });
 
 test('a step aside makes a straight blow miss, and a miss costs time', () => {

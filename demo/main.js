@@ -158,6 +158,7 @@ async function start() {
     dance: () => hero.dance(),
     punch: () => (spar ? spar.press('punch') : hero.punch()),
     kick: () => (spar ? spar.press('kick') : hero.kick()),
+    strong_: () => spar?.heavy('punch'), stamp_: () => spar?.heavy('kick'), fist_: () => (chord('KeyU') ? both() : act.punch()), leg_: () => (chord('KeyJ') ? both() : low() ? spar?.press('low') : act.kick()),
     sweep_: () => spar?.press('low'), throw_: () => spar?.press('throw'), dodge: () => spar?.dodge(), guard: () => {},
     level: () => { const l = Object.keys(LEVELS); spar.brain.level = l[(l.indexOf(spar.brain.level) + 1) % l.length]; }, style: () => { const l = Object.keys(STYLES); spar.brain.style = l[(l.indexOf(spar.brain.style) + 1) % l.length]; },
     hit: () => hero.hit(),
@@ -314,7 +315,7 @@ async function start() {
       spar = new Spar({ hero, foe: other, fine, scene, calm: still, ground: (x, z, y) => floorAt(at.set(x, y, z)), keep: (p) => { for (const s of solids()) s.keepOut(p, 0.24, p.y, 1.6); house?.keepOut(p, 0.24); } });
       spar.showBoxes(boxes); window.demo.spar = spar; await renderer.compileAsync(other.object, camera, scene);
       cam.pitch = 0.1; cam.dist = camera.aspect < 0.8 ? 5 : 3.9; cam.yaw = far + Math.PI / 2; follow.rest = 9;
-      $('#tip').textContent = document.body.classList.contains('touch') ? 'Tahan Tangkis saat lawan menyerang. Tekan Pukul berkali-kali untuk kombo.' : 'J pukul, K tendang, L sapuan bawah, U banting, Q menghindar. Tahan I untuk menangkis, tambah C untuk serangan bawah.'; $('#tip').hidden = false; $('#tip').classList.remove('gone');
+      $('#tip').textContent = document.body.classList.contains('touch') ? 'Tahan Tangkis saat lawan menyerang. Tekan Pukul berkali-kali untuk kombo.' : 'U dan I pukul, J dan K tendang, O banting. Mundur atau tahan L untuk menangkis. Ketuk arah dua kali untuk menghindar, S + J untuk sapuan bawah.'; $('#tip').hidden = false; $('#tip').classList.remove('gone');
     }
     if (!race && !house) world.stool.visible = world.parcel.visible = !spar; // room to move
     document.body.classList.toggle('fight', Boolean(spar)); $('[data-do=spar]').setAttribute('aria-pressed', Boolean(spar)); $('[data-do=boxes]').hidden = !spar;
@@ -323,7 +324,8 @@ async function start() {
   /** How much further back the camera has to be to keep both of them in the picture. */
   const framed = (dt) => {
     const across = Math.abs(Math.sin(cam.yaw - Math.atan2(spar.foe.position.x - hero.position.x, spar.foe.position.z - hero.position.z))), half = Math.min(spar.apart ?? 2, 6) / 2 * Math.max(across, 0.45) + 0.62, want = half / (Math.tan(camera.fov * Math.PI / 360) * Math.min(camera.aspect, 1.3));
-    spar.wide += (Math.max(0, want - cam.dist) - spar.wide) * (1 - Math.exp(-3 * dt)); return spar.wide;
+    const held = spar.me.grab?.caught || spar.it.grab?.caught; // a throw is worth a closer look
+    spar.wide += ((held ? -0.22 * cam.dist : Math.max(0, want - cam.dist)) - spar.wide) * (1 - Math.exp(-3 * dt)); return spar.wide;
   };
   const put = (el, text) => { if (el.textContent !== text) el.textContent = text; }, NAMES = { rushdown: 'Gaya cepat menekan', seimbang: 'Gaya seimbang', 'jaga jarak': 'Gaya jaga jarak' };
   const scoreboard = () => {
@@ -420,7 +422,13 @@ async function start() {
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
     Enter: 'carry', KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', Equal: 'cheer', Minus: 'salute', KeyX: 'duck', KeyC: 'crouch', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', Backslash: 'arena', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot', Backquote: 'spar' };
-  const fists = { KeyL: 'sweep_', KeyU: 'throw_', KeyQ: 'dodge', KeyI: 'guard', KeyC: 'guard' }; // while he fights these keys mean something else
+  // while he fights the keys are those of a fighting game: U I punch, J K kick, both left ones together throw
+  const fists = { KeyU: 'fist_', KeyI: 'strong_', KeyJ: 'leg_', KeyK: 'stamp_', KeyO: 'throw_', KeyL: 'guard', KeyC: 'guard', KeyX: 'guard', KeyE: 'guard', KeyQ: 'dodge', KeyH: 'guard', KeyG: 'guard' }, hitAt = {};
+  function chord(code) { hitAt[code] = performance.now(); return Math.abs(performance.now() - (hitAt[code === 'KeyU' ? 'KeyJ' : 'KeyU'] ?? -1e9)) < 90; }
+  const both = () => { hero.cancel(); spar?.press('throw'); }; // the first of the two keys had started a blow
+  const low = () => keys.has('KeyS') || keys.has('ArrowDown') || keys.has('KeyC');
+  let tapped = { code: '', at: 0 };
+  const twice = (code) => { const now = performance.now(), yes = tapped.code === code && now - tapped.at < 260; tapped = { code: yes ? '' : code, at: now }; return yes; }; // the same way twice: a dash
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { 
@@ -430,7 +438,8 @@ async function start() {
     }
     if (e.code === 'Escape') openSheet(false);
     if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
-    const name = spar && fists[e.code] || bind[e.code]; if (!e.repeat && name) { run(name); press(name); }
+    const name = spar && fists[e.code] || bind[e.code]; if (!e.repeat && name) { run(name); press(SAME[name] ?? name); }
+    if (!e.repeat && spar && /^(Key[WASD]|Arrow)/.test(e.code) && twice(e.code)) { run('dodge'); press('dodge'); }
     keys.add(e.code);
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -450,6 +459,7 @@ async function start() {
     act[name]();
     if (hero.state === 'down') Object.assign(cam, { pitch: 0.5, dist: 4.6 * near() }); // see all of him on the ground
   };
+  const SAME = { fist_: 'punch', leg_: 'kick' };
   const press = (name) => { // a key lights its button up
     const b = $(`[data-do=${name}], [data-face=${name}]`);
     b?.classList.add('lit');
@@ -773,7 +783,7 @@ async function start() {
     if (music) { if (music.beat) car.beat = music.beat; music.loudness(document.hidden ? 0 : 0.5 / (1 + hero.position.distanceTo(car.position) / 9)); }
     enliven();
     bedah.before();
-    if (spar) { spar.auto = document.body.classList.contains('touch'); spar.guard = Boolean($('#shield').held) || keys.has('KeyI') || (spar.brief = (spar.brief ?? 0) - dt) > 0; spar.low = keys.has('KeyC'); spar.update(dt, camera); scoreboard(); } else hero.update(dt);
+    if (spar) { spar.auto = document.body.classList.contains('touch'); spar.guard = Boolean($('#shield').held) || keys.has('KeyL') || (spar.brief = (spar.brief ?? 0) - dt) > 0; spar.low = low(); spar.update(dt, camera); scoreboard(); } else hero.update(dt);
     if (hero.sway) { hero.sway.on = natural; if (!(spar?.me.stop > 0)) hero.sway.update(dt); }
     groom(dt); gold.update(dt, camera.position);
     $('#caption').innerHTML = bedah.after(dt) ?? $('#caption').innerHTML;

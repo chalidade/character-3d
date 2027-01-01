@@ -63,7 +63,8 @@ export const BLOWS = {
   front: { at: 'Spine1', force: 3.2, stop: 0.08, back: 0.42, level: 'mid', cost: 0.09 }, round: { at: 'Spine2', force: 3.8, stop: 0.1, back: 0.4, level: 'mid', cost: 0.12 }, spin: { at: 'Head', force: 5, stop: 0.13, back: 0.6, level: 'high', cost: 0.15 },
   low: { at: 'LeftLeg', force: 2.7, stop: 0.07, back: 0.2, level: 'low', cost: 0.09 },
 };
-const THROW = { reach: 0.26, hold: 0.42, far: 0.74, cost: 0.13, hurt: 0.15 }, DODGE = { time: 0.27, far: 0.62, cost: 0.07 }, PARRY = 0.15;
+/** A throw: how long he reaches, how near he must be, and the way of the other one's hips over his back: [seconds, metres ahead of him, height, degrees over]. */
+const THROW = { reach: 0.26, far: 0.74, far_: 0.78, cost: 0.13, hurt: 0.15, times: [[0, -0.5, 0.93, 0], [0.16, -0.4, 0.92, 8], [0.38, -0.3, 0.93, 26], [0.54, -0.2, 1.14, 78], [0.67, 0.13, 1.24, 138], [0.78, 0.55, 0.86, 212], [0.87, 0.78, 0.14, 270]] }, DODGE = { time: 0.27, far: 0.62, cost: 0.07 }, PARRY = 0.15;
 const LAG = { miss: 0.17, blocked: 0.13, tired: 0.28, end: 0.3 }; // seconds longer before he can do something else
 const STRING = 4; // blows that can follow each other before he is thrown clear
 const BUFFER = 0.15; // seconds that a wish is kept while he can't yet
@@ -97,7 +98,7 @@ export class Fight extends THREE.EventDispatcher {
   }
   remove(who) {
     const i = this.people.findIndex((o) => o.who === who); if (i < 0) return;
-    const one = this.people[i]; this.people.splice(i, 1); if (one.tilt) { one.tilt.left = 0; this.#lean(one); } this.#still(one); who.planted = false; who.lag = 0; if (who.motion) { who.motion.guard = false; who.motion.heave = 0; who.motion.onblow = null; who.motion.ready = false; who.motion.aim = null; if (one.dent) who.motion.dent(one.dent.part, one.dent.way, 0); }
+    const one = this.people[i]; this.people.splice(i, 1); this.#still(one); who.planted = false; who.lag = 0; if (who.motion) { who.motion.guard = false; who.motion.toss = null; who.motion.flung = null; who.motion.onblow = null; who.motion.ready = false; who.motion.aim = null; if (one.dent) who.motion.dent(one.dent.part, one.dent.way, 0); }
   }
   of(who) { return this.people.find((o) => o.who === who); }
 
@@ -170,8 +171,9 @@ export class Fight extends THREE.EventDispatcher {
   }
   #throwing(one, dt) {
     const { who, grab } = one, { foe } = grab, other = this.of(foe), m = who.motion; grab.t += dt;
-    const let_ = () => { one.grab = null; m.heave = 0; m.hand('Left', null); m.hand('Right', null); if (other?.held === one) other.held = null; };
+    const let_ = () => { one.grab = null; m.toss = null; m.hand('Left', null); m.hand('Right', null); if (other?.held === one) other.held = null; };
     if (!other || who.state !== 'free') { let_(); return; }
+    if (grab.caught) { this.#over(one, other, let_); return; }
     const x = foe.position.x - who.position.x, z = foe.position.z - who.position.z, d = hypot(x, z) || 1;
     ['Left', 'Right'].forEach((n, i) => m.hand(n, v0.setFromMatrixPosition(foe.motion.bones[i ? 7 : 11].matrixWorld).addScaledVector(v1.set(-x / d, 0, -z / d), 0.07).setY(v0.y - 0.03), v2.set(-x / d, 0, -z / d)));
     if (!grab.caught) {
@@ -181,22 +183,38 @@ export class Fight extends THREE.EventDispatcher {
       if (other.grab || other.wish?.what === 'throw') { // both had the same idea: they push each other off
         let_(); if (other.grab) { other.grab = null; foe.motion.hand('Left', null); foe.motion.hand('Right', null); } other.wish = null; this.#shove(one, -0.35, x / d, z / d); this.#shove(other, 0.35, x / d, z / d); one.busy = other.busy = 0.25; this.dispatchEvent({ type: 'escape', by: foe, who }); return;
       }
-      foe.cancel(); this.block(foe, false); foe.move(0, 0); grab.caught = true; grab.side = Math.random() < 0.5 ? 1 : -1; other.held = one; other.wish = null; foe.motion.goal = null;
-      if (foe.motion.warp) foe.motion.warp({ heading: atan2(-x, -z), seconds: 0.12, firm: true });
+      foe.cancel(); this.block(foe, false); foe.move(0, 0); grab.caught = true; grab.t = 0; other.held = one; other.wish = null; m.goal = foe.motion.goal = null; foe.motion.posture(null);
+      Object.assign(grab, { x: -x / d, z: -z / d, far: d, turn: who.heading, from: foe.position.clone(), face: foe.heading, hips: new THREE.Vector3().setFromMatrixPosition(foe.motion.bones[0].matrixWorld) });
+      foe.motion.flung = { over: 0, kick: 0, at: grab.hips.clone() }; foe.motion.airborne = true; foe.fall(); foe.actions.Fall.time = foe.info.Fall.duration - 0.01; // limp from here on; the hips go where he takes them
       return;
     }
-    const t = grab.t - THROW.reach, k = clamp(t / THROW.hold, 0, 1), turn = 5.2 * k * (1 - k * 0.45) * dt * grab.side; // he turns, and the other one is swung round him
-    who.heading += turn; m.heave = sin(Math.PI * min(1, k * 1.1)); const r = (0.5 + 0.12 * k) * m.size * m.scale, a = atan2(x, z) + turn * 1.25;
-    foe.position.x = who.position.x + sin(a) * r; foe.position.z = who.position.z + cos(a) * r; foe.heading = a + Math.PI;
-    const over = k * k * (3 - 2 * k); other.tilt = { z: 1.15 * over * grab.side, y: 0.42 * sin(Math.PI * min(1, k * 0.8)) * m.size, left: 1 }; this.#lean(other); // off his feet, over the hip
-    if (t < THROW.hold) return;
-    let_(); one.busy = 0.12; one.landed = 'hit';
-    const way = new THREE.Vector3(sin(a) * 2.2 + cos(a) * grab.side * 1.8, 1.4, cos(a) * 2.2 - sin(a) * grab.side * 1.8);
-    other.health = max(0, other.health - THROW.hurt); foe.motion.taken = { blow: way, part: 'chest' }; foe.fall(); foe.actions.Fall.time = 0.55 * foe.info.Fall.duration; // he is off his feet already
-    foe.motion.warp({ position: v0.copy(foe.position).addScaledVector(way, 0.16), seconds: 0.4, firm: true });
-    this.dispatchEvent({ type: 'hit', by: who, who: foe, part: 'chest', name: 'Spine2', point: new THREE.Vector3().setFromMatrixPosition(foe.motion.bones[3].matrixWorld), blow: 'throw', level: 'throw', force: 4, guarded: false, parried: false, counter: false, down: true });
   }
-  #lean(one) { const o = one.who.object.children[0], { z, y, left } = one.tilt; o.rotation.z = z * left; o.position.y = y * left; if (left <= 0) { o.rotation.z = 0; o.position.y = 0; one.tilt = null; } }
+  /** Over the shoulder: he turns his back to him, gets under him, and bends. The other one goes up, over and down on his back on the far side. */
+  #over(one, other, let_) {
+    const { who, grab: g } = one, { foe } = g, m = who.motion, f = foe.motion, k = m.size * m.scale, t = g.t, T = THROW.times, ahead = v1.set(g.x, 0, g.z).clone();
+    const q = soft((t - 0.06) / 0.32); who.heading = g.turn + wrap(atan2(g.x, g.z) + Math.PI - g.turn) * soft(t / 0.1) + Math.PI * q;
+    m.toss = { sink: hump_(t, 0.06, 0.34, 0.66), bend: t < 0.84 ? soft((t - 0.22) / 0.34) : 1 - soft((t - 0.98) / 0.3) };
+    if (!g.down) {
+      const way = curve(T, t), lie = f.lie.p, end = THROW.far_ * k; // along, height, over
+      const along = way[0] + (-g.far - way[0] * k) / k * (1 - soft(t / 0.3)), high = way[1] * k + (g.hips.y - who.position.y - way[1] * k) * (1 - soft(t / 0.16)), low = lie.y * f.scale, y = who.position.y + high + (low - T.at(-1)[2] * k) * soft((t - 0.7) / 0.18);
+      const aside = 0.11 * hump_(t, 0.16, 0.6, 0.86) * k; f.flung.at.set(who.position.x + ahead.x * along * k - ahead.z * aside, y, who.position.z + ahead.z * along * k + ahead.x * aside); // past his right ear
+      f.flung.over = way[2] / 270; f.flung.kick = hump_(t, 0.34, 0.6, 0.86);
+      const head = atan2(g.x, g.z); foe.heading = g.face + wrap(head - g.face) * soft(t / 0.12);
+      const s = soft(t / T.at(-1)[0]), lx = (sin(head) * lie.z + cos(head) * lie.x) * f.scale, lz = (cos(head) * lie.z - sin(head) * lie.x) * f.scale; // where he will be when he lies there
+      foe.position.x = g.from.x + (who.position.x + ahead.x * end - lx - g.from.x) * s; foe.position.z = g.from.z + (who.position.z + ahead.z * end - lz - g.from.z) * s;
+      // his right arm over the shoulder, both hands on it
+      const chest = v0.setFromMatrixPosition(m.bones[11].matrixWorld), hx = sin(who.heading), hz = cos(who.heading);
+      if (t > 0.14 && t < 0.84) f.hand('Right', v2.set(chest.x + hx * 0.24 * k, chest.y - 0.1 * k, chest.z + hz * 0.24 * k)); else f.hand('Right', null);
+      const grip = (n, bone, part) => { const a = a0.setFromMatrixPosition(f.bones[bone].matrixWorld), b = b0.setFromMatrixPosition(f.bones[bone + 1].matrixWorld); m.hand(n, v2.lerpVectors(a, b, part)); };
+      grip('Right', 11, t < 0.14 ? 0.3 : 0.85); grip('Left', t < 0.14 ? 7 : 12, t < 0.14 ? 0.3 : 0.75);
+      if (t < T.at(-1)[0]) return;
+      g.down = true; f.flung = null; f.airborne = false; f.hand('Right', null); other.held = null; // flat on his back
+      other.health = max(0, other.health - THROW.hurt); other.strung = 0; other.safe = 0.8; one.landed = 'hit'; one.stop = other.stop = 0.09; other.struck = null; f.push(v0.set(ahead.x * 0.5, 0.9, ahead.z * 0.5), { at: 'chest' });
+      this.dispatchEvent({ type: 'hit', by: who, who: foe, part: 'chest', name: 'Spine2', point: new THREE.Vector3(f.flung?.at.x ?? who.position.x + ahead.x * end, who.position.y + 0.12 * k, who.position.z + ahead.z * end), blow: 'throw', level: 'throw', force: 4.5, guarded: false, parried: false, counter: false, down: true });
+    }
+    if (t > T.at(-1)[0] + 0.14) { m.hand('Left', null); m.hand('Right', null); }
+    if (t > 1.2) { let_(); one.busy = 0.05; }
+  }
   #shove(one, far, x, z) { one.who.motion.warp({ position: v0.set(one.who.position.x + x * far, 0, one.who.position.z + z * far), seconds: 0.24, firm: true }); }
   #pay(one, much) { one.stamina = max(0, one.stamina - much); one.rest = 0.45; }
 
@@ -255,7 +273,6 @@ export class Fight extends THREE.EventDispatcher {
     if (one.dash && (one.dash.t += dt) > 0.4) one.dash = null;
     if (one.guard) { one.guard.t += dt; if (who.state !== 'free') this.block(who, false); }
     if (one.grab) this.#throwing(one, dt);
-    if (one.tilt && !one.held) { one.tilt.left -= dt / 0.3; this.#lean(one); }
     if (b && !one.judged && b.time - who.info[b.kind].hit > OPEN[1]) { one.judged = true; if (one.weak) { who.queued = null; one.wish = null; } // out of breath: one blow at a time
       if (!one.landed) { one.landed = 'miss'; if (one.target) who.lag = max(who.lag, LAG.miss); this.dispatchEvent({ type: 'miss', by: who, blow: one.style }); } }
     if (!b) { one.locked = false; if (!who.queued) who.lag = 0; }
@@ -267,7 +284,7 @@ export class Fight extends THREE.EventDispatcher {
     const went = (one.who.position.x - s.x) * s.way.x + (one.who.position.z - s.z) * s.way.z; if (went > s.far * 0.55 || s.by.who.blow || s.by.grab || s.by.dash || s.by.who.state !== 'free') return;
     this.#shove(s.by, -(s.far - went), s.way.x, s.way.z);
   }
-  #still(one) { one.who.object.children[0].position.set(0, one.tilt ? one.tilt.y * one.tilt.left : 0, 0); one.struck = null; }
+  #still(one) { one.who.object.children[0].position.set(0, 0, 0); one.struck = null; }
 
   /** The hitbox of the blow he is giving: a ball on his knuckles or along his foot. Only while it can hurt. */
   hitbox(one) {
@@ -306,7 +323,7 @@ export class Fight extends THREE.EventDispatcher {
     if (!parried) other.health = max(0, other.health - blow.force * (held ? 0.08 : soft * 0.86 ** max(0, other.strung - 1)) * 0.027);
     let broken = false; if (held && !parried) { this.#pay(other, blow.force * 0.03); broken = other.stamina <= 0; } // a guard costs breath, and without any it breaks
     one.landed = parried ? 'parried' : held ? 'blocked' : guarded ? 'touched' : 'hit'; who.lag = max(who.lag, parried ? 0.5 : held ? LAG.blocked : ends ? LAG.end : 0); if (ends) { other.strung = 0; who.queued = null; } other.since = one.since = 0; one.stuffed = held ? one.stuffed + 1 : 0; if (one.stuffed > 1) { who.queued = null; one.wish = null; who.lag = max(who.lag, LAG.end); one.stuffed = 0; } // hammering on a guard gets him nowhere
-    if (other.grab) { other.grab = null; foe.motion.heave = 0; foe.motion.hand('Left', null); foe.motion.hand('Right', null); } if (other.held && !other.held.grab) other.held = null;
+    if (other.grab) { other.grab = null; foe.motion.toss = null; foe.motion.hand('Left', null); foe.motion.hand('Right', null); } if (other.held && !other.held.grab) other.held = null;
     const event = { type: 'hit', by: who, who: foe, part: part.part, name: part.name, point, blow: style, level: blow.level, force: blow.force * soft, guarded, parried, counter, broken, down: ends && /^(upper|round|spin)$/.test(style) };
     if (ends) other.safe = 0.95; // time to get himself together
     this.dispatchEvent(event); // `down` may be set by whoever listens: he falls
@@ -353,6 +370,14 @@ export class FightView {
     }
   }
   dispose() { this.fight.removeEventListener('hit', this.heard); this.root.removeFromParent(); for (const g of this.parts.values()) g.geometry.dispose(); for (const n in this.mats) this.mats[n].dispose(); }
+}
+
+const soft = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, hump_ = (t, a, b, c) => soft((t - a) / (b - a)) * (1 - soft((t - b) / (c - b)));
+/** A smooth way through points [time, ...values]. */
+function curve(points, t) {
+  let i = 0; while (i < points.length - 2 && t > points[i + 1][0]) i++;
+  const [a, b, c, d] = [points[max(0, i - 1)], points[i], points[i + 1], points[min(points.length - 1, i + 2)]], l = c[0] - b[0], x = clamp((t - b[0]) / l, 0, 1), slope = (p, q, n) => (q === p ? 0 : (q[n] - p[n]) / (q[0] - p[0]));
+  return b.slice(1).map((_, n) => { n++; const u = slope(a, c, n) * l, v = slope(b, d, n) * l, y = c[n] - b[n]; return b[n] + u * x + (3 * y - 2 * u - v) * x * x + (u + v - 2 * y) * x * x * x; });
 }
 
 /** Point of a line piece nearest to p. */
