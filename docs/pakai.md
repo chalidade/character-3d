@@ -2,6 +2,8 @@
 
 Ada 500+ aset 3D khas Indonesia di sini. Kamu tidak perlu membuat karakter, motor, atau warung dari nol: ambil yang sudah jadi. Lihat dan coba semuanya dulu di https://3d.covatom.com/
 
+**Boleh dipakai untuk apa?** Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya. [Lihat contohnya](#syarat-pakai).
+
 Ada dua cara: menyuruh AI-mu, atau memasang sendiri.
 
 ## Cara 1: suruh AI-mu (Claude, ChatGPT, Cursor, dan lainnya)
@@ -68,6 +70,24 @@ Contoh kendaraan, bangunan, dan daftar gerakannya ada di [AGENTS.md](../AGENTS.m
 
 ## Syarat pakai
 
-- Gratis, termasuk untuk karya komersial, asal menulis kredit: `Aset 3D oleh chalidade, https://github.com/chalidade/character-3d`.
-- Aset 3D-nya sendiri tidak boleh dijual ulang, satuan atau dalam paket. Lengkapnya di [LICENSE.md](../LICENSE.md).
-- Terbantu? [Traktir kopi](https://teer.id/chalidade) supaya koleksinya terus bertambah.
+Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya.
+
+| ✅ Boleh | ❌ Tidak boleh |
+| --- | --- |
+| Menjual **game** yang di dalamnya ada motor dari sini | Menjual **file motornya** (GLB, FBX, Blender, atau format lain) |
+| Dapat uang dari iklan atau langganan di game dan aplikasimu | Mengunggah asetnya ke toko aset untuk dijual |
+| Membuat video, film, atau iklan berbayar yang menampilkan asetnya | Memasukkan asetnya ke paket model atau template berbayar |
+| Memakainya di pekerjaan klien yang dibayar | Mengganti warna atau bentuknya, lalu menjual modelnya |
+| Membagikan asetnya gratis, dengan lisensi dan kreditnya | Mengaku sebagai pembuat asetnya |
+
+**Cara gampang mengingatnya:** kalau yang dibeli orang adalah karya jadimu, boleh. Kalau yang dibeli adalah file 3D-nya, tidak boleh.
+
+Tidak ada royalti dan tidak perlu minta izin. Kredit yang ditulis:
+
+```text
+Aset 3D oleh chalidade, https://github.com/chalidade/character-3d
+```
+
+Lengkapnya di [LICENSE.md](../LICENSE.md).
+
+Terbantu? [Traktir kopi](https://teer.id/chalidade) supaya koleksinya terus bertambah.

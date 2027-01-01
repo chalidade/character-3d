@@ -48,14 +48,11 @@ ${text(44, 316, 'Karakter, hantu, hewan, kendaraan, dan warung.', 16.5, { c: SOF
   head('judul-claude', 'Suruh Claude yang mengerjakan', 'juga ChatGPT, Cursor, Copilot');
   head('judul-pasang', 'Pasang sendiri', 'butuh Node.js 18+');
   head('judul-pakai', 'Pakai di game-mu', 'three.js, atau engine lain');
-  head('judul-lisensi', 'Lisensi', 'boleh komersial');
+  head('judul-lisensi', 'Lisensi', 'gratis, boleh komersial');
   const step = (id, no, name, a, b) => { out[id] = svg(270, 168, `${no}. ${name}. ${a} ${b}`, `${text(22, 66, no, 50, { w: 700, ls: -2, c: POP })}${text(24, 102, name, 19, { w: 650, ls: -0.5 })}${text(24, 127, a, 13.5, { c: SOFT })}${text(24, 146, b, 13.5, { c: SOFT })}`, { mono: false }); };
   step('langkah-1', '1', 'Buka project-mu', 'Di Claude Code, atau AI lain', 'yang bisa menjalankan perintah');
   step('langkah-2', '2', 'Tempel pesannya', 'Ganti bagian [dalam kurung]', 'dengan yang kamu mau');
   step('langkah-3', '3', 'Langsung mainkan', 'AI mencari, mengunduh, dan', 'memasang asetnya untukmu');
-  const yes = (y, s) => `<path d="M30 ${y - 5}l4.500 4.500 8-9.500" stroke="#7ddf9a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${text(56, y, s, 16.5, { c: INK })}`;
-  const no = (y, s) => `<path d="M448 ${y - 11}l10 10m0-10l-10 10" stroke="#ff8f7a" stroke-width="2.4" stroke-linecap="round"/>${text(474, y, s, 16.5, { c: INK })}`;
-  out.lisensi = svg(840, 200, 'Boleh: dipakai di game atau karya yang dijual, diubah sesuka hati, dibagikan gratis dengan kredit. Tidak boleh: menjual ulang aset 3D-nya, mengaku sebagai pembuatnya.', `<path d="M420 34V166" stroke="${RIM}" stroke-width="1.5"/>${label(30, 50, 'boleh', '#7ddf9a')}${yes(88, 'Dipakai di game atau karya yang dijual')}${yes(120, 'Diubah sesuka hati, tanpa royalti')}${yes(152, 'Dibagikan gratis, dengan kredit')}${label(448, 50, 'tidak boleh', '#ff8f7a')}${no(88, 'Menjual ulang aset 3D-nya')}${no(120, 'Mengaku sebagai pembuatnya')}`, { bg: TILE });
   return out;
 }
 

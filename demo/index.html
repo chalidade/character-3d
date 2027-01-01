@@ -6,13 +6,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f2f3f5'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11zM16 16l9-5M16 16v10M16 16l-9-5' fill='none' stroke='%23ffd21f' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="./huruf/geist.woff2" as="font" type="font/woff2" crossorigin>
 <title>Pustaka aset 3D khas Indonesia</title>
-<meta name="description" content="500+ aset 3D khas Indonesia: orang, hantu, hewan, kendaraan, warung, dan gerobak. Coba langsung di browser: jalankan, naiki, atau bedah modelnya.">
+<meta name="description" content="500+ aset 3D khas Indonesia: orang, hantu, hewan, kendaraan, warung, dan gerobak. Gratis dipakai, termasuk untuk karya yang dijual, asal menulis kredit.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://3d.covatom.com/">
 <meta property="og:site_name" content="Pustaka aset 3D">
 <meta property="og:locale" content="id_ID">
 <meta property="og:title" content="Pustaka aset 3D khas Indonesia">
-<meta property="og:description" content="500+ aset 3D: orang, hantu, hewan, kendaraan, warung, dan gerobak. Coba langsung di browser.">
+<meta property="og:description" content="500+ aset 3D: orang, hantu, hewan, kendaraan, warung, dan gerobak. Gratis dipakai, boleh komersial dengan kredit.">
 <meta property="og:image" content="https://3d.covatom.com/pratinjau.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -128,6 +128,8 @@
   .live #poster { display: none; }
   .teks { position: relative; height: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(22px, 3vw, 44px); max-width: min(60%, 540px); }
   .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 4px 13px; border-radius: 16px; background: #ffffff12; font-size: 13px; color: var(--soft); }
+  button.chip { align-self: flex-start; width: max-content; white-space: nowrap; }
+  .chip svg { width: 14px; height: 14px; margin-right: -4px; }
   .chip i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--pop); }
   .chip b { font-weight: 600; color: var(--ink); }
   h1 { margin: 20px 0 0; font-size: clamp(33px, 3.9vw, 56px); font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
@@ -183,6 +185,19 @@
   .ajak a { display: inline-flex; align-items: center; gap: 9px; height: 52px; padding: 0 24px 0 20px; border-radius: 26px; background: #14100c; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap; }
   .ajak a svg { width: 21px; height: 21px; }
   .ajak a:hover { background: #000; }
+  /* what the licence allows, in examples */
+  #lisensi { margin: 34px 0; scroll-margin-top: 156px; }
+  #lisensi .tile { padding: clamp(22px, 2.6vw, 34px) clamp(20px, 3vw, 40px); }
+  #lisensi p { margin: 10px 0 0; max-width: 70ch; color: var(--soft); overflow-wrap: anywhere; }
+  #lisensi p b { color: var(--ink); font-weight: 600; }
+  #lisensi a { color: var(--ink); text-underline-offset: 3px; }
+  .dua { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px 40px; margin: 22px 0; }
+  .dua h3 { margin: 0 0 8px; font-size: 16px; font-weight: 650; color: #7ddf9a; }
+  .dua .jangan h3 { color: #ff8f7a; }
+  .dua ul { margin: 0; padding: 0; list-style: none; }
+  .dua li { position: relative; padding: 5px 0 5px 28px; }
+  .dua li::before { content: "✓"; position: absolute; left: 2px; color: #7ddf9a; font-weight: 700; }
+  .dua .jangan li::before { content: "✕"; color: #ff8f7a; }
   #gallery footer { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
   footer .ajak { margin-top: 0; }
   footer > p { margin: 18px 4px 0; font-size: 13.5px; color: var(--muted); }
@@ -306,7 +321,7 @@
   <section id="stage">
     <div id="win" class="tile"><img id="poster" alt="">
       <div class="teks">
-        <p class="chip"><i></i><span><b class="total">500+</b> aset, gratis dicoba di browser</span></p>
+        <button id="izin" type="button" class="chip"><i></i><span><b class="total">500+</b> aset, gratis, boleh komersial</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <h1 tabindex="-1">Aset 3D khas Indonesia, siap dimainkan</h1>
         <p>Orang, hantu, hewan, kendaraan, sampai warung dan gerobak. Pilih satu, lalu jalankan, naiki, atau bedah langsung di sini.</p>
         <div class="row"><button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Mainkan <i id="hero"></i></span></button><button id="semua" type="button">Lihat semua aset</button></div>
@@ -316,6 +331,28 @@
   </section>
   <nav id="kinds" aria-label="Jenis aset"></nav>
   <div id="cards"></div>
+  <section id="lisensi" aria-labelledby="izin-judul">
+    <div class="tile">
+      <h2 id="izin-judul">Boleh dipakai untuk apa?</h2>
+      <p>Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya.</p>
+      <div class="dua">
+        <div><h3>Boleh</h3><ul>
+          <li>Menjual game yang di dalamnya ada motor dari sini</li>
+          <li>Dapat uang dari iklan atau langganan di game dan aplikasimu</li>
+          <li>Membuat video, film, atau iklan berbayar yang menampilkan asetnya</li>
+          <li>Memakainya di pekerjaan klien yang dibayar</li>
+        </ul></div>
+        <div class="jangan"><h3>Tidak boleh</h3><ul>
+          <li>Menjual file motornya, dalam format apa pun</li>
+          <li>Memasukkan asetnya ke toko aset, paket, atau template berbayar</li>
+          <li>Mengganti warna atau bentuknya, lalu menjual modelnya</li>
+          <li>Mengaku sebagai pembuat asetnya</li>
+        </ul></div>
+      </div>
+      <p>Tulis kredit ini di tempat yang terlihat: <b>Aset 3D oleh chalidade, https://github.com/chalidade/character-3d</b></p>
+      <p><a href="https://github.com/chalidade/character-3d/blob/main/LICENSE.md" target="_blank" rel="noopener">Baca lisensi lengkapnya</a></p>
+    </div>
+  </section>
   <footer>
     <p>Mau pakai aset ini di game-mu? Baca <a href="https://github.com/chalidade/character-3d/blob/main/docs/pakai.md" target="_blank" rel="noopener">cara pasangnya, termasuk lewat AI-mu</a>. Dibuat oleh chalidade; kode, model, dan lisensinya ada di <a href="https://github.com/chalidade/character-3d" target="_blank" rel="noopener">GitHub</a>.</p>
   </footer>
