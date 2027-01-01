@@ -411,14 +411,3 @@ test('a traffic light goes round by itself, and a handle slides out', () => {
   for (let i = 0; i < 90; i++) suitcase.update(1 / 30);
   assert.ok(Math.abs(handle.position.y - 1) < 1e-3);
 });
-
-test('the engine made close-up copies of others too: their own bones and parts, every expression', async () => {
-  const read = async (n) => { const b = await readFile(new URL(`../assets/${n}.glb`, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), b.length]; };
-  for (const n of ['freekitiew']) {
-    const [[a], [b, size]] = [await read(n), await read(`${n}-detail`)], name = (g) => g.skins[0].joints.map((j) => g.nodes[j].name);
-    assert.deepEqual(name(b), name(a)); assert.ok(size < 11e6);
-    for (const m of a.meshes) assert.ok(b.meshes.some((q) => q.name === m.name), `${n}: ${m.name}`);
-    const shapes = ['Body', 'Eyes'].flatMap((p) => b.meshes.find((m) => m.name === p).extras.targetNames);
-    for (const e of Object.values(EXPRESSIONS)) for (const k of Object.keys(e)) assert.ok(shapes.includes(k), `${n}: ${k}`);
-  }
-});

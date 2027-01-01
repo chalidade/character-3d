@@ -31,7 +31,7 @@ const first = wanted.find((k) => TYPE[k.jenis] === Character)?.id ?? 'pemuda';
 let ready = null, waiting = null;
 const later = (what) => () => { if (ready) ready[what](); else { waiting = [what]; lib.say(`Sebentar, ${item(first).nama} masih dimuat`); } };
 const lib = new Pustaka({ pick: (id) => { if (ready) ready.choose(id); else { waiting = ['choose', id]; lib.progress(id); lib.say(`Sebentar, menyiapkan ${item(id).nama}`); } }, close: later('close') });
-const title = (id) => { $('#name').textContent = item(id).nama; $('#hero').textContent = item(id).nama.replace(' versi detail', ''); gambar($('#face'), id); gambar($('#poster'), id); };
+const title = (id) => { $('#name').textContent = item(id).nama; $('#hero').textContent = item(id).nama; gambar($('#face'), id); gambar($('#poster'), id); };
 title(first);
 lib.mark([first, 'taman']);
 if (!wanted.length) { $('#gallery').hidden = false; $('#load').hidden = true; }

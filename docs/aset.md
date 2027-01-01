@@ -33,7 +33,6 @@ Catatan teknis per kelompok: apa yang bisa bergerak, dibuka, atau dinyalakan, da
 - Toren air: `toren-atap`, `toren-menara`, `toren-gang` (kerannya mengalir dengan `use()`).
 - Pikap: `pikap-bak`, `pikap-terpal`, `pikap-warung`; pintu dan bak belakangnya (`Tailgate`) bisa dibuka.
 - Pendingin: `ac-dinding`, `ac-plafon`, `ac-portable`, `blower-ac`, `remote-ac`, `kipas-berdiri`, `kipas-meja`, `kipas-dinding`. `use()` menyalakannya: sirip AC terbuka dan angkanya menyala, baling-baling berputar, kipas menoleh kanan kiri. Yang punya `info.hang` (`dinding` atau `plafon`) dipasang di ketinggian `info.high`, punggungnya di z 0. Siku besi blower adalah node `Siku`, sembunyikan kalau blowernya di lantai.
-- `assets/freekitiew-detail.glb`: Freekitiew untuk dilihat dari dekat. Gerakannya dipinjam dari karakter biasanya.
 - Tab **Bedah** di demo menunjukkan cara karakter dibuat: rangka segitiga, bobot tulang, jangkauan tangan (IK), kotak UV, relief, kilap, mimik, tiga lampu, bayangan, dan fokus kamera (`demo/bedah.js`).
 - `assets/pemuda-*.glb`: lemari baju karakter pertama (surjan, seragam, koko, dan lainnya). Orang dan tulangnya sama, tetapi filenya tidak membawa gerakan. Pinjamkan gerakannya: `Character.load('assets/pemuda-surjan.glb', { clips: pemuda })`.
 - `assets/freekitiew.glb`: tokoh Freekitiew, dibuat dengan izin pemiliknya: mantel bertudung, syal, ikat kepala, dan headphone studio dengan kabel. Punya gerakan tambahan `Greet`.

@@ -77,7 +77,7 @@ orang.update(dt);
 Yang sering dipakai:
 
 - **Character:** `move(x, z, lari)`, `jump()`, `wave()`, `dance()`, `punch()`, `kick()`, `sit(seat)`, `stand()`, `express('happy')`, `talk(detik)`, `act('NamaKlip')`, `ride(...)`, `leave()`, `float()` untuk hantu. Posisi di `orang.position`, arah hadap di `orang.heading`.
-- **Karakter yang punya `gerak`** (baju Pemuda dan versi detail): muat pemiliknya dulu, lalu pinjamkan. `const pemuda = await Character.load('/aset-3d/character.glb'); const surjan = await Character.load('/aset-3d/pemuda-surjan.glb', { clips: pemuda });`
+- **Karakter yang punya `gerak`** (baju Pemuda): muat pemiliknya dulu, lalu pinjamkan. `const pemuda = await Character.load('/aset-3d/character.glb'); const surjan = await Character.load('/aset-3d/pemuda-surjan.glb', { clips: pemuda });`
 - **Vehicle:** `parked = false`, `speed` (m/detik), `steer` (-1 kanan sampai 1 kiri), `door(nama)`, `use()` untuk sirene atau lampu, lalu `update(dt, pengendara)`. Naik: `orang.ride(motor.body, 'RideScooter', motor.info.seat)`; klip lain: `RideTrail`, `Pedal` (becak), `Drive` (mobil).
 - **Building dan Furniture:** `use()` membuka pintu atau menyalakan alat, `seats` memberi tempat duduk untuk `orang.sit(seat)`, `keepOut(titik)` menahan pemain agar tidak menembus dinding, `lights = 1` menyalakan jendela malam hari.
 
