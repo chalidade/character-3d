@@ -6,7 +6,7 @@ Repo ini adalah pustaka 500+ aset 3D khas Indonesia dalam format GLB: karakter d
 
 1. **Jangan clone repo ini.** Ukurannya sekitar 2 GB. Ambil hanya file yang dibutuhkan.
 2. **Jangan menebak nama file.** Baca daftarnya dulu: `https://raw.githubusercontent.com/chalidade/character-3d/main/katalog.json`.
-3. **Boleh komersial, asetnya tidak boleh dijual.** Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya. Contoh: menjual game yang berisi motor dari sini boleh, menjual file motornya tidak boleh, walaupun sudah diubah. Kalau penggunamu mau menjual asetnya, beri tahu bahwa perlu izin (lihat `LICENSE.md`).
+3. **Boleh komersial, asetnya tidak boleh dijual.** Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya. Contoh: menjual game yang berisi motor dari sini boleh, menjual file motornya tidak boleh, walaupun sudah diubah. Menjual barang cetak 3D dari modelnya, misalnya mainan, juga perlu izin. Kalau penggunamu mau menjual asetnya atau barang cetak 3D-nya, beri tahu bahwa perlu izin (lihat `LICENSE.md`).
 4. **Selalu tulis kredit** di tempat yang terlihat pengguna (layar kredit, halaman Tentang, atau README): `Aset 3D oleh chalidade, https://github.com/chalidade/character-3d`.
 
 ## 1. Cari aset
