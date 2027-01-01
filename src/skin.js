@@ -1,21 +1,23 @@
 import * as THREE from 'three';
 
 const FLAG = 7.25, m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-const STEP = 5; // pictures points per joint in the second half: turn, place, joint and swell, smear or squash, sway
+const STEP = 5; // pictures points per joint in the second half: turn, place, joint and swell, smear or squash, sway and how round
 
 const BLEND = /* glsl */`
 #ifdef USE_SKINNING
   mat4 boneMatX, boneMatY, boneMatZ, boneMatW;
+  vec4 jointTurn[4], jointPlace[4]; float round_ = 1.0;
   {
     int wide = textureSize(boneTexture, 0).x, half_ = wide * wide / 2; // the second half of the picture holds the joints as turns
     ivec2 mark = ivec2(half_ % wide, half_ / wide);
     vec4 extra = texelFetch(boneTexture, mark, 0);
     if (extra.y == ${FLAG}) {
-      vec4 real = vec4(0.0), dual = vec4(0.0), first = vec4(0.0);
+      vec4 real = vec4(0.0), dual = vec4(0.0), first = vec4(0.0); round_ = 0.0;
       for (int i = 0; i < 4; i++) {
         float w = skinWeight[i]; if (w <= 0.0) continue;
         int j = half_ + 1 + int(skinIndex[i]) * ${STEP};
         vec4 a = texelFetch(boneTexture, ivec2(j % wide, j / wide), 0), b = texelFetch(boneTexture, ivec2((j + 1) % wide, (j + 1) / wide), 0);
+        jointTurn[i] = a; jointPlace[i] = b; round_ += w * texelFetch(boneTexture, ivec2((j + 4) % wide, (j + 4) / wide), 0).w;
         if (first == vec4(0.0)) first = a; else if (dot(first, a) < 0.0) w = -w;
         real += a * w; dual += b * w;
       }
@@ -41,6 +43,15 @@ const LIVELY = (normal) => /* glsl */`
   {
     int wide = textureSize(boneTexture, 0).x, half_ = wide * wide / 2;
     vec4 extra = texelFetch(boneTexture, ivec2(half_ % wide, half_ / wide), 0);
+    if (extra.y == ${FLAG} && round_ < 0.99) { // shoulders, back and hips: the average of the places, or they puff up
+      vec3 flat_ = vec3(0.0);
+      for (int i = 0; i < 4; i++) {
+        float w = skinWeight[i]; if (w <= 0.0) continue;
+        vec4 a = jointTurn[i], b = jointPlace[i]; vec3 p = skinVertex.xyz * extra.x;
+        flat_ += w * (p + 2.0 * cross(a.xyz, cross(a.xyz, p) + a.w * p) + 2.0 * (a.w * b.xyz - b.w * a.xyz + cross(a.xyz, b.xyz)));
+      }
+      skinned.xyz = mix(flat_, skinned.xyz, round_); transformed = (bindMatrixInverse * skinned).xyz;
+    }
     bool struck = extra.z > 0.0, swings = extra.w > 0.0 && loose > 0.0;
     if (extra.y == ${FLAG} && (struck || swings)) {
       vec3 more = vec3(0.0), smear = vec3(0.0), sway = vec3(0.0);
@@ -57,9 +68,9 @@ const LIVELY = (normal) => /* glsl */`
       }
 ${normal ? `      vec3 out_ = normalize((vec4(objectNormal, 0.0) * bindMatrixInverse).xyz);
       float l = length(smear);
-      if (l > 1e-4) { // what faces backwards stays behind, in streaks
-        float behind = max(0.0, dot(out_, smear / l)), streak = fract(sin(dot(floor(position * 160.0), vec3(12.99, 78.23, 37.72))) * 43758.55);
-        more += smear * behind * (0.75 + 0.25 * streak);
+      if (l > 1e-4) { // what faces backwards stays behind a little
+        float behind = max(0.0, dot(out_, smear / l));
+        more += smear * behind * behind;
       }
       sway *= loose; float in_ = dot(sway, out_); if (in_ < 0.0) sway -= out_ * in_ * 0.85; // pressed against the body, not into it
 ` : '      sway *= loose;\n'}
@@ -76,8 +87,8 @@ class Extra {
 
 /**
  * Supple joints. Ordinary skinning averages matrices, so an elbow, a knee or a twisted wrist gets thin when it bends far.
- * Here the turns themselves are blended (dual quaternions): the limb keeps its thickness. It reads fewer numbers per
- * point than the ordinary way, so it costs nothing extra. Materials without the patch still work as before.
+ * Here the turns themselves are blended (dual quaternions): the limb keeps its thickness. That is only right for a limb:
+ * a shoulder, a waist or a seat puffs up from it, so those keep the average of the places (`ROUND`). Materials without the patch still work as before.
  *
  *     const skin = supple(hero.object); skin.on = false; // to compare
  */
@@ -96,6 +107,9 @@ export function supple(root) {
   return state;
 }
 
+/** How much of its thickness a joint keeps: everything for the forearm and hand, which twist, less for the leg, nothing for the trunk. */
+const ROUND = (name) => (/ForeArm|Hand/.test(name) ? 1 : /Leg|Foot|Toe/.test(name) && !/UpLeg/.test(name) ? 0.5 : 0);
+
 const shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 function soften(material, normal = true) {
   if (material.userData.supple) return;
@@ -110,7 +124,7 @@ soften(shade, false);
 
 /** The bone picture gets a second half: for each joint its turn and its place, and once the scale. */
 function turns(skeleton, state) {
-  const n = skeleton.bones.length, wide = Math.max(4, Math.ceil(Math.sqrt((n * STEP + 1) * 2) / 4) * 4), data = new Float32Array(wide * wide * 4), from = wide * wide * 2;
+  const n = skeleton.bones.length, wide = Math.max(4, Math.ceil(Math.sqrt((n * STEP + 1) * 2) / 4) * 4), data = new Float32Array(wide * wide * 4), from = wide * wide * 2, round = skeleton.bones.map((b) => ROUND(b.name));
   skeleton.boneTexture?.dispose();
   skeleton.boneMatrices = data;
   skeleton.boneTexture = new THREE.DataTexture(data, wide, wide, THREE.RGBAFormat, THREE.FloatType); skeleton.boneTexture.needsUpdate = true;
@@ -124,6 +138,7 @@ function turns(skeleton, state) {
       const at = from + 4 + i * STEP * 4, { x, y, z, w } = q;
       data[at] = x; data[at + 1] = y; data[at + 2] = z; data[at + 3] = w;
       data[at + 4] = (v.x * w + v.y * z - v.z * y) / 2; data[at + 5] = (v.y * w + v.z * x - v.x * z) / 2; data[at + 6] = (v.z * w + v.x * y - v.y * x) / 2; data[at + 7] = -(v.x * x + v.y * y + v.z * z) / 2;
+      data[at + 19] = round[i];
       const e = state.extras.get(skeleton.bones[i]); if (!e) continue;
       const j = e.from.matrixWorld.elements; data[at + 8] = j[12]; data[at + 9] = j[13]; data[at + 10] = j[14]; data[at + 11] = e.swell;
       (e.squash ? e.way : e.smear).toArray(data, at + 12); data[at + 15] = e.squash;
