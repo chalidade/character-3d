@@ -313,7 +313,7 @@ export class Motion {
     this.recover = max(0, this.recover - dt / 0.42);
     if (this.climbing && c.state !== 'free') { this.climbing = null; this.hand('Left', null); this.hand('Right', null); }
     if (this.stance && c.state !== 'free') this.stance = null;
-    this.pace = (this.climbing ? 0 : 1) * (1 - 0.5 * min(1, this.recover)) * (this.stance === 'crouch' ? (c.running ? 0.36 : 0.62) : this.stance ? (c.running ? 0.5 : 0.85) : 1) * (this.load && this.load.t < LIFT ? 0 : 1);
+    this.pace = (this.climbing ? 0 : 1) * (1 - 0.5 * min(1, this.recover)) * (this.stance === 'crouch' ? (c.running ? 0.34 : 0.5) : this.stance ? (c.running ? 0.5 : 0.85) : 1) * (this.load && this.load.t < LIFT ? 0 : 1);
     if (this.load && !(c.state === 'free' || c.state === 'approach' || c.state === 'action' && c.current === 'Jump')) this.drop();
 
     const key = `${c.state === 'action' || c.state === 'pose' || c.state === 'down' ? c.current : c.state === 'approach' ? 'free' : c.state}${c.starts}`;
@@ -397,7 +397,8 @@ export class Motion {
     const stride = (1 - r) * walk.speed * walk.duration + r * run.speed * run.duration;
     const own = (1 - r) / walk.duration + r / run.duration; // steps the clips were recorded at
     const natural = v < walk.speed ? sqrt(max(v, 0) / walk.speed) : 1;
-    const fits = this.detail < 2 ? 1 : clamp(v / max(own * natural * stride, 1e-3), 0.42, 1.16);
+    let fits = this.detail < 2 ? 1 : clamp(v / max(own * natural * stride, 1e-3), 0.42, 1.16);
+    fits *= 1 - 0.42 * (this.low_ ?? 0); // low down he takes short, quick steps
     this.leg += (fits - this.leg) * (this.moving ? 1 - exp(-7 * dt) : 1); // not in the middle of a step
     const start = !plain && this.walk && w > 0.02 && this.moving !== true;
     if (w > 0.02) this.moving = true; else if (w === 0) this.moving = false;
@@ -497,7 +498,7 @@ export class Motion {
     this.#climbs(dt);
     this.#windUp(dt);
     const bow = this.#lift(dt);
-    if (this.detail > 1) this.#stand(dt, sink - (max(0.5 * bow, 0.42 * squat) + 0.07 * stoop) * k, air);
+    if (this.detail > 1) this.#stand(dt, sink - (max(0.5 * bow, (0.42 - 0.13 * walking) * squat) + 0.07 * stoop) * k, air);
     if (hop) { p[HIPS].y += hop.y * k; this.#spread(HIPS); }
     if (this.detail > 1) {
       this.#strikes(dt);
@@ -675,6 +676,7 @@ export class Motion {
       f.goal.set(tip.x + f.x, tip.y, tip.z + f.z).add(v1);
       f.facing.premultiply(q0);
       const lifted = f.step < 1 ? sin(PI * f.step) * 0.045 * k : 0;
+      if (this.low_ && p[toe].y > this.low) f.goal.y -= (p[toe].y - this.low) * 0.45 * this.low_ * walking; // and hardly lifts them
       f.goal.y += lifted;
       // surface: height and slope under the foot
       let high = 0;
@@ -691,7 +693,7 @@ export class Motion {
         }
       }
       f.y += (high - f.y) * (1 - exp(-(f.down ? 26 : 16) * dt));
-      f.goal.y += f.y;
+      f.goal.y += f.y; f.goal.x += (s ? -0.045 : 0.045) * (this.low_ ?? 0) * k; // wider, for balance
       lowest = min(lowest, f.y);
     });
     const a = feet[0], b = feet[1], apart = a.goal.z - b.goal.z;
@@ -726,7 +728,8 @@ export class Motion {
     const way = v1.subVectors(goal, p[a]); let far = way.length(); way.normalize();
     if (far > all - soft) far = all - soft * exp(-(far - all + soft) / soft);
     far = clamp(far, abs(upper - lower) + 0.01, all * 0.9995);
-    side.applyQuaternion(q0.setFromUnitVectors(old, way)); side.addScaledVector(way, -side.dot(way)).normalize();
+    side.applyQuaternion(q0.setFromUnitVectors(old, way)); if (this.low_) side.addScaledVector(v3.set(a === LEG[0] ? 0.16 : -0.16, 0.3, 1), 0.6 * this.low_ * this.size); // low: knees forward over the toes, never to the floor or inwards
+    side.addScaledVector(way, -side.dot(way)).normalize();
     const along = (upper * upper + far * far - lower * lower) / (2 * far);
     const mid = v3.copy(p[a]).addScaledVector(way, along).addScaledVector(side, sqrt(max(upper * upper - along * along, 0))), end = v4.copy(p[a]).addScaledVector(way, far);
     this.#apply(a, q0.setFromUnitVectors(v0.subVectors(p[b], p[a]).normalize(), v5.subVectors(mid, p[a]).normalize()));

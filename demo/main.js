@@ -133,7 +133,8 @@ async function start() {
   const keys = new Set();
   const stick = { x: 0, y: 0 };
   const cam = { yaw: 0.3, pitch: 0.1, dist: 4.2, look: new THREE.Vector3(0, 1.05, 0) };
-  let runLock = false;
+  let runLock = false, autoCam = true;
+  const follow = { rest: 0, pitch: 0, rise: 0, open: 99, y: 0 }; // rest: seconds since he was last turned by hand
   let car = null; // the vehicle on stage, and its catalogue entry
   let carItem = null;
   let house = null; // the building on stage, and its catalogue entry; none means the park
@@ -182,6 +183,7 @@ async function start() {
       if (hero.state === 'free') errand = errand ? null : { left: 14 };
     },
     arena: () => challenge(!race),
+    autocam: () => { autoCam = !autoCam; $('[data-do=autocam]').setAttribute('aria-pressed', autoCam); },
     golden: () => $('[data-do=golden]').setAttribute('aria-pressed', gold.toggle()),
     fur: () => { furry = !furry; $('[data-do=fur]').setAttribute('aria-pressed', furry); },
     duck: () => lower('duck'), crouch: () => lower('crouch'),
@@ -467,7 +469,7 @@ async function start() {
   canvas.addEventListener('pointermove', (e) => {
     const old = fingers.get(e.pointerId);
     if (!old) return;
-    fingers.set(e.pointerId, e);
+    fingers.set(e.pointerId, e); follow.rest = 0;
     if (fingers.size === 2) {
       const [a, b] = [...fingers.values()];
       const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -756,6 +758,13 @@ async function start() {
     house?.update(dt);
     thing?.update(dt);
 
+    follow.rest = fingers.size ? 0 : follow.rest + dt;
+    if (autoCam && !riding() && !faceCam && !bedah.mode && follow.rest > 0.9 && hero.speed > 0.4 && hero.state !== 'down' && hero.wish.length() > 0.2) { // the camera comes round behind him by itself; walking towards it does not turn it
+      const turn = Math.atan2(Math.sin(hero.heading + Math.PI - cam.yaw), Math.cos(hero.heading + Math.PI - cam.yaw)), off = Math.abs(turn);
+      const k = Math.min(1, (follow.rest - 0.9) / 0.6) * Math.min(1, hero.speed / 2.4) * (1 - THREE.MathUtils.smoothstep(off, 2.1, 2.9));
+      cam.yaw += THREE.MathUtils.clamp(turn * 1.5, -1.25, 1.25) * k * dt;
+      if (!house) cam.pitch += ((race ? 0.27 : 0.16) - cam.pitch) * (1 - Math.exp(-0.9 * k * dt));
+    }
     const head = hero.object.getObjectByName('Head');
     const lying = hero.state === 'down';
     const spot = ((riding() || lying) && faceCam ? head : hero.object).getWorldPosition(new THREE.Vector3());
@@ -764,12 +773,29 @@ async function start() {
     const view = shown ? { yaw: hero.heading + 0.3 + (still ? 0 : Math.sin(turn += dt * 0.5) * 0.25), pitch: 0.06, dist: 3.3 * near() } : cam;
     const h = hero.floating && hero.info.Float.speed ? head.getWorldPosition(at).y - p.y : riding() || lying ? (faceCam ? head.getWorldPosition(at).y + 0.06 : lying ? 0.35 * near() : 1) : THREE.MathUtils.lerp(1.05, 1.57, THREE.MathUtils.smoothstep(2.6 - view.dist / near(), 0, 1.4)) * tall() - (hero.state === 'sitting' && !hero.info.SitIdle.floor ? (view.dist < 2 ? 0.42 : 0.3) : 0);
     const up = house ? THREE.MathUtils.clamp((view.dist - 13) * 0.3, 0, house.info.size[1] * 0.42) : 0; // from far away, look at the building instead of the feet
-    cam.look.lerp(new THREE.Vector3(spot.x, h + up + (riding() ? 0 : p.y), spot.z).addScaledVector(
+    const feetAt = p.y + (hero.motion?.height ?? 0); // over a gap the floor under him is far down, but he is not
+    if (Math.abs(feetAt - follow.y) > 4 || riding()) follow.y = feetAt; else follow.y += (feetAt - follow.y) * (1 - Math.exp(-(hero.motion?.height ? 3.5 : 7) * dt));
+    cam.look.lerp(new THREE.Vector3(spot.x, h + up + (riding() ? 0 : follow.y), spot.z).addScaledVector(
       new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 * tall() : 0), 1 - Math.exp(-8 * dt));
-    camera.position.set(Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch));
-    let open = house ? house.clear(cam.look, camera.position, view.dist) : view.dist;
-    if (race) for (const s of race.solids) open = s.clear(cam.look, camera.position, open);
-    camera.position.multiplyScalar(open < view.dist ? Math.max(open - 0.2, 0.6) : view.dist).add(cam.look);
+    const shins = new THREE.Vector3(); let legs = 0; // what hides his legs is looked over too
+    const see = (pitch, low = false) => { // how far one can see back from him at that height
+      camera.position.set(Math.sin(view.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(view.yaw) * Math.cos(pitch));
+      let d = house ? house.clear(cam.look, camera.position, view.dist) : view.dist;
+      if (race) for (const s of race.solids) d = s.clear(cam.look, camera.position, d);
+      if (low) { // from his knees to where the camera would be
+        shins.copy(cam.look).setY(cam.look.y - 0.65 * tall()); const way = camera.position.multiplyScalar(view.dist).add(cam.look).sub(shins), l = way.length(); way.divideScalar(l);
+        legs = 1; for (const s of race.solids) legs = Math.min(legs, s.clear(shins, way, l) / l);
+        d = Math.min(d, view.dist * (0.75 + 0.25 * legs));
+      }
+      return d;
+    };
+    let rise = 0; // a roof or a wall between them: look over it instead of creeping up to his back
+    if (race && !shown) { const want = view.dist * 0.96; let best = see(view.pitch, true); for (let n = 1; n <= 6 && best < want; n++) { const d = see(Math.min(view.pitch + n * 0.16, 1.25), true); if (d > best + 0.15) { best = d; rise = Math.min(n * 0.16, 1.25 - view.pitch); } } }
+    follow.rise += (rise - follow.rise) * (1 - Math.exp(-(rise > follow.rise ? 7 : 1.6) * dt));
+    const open = see(Math.min(view.pitch + follow.rise, 1.3)), room_ = open < view.dist ? Math.max(open - 0.2, 0.6) : view.dist;
+    follow.open = room_ < follow.open ? room_ : Math.min(room_, follow.open + (room_ - follow.open) * (1 - Math.exp(-4 * dt)) + (shown ? 99 : 0)); // in at once, out slowly
+    if (!race && !house) follow.open = view.dist;
+    camera.position.multiplyScalar(follow.open).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15 * near());
     camera.lookAt(cam.look);
     const close = THREE.MathUtils.clamp(view.dist / 80, 0.05, 2);
