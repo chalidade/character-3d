@@ -21,7 +21,7 @@ Mau bikin game atau adegan 3D berlatar Indonesia? Orang, warung, angkot, sampai 
 
 <!-- isi:mulai -->
 <p align="center">
-<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-karakter.svg" width="49.3%" alt="84 Karakter: Warga, pedagang, pegawai"></a>
+<a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-karakter.svg" width="49.3%" alt="83 Karakter: Warga, pedagang, pegawai"></a>
 <a href="https://3d.covatom.com/"><img src="docs/kartu/jenis-baju.svg" width="49.3%" alt="11 Lemari baju Pemuda: Baju ganti si Pemuda"></a>
 </p>
 <p align="center">
