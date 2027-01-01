@@ -135,7 +135,7 @@ otak.update(dt); laga.update(dt);       // urutannya begini
 | --- | --- |
 | Meleset, ditangkis | Pemulihan 0,17 dan 0,13 detik lebih lama, jadi bisa dibalas |
 | Tangkis | `BLOWS[…].level`: 'high' dan 'mid' ditahan berdiri, 'low' ditahan jongkok. Mulai kurang dari 0,15 detik sebelum kena: tangkisan pas, penyerang terbuka setengah detik |
-| Bantingan | Menembus tangkisan; kalah dari langkah samping dan dari pukulan |
+| Bantingan | Lewat punggung: dia berputar, membungkuk, dan lawan jatuh telentang di depannya. Menembus tangkisan; kalah dari langkah samping dan dari pukulan |
 | Stamina | Serangan, langkah, dan tangkisan memakainya; habis saat menangkis berarti tangkisan jebol |
 | Dorongan | Yang kena terdorong; kalau punggungnya mentok, penyerangnya yang mundur |
 | Batas kombo | Empat pukulan beruntun, makin lama makin lemah; yang keempat melempar atau menjatuhkan, lalu 0,95 detik dia tidak bisa kena |
@@ -161,6 +161,8 @@ Yang lain:
 - `motion.airborne = true` selama badan dibawa kode lain, misalnya memanjat. `motion.reset()` setelah orangnya dipindah jauh.
 - `new Motion(orang, { detail: 1 })` lebih ringan, untuk orang di sekitar pemain.
 - Hewan, hantu yang melayang, dan rangka lain yang tidak lengkap dilewati (`motion.ok` bernilai `false`).
+
+Tombol laptop saat lawan latihan: U dan I pukul (ringan, kuat), J dan K tendang (ringan, kuat), O atau U + J banting, S + J sapuan bawah, mundur atau tahan L menangkis, arah diketuk dua kali menghindar.
 
 Di demo, tombol **Gerak alami** menyalakan dan mematikannya supaya bedanya kelihatan. Di sisi taman ada tangga dan tanjakan kecil untuk mencobanya.
 

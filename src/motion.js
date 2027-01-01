@@ -82,7 +82,7 @@ function study(clip, bones) {
 /** Fist and foot paths of the blows that are not recorded: start, hit and end as [outwards, up, ahead] in metres, when they start and end around the hit, and where the elbow or the knee points. */
 const PATHS = {
   jab: { points: [[0.19, 1.2, 0.14], [0.03, 1.4, 0.78], [0.15, 1.24, 0.24]], times: [-0.15, 0.24], bend: [0.35, -1, 0, 0.5] },
-  hook: { points: [[0.46, 1.2, 0.1], [0.02, 1.36, 0.5], [-0.28, 1.3, 0.34]], times: [-0.17, 0.12], bend: [1, 0.35, -0.2, 0.5] },
+  hook: { points: [[0.46, 1.2, 0.1], [0.02, 1.36, 0.5], [-0.2, 1.36, 0.42]], times: [-0.17, 0.12], bend: [1, -0.1, -0.1, 0.5] },
   upper: { points: [[0.24, 0.95, 0.16], [0.06, 1.42, 0.4], [0.06, 1.52, 0.3]], times: [-0.17, 0.12], bend: [0.4, -1, 0, 0.4] },
   round: { leg: true, points: [[0.55, 0.62, -0.12], [0.02, 1.08, 0.78], [-0.42, 0.8, 0.6]], times: [-0.2, 0.15], bend: [1, 0.2, 0.3, 0.4] },
   front: { leg: true, points: [[0.13, 0.5, 0.2], [0.07, 0.98, 0.8], [0.11, 0.56, 0.34]], times: [-0.2, 0.2], bend: [0.1, 0.9, 0.8, 0.35] },
@@ -128,7 +128,7 @@ export class Motion {
     this.low = (this.walk?.floor ?? 0.042 * this.size) + 0.027 * this.size;
     this.feet = [0, 1].map(() => ({ down: false, lock: new THREE.Vector3(), turn: 0, x: 0, z: 0, yaw: 0, y: 0, last: 0, step: 1, vx: 0, vz: 0, vyaw: 0, from: new THREE.Vector3(), turned: 0, normal: new THREE.Vector3(0, 1, 0), at: new THREE.Vector3(1e9, 0, 0), floor: 0, goal: new THREE.Vector3(), facing: new THREE.Quaternion() }));
     this.hands = [0, 1].map(() => ({ goal: null, at: new THREE.Vector3(), normal: null, k: 0 }));
-    this.springs = { pitch: new Spring(9, 0.85), roll: new Spring(9, 0.8), armPitch: new Spring(11, 0.38), armRoll: new Spring(11, 0.4), forePitch: new Spring(15, 0.35), headPitch: new Spring(13, 0.5), look: new Spring(9, 0.9), twist: new Spring(10, 0.5), sink: new Spring(13, 0.62), aloft: new Spring(16, 1), sinking: new Spring(9, 1), squat: new Spring(9, 0.95), stoop: new Spring(9, 0.95), slope: new Spring(8, 1), pelvis: new Spring(20, 1), ready: new Spring(9, 0.9), cover: new Spring(20, 0.85), heave: new Spring(16, 0.8), drama: new Spring(24, 0.42) };
+    this.springs = { pitch: new Spring(9, 0.85), roll: new Spring(9, 0.8), armPitch: new Spring(11, 0.38), armRoll: new Spring(11, 0.4), forePitch: new Spring(15, 0.35), headPitch: new Spring(13, 0.5), look: new Spring(9, 0.9), twist: new Spring(10, 0.5), sink: new Spring(13, 0.62), aloft: new Spring(16, 1), sinking: new Spring(9, 1), squat: new Spring(9, 0.95), stoop: new Spring(9, 0.95), slope: new Spring(8, 1), pelvis: new Spring(20, 1), ready: new Spring(9, 0.9), cover: new Spring(20, 0.85), heave: new Spring(17, 0.85), dip: new Spring(15, 0.9), drama: new Spring(24, 0.42) };
     this.ready = false; // true: fists up, the body turned half away; for somebody in a fight
     this.shift = new THREE.Vector3(); this.com = new THREE.Vector3(); this.soles = [new THREE.Vector3(NaN), new THREE.Vector3(NaN)];
     this.world = new THREE.Matrix4(); this.inverse = new THREE.Matrix4();
@@ -338,7 +338,7 @@ export class Motion {
     if (key !== this.key) {
       if (c.state === 'action' && c.current === 'HitReact') { const k = this.taken; if (k) this.push(k.blow, { at: k.part }); else this.push(v0.set(-sin(c.heading), 0.15, -cos(c.heading)).multiplyScalar(2.6)); }
       const b = c.blow; this.aim = null; if (b) this.onblow?.(b); if (b && !this.goal && c.combo?.count && c.wish.lengthSq() < 0.01 && this.detail > 1) this.warp({ position: v0.set(c.position.x + sin(c.heading) * 0.16, 0, c.position.z + cos(c.heading) * 0.16), seconds: 0.22 });
-      if (c.state === 'down' && this.taken) this.push(this.taken.blow, { limp: 0.3, at: this.taken.part }); else if (c.state === 'down') this.push(v0.set(sin(c.heading), 0, cos(c.heading)).multiplyScalar(c.speed * 0.8 - 1.2), { limp: 0.35 });
+      if (this.flung) { /* he is being thrown, and lands by himself */ } else if (c.state === 'down' && this.taken) this.push(this.taken.blow, { limp: 0.3, at: this.taken.part }); else if (c.state === 'down') this.push(v0.set(sin(c.heading), 0, cos(c.heading)).multiplyScalar(c.speed * 0.8 - 1.2), { limp: 0.35 });
       this.taken = null;
       if (c.current === 'Jump' && c.state === 'action') { this.landed = this.hopped = this.sprung = false; this.hopping = null; this.up = 0; }
     }
@@ -525,12 +525,13 @@ export class Motion {
     this.#windUp(dt); this.#straighten();
     const ready = this.#getReady(dt, free, walking); this.#balance(dt);
     const bow = this.#lift(dt);
-    if (this.detail > 1) this.#stand(dt, sink - 0.055 * ready * k - (max(0.5 * bow, (0.42 - 0.13 * walking) * squat) + 0.07 * stoop) * k, air);
+    if (this.detail > 1) this.#stand(dt, sink - 0.055 * ready * k - (this.dip ?? 0) * 0.17 * k - (max(0.5 * bow, (0.42 - 0.13 * walking) * squat) + 0.07 * stoop) * k, air);
     if (hop) { p[HIPS].y += hop.y * k; this.#spread(HIPS); }
     if (this.detail > 1) {
       this.#strikes(dt);
       const b = c.state === 'action' ? c.blow : null, toe = (i) => p[LEG[i] + 3].y; // from one blow into the next he stays on the floor
       if (b) { const gap = min(0.16 * k, min(toe(0), toe(1)) - this.low + 0.02 * k); if (gap > 0) { p[HIPS].y -= gap; this.#spread(HIPS); } }
+      if (this.flung) this.#fly();
       this.#hold(dt); this.#reachOut(dt);
     }
     this.#rests(dt);
@@ -627,8 +628,9 @@ export class Motion {
     const d = this.springs.drama.to(hump(t, -0.13, 0.01, 0.3) - 0.45 * hump(t, -0.3, -0.16, -0.05), dt), left = this.lastSide;
     if (abs(d) > 0.004 && this.lastKind === 'Punch') { this.#turn(HIPS, 0.07 * d, -left * 0.1 * d, 0); this.#turn(SPINE, 0.08 * d, -left * 0.1 * d, 0); this.#turn(SPINE2, 0.05 * d, -left * 0.12 * d, 0); this.#turn(HEAD, -0.12 * d, left * 0.26 * d, 0); }
     if (abs(d) > 0.004 && this.lastKind === 'Kick') { this.#turn(HIPS, -0.08 * d, 0, 0); this.#turn(SPINE, -0.12 * d, 0, 0); this.#turn(HEAD, 0.16 * d, 0, 0); }
-    const heave = this.springs.heave.to(this.heave ?? 0, dt); // he pulls somebody over his hip
-    if (abs(heave) > 0.004) { this.#turn(HIPS, 0.12 * heave, 0.2 * heave, 0); this.#turn(SPINE, 0.6 * heave, 0.28 * heave, 0); this.springs.sink.v -= max(0, heave) * 5 * dt * this.size; this.#turn(SPINE2, 0.28 * heave, 0.25 * heave, 0); this.#turn(HEAD, -0.3 * heave, -0.2 * heave, 0); }
+    const heave = this.springs.heave.to(this.toss?.bend ?? 0, dt), dip = this.springs.dip.to(this.toss?.sink ?? 0, dt); // he pulls somebody over his back: knees first, then the whole back
+    if (abs(heave) > 0.004) { this.p[HIPS].z -= 0.16 * heave * this.size; this.#spread(HIPS); this.#turn(HIPS, 0.62 * heave, 0, 0); this.#turn(SPINE, 0.34 * heave, 0, 0); this.#turn(SPINE2, 0.26 * heave, 0, 0); this.#turn(NECK, -0.1 * heave, 0, 0); this.#turn(HEAD, -0.2 * heave, 0.15 * heave, 0); }
+    this.dip = dip;
     if (!b?.style) return;
     if (b.style === 'low') { const down = hump(t, -0.3, 0, 0.3); this.#turn(HIPS, -0.1 * down, -side * 0.3 * down, 0); this.#turn(SPINE, 0.1 * down, side * 0.2 * down, -side * 0.12 * down); this.springs.sink.v -= hump(t, -0.3, -0.18, -0.06) * 6 * dt * this.size; }
     if (b.style === 'hook') this.#turn(SPINE, 0.08 * hump(t, -0.2, 0, 0.3), 0, side * 0.12 * hump(t, -0.16, 0.02, 0.3));
@@ -673,6 +675,7 @@ export class Motion {
     ARM.forEach((a, s) => {
       if (!kick && s === (b.left ? 0 : 1)) return;
       const side = s ? -1 : 1, far = hump(t, -0.16, 0, 0.3), lead = s === (b.left ? 0 : 1), goal = new THREE.Vector3(side * (kick ? 0.2 + (lead ? 0.14 : -0.04) * far : 0.15) * k, p[SPINE2].y + (kick ? 0.06 - (lead ? 0.16 : 0) * far : 0.14 + 0.02 * far) * k, p[SPINE2].z + (kick ? 0.3 - (lead ? 0.16 : 0) * far : 0.25 - 0.03 * far) * k);
+      this.#turn(a - 1, 0, -side * 0.2 * on, 0); // the shoulder comes along, or it sticks out behind
       goal.lerp(p[a + 2], 1 - on); this.#limb(a, goal, v5.set(side * 0.3, -1, 0.1), 1.3 * on);
     });
   }
@@ -705,6 +708,7 @@ export class Motion {
     ARM.forEach((a, s) => {
       const side = s ? -1 : 1, goal = new THREE.Vector3(p[SPINE2].x + side * (s ? 0.1 : 0.11) * k, p[SPINE2].y + (s ? 0.15 : 0.13) * k + 0.012 * breath * k, p[SPINE2].z + (s ? 0.25 : 0.36) * k);
       if (cover > 0.01) goal.lerp(v4.set(p[HEAD].x + side * 0.08 * k, p[HEAD].y + 0.03 * k, p[HEAD].z + 0.24 * k), min(cover, 1));
+      this.#turn(a - 1, 0, -side * 0.16 * w, 0);
       goal.lerp(p[a + 2], 1 - w); this.#limb(a, goal, v5.set(side * 0.35, -1, 0.1), 1.2 * w);
     });
     return w;
@@ -927,6 +931,7 @@ export class Motion {
     const c = this.who, { p } = this, k0 = this.size;
     this.lying = clamp((this.lying ?? 0) + (c.state === 'down' && c.actions.Fall.time > (c.info.Fall.duration ?? 1) * 0.55 ? dt / 0.5 : -dt / 0.3), 0, 1);
     if (!this.lying || this.detail < 2) return;
+    if (this.flung) { this.lying = 0; return; }
     const k = ease(this.lying), goal = new THREE.Vector3();
     const arms = [[0.37, 0.28], [0.455, 0.09]];
     ARM.forEach((a, s) => {
@@ -1007,6 +1012,21 @@ export class Motion {
       if (k < 1) [a, a + 1, wrist].forEach((i, n) => q[i].copy(was[n].slerp(q[i], k)));
       p[a + 1].copy(bones[a + 1].position).applyQuaternion(q[a]).add(p[a]); p[wrist].copy(bones[wrist].position).applyQuaternion(q[a + 1]).add(p[a + 1]);
     });
+  }
+
+  /** How he lies at the end of a fall: place and turn of his hips. */
+  get lie() {
+    if (!this.lies) { const clip = this.who.clips.find((c) => c.name === 'Fall'), of = (n) => clip.tracks.find((t) => t.name === `Hips.${n}`).createInterpolant().evaluate(clip.duration); this.lies = { p: new THREE.Vector3().fromArray(of('position')), q: new THREE.Quaternion().fromArray(of('quaternion')) }; }
+    return this.lies;
+  }
+  /** In somebody else's hands: the hips are where the other one brings them, turned head over heels by `over` (0 standing, 1 on his back), arms and legs hang on them. */
+  #fly() {
+    const { over, at, kick } = this.flung, { p, q } = this, end = this.lie.q, full = 1.5 * PI;
+    this.#apply(HIPS, new THREE.Quaternion().copy(q[HIPS]).invert()); // upright first
+    LEG.forEach((u, s) => { this.#turn(u, 0.5 * kick * (s ? 0.55 : 1) - 0.25 * hump(over, 0.45, 0.72, 1), 0, (s ? -1 : 1) * 0.12 * kick); this.#turn(u + 1, (s ? 0.9 : 0.55) * kick, 0, 0); });
+    this.#turn(SPINE, 0.3 * hump(over, 0.02, 0.35, 0.95), 0, 0); this.#turn(SPINE2, 0.22 * hump(over, 0.02, 0.35, 0.95), 0, 0); this.#turn(HEAD, 0.35 * hump(over, 0.2, 0.7, 1.3), 0, 0); // round like a ball, chin in
+    const last = new THREE.Quaternion().setFromAxisAngle(X, -full).multiply(end), turn = new THREE.Quaternion().setFromAxisAngle(X, full * over).multiply(new THREE.Quaternion().slerp(last, over));
+    this.#apply(HIPS, turn); p[HIPS].copy(at).applyMatrix4(this.inverse); this.#spread(HIPS);
   }
 
   /** Active ragdoll: points on sticks, pulled by muscles towards the clip. */
