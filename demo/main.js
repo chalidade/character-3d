@@ -4,6 +4,8 @@ import { Character, EXPRESSIONS } from '../src/character.js';
 import { Motion } from '../src/motion.js';
 import { Vehicle } from '../src/vehicle.js';
 import { Building } from '../src/building.js';
+import { buildArena, START } from './arena.js';
+import { Solid } from '../src/solid.js';
 import { Horeg } from './horeg.js';
 import { Sirene } from './sirene.js';
 import { Furniture } from '../src/furniture.js';
@@ -142,7 +144,7 @@ async function start() {
     (a.position.distanceTo(hero.position) < b.position.distanceTo(hero.position) ? a : b));
   const act = {
     sit: () => (hero.state === 'sitting' ? hero.stand() : hero.sit(nearestSeat())),
-    jump: () => hero.jump(),
+    jump: () => leap(),
     spin: () => hero.spin(),
     wave: () => hero.wave(),
     dance: () => hero.dance(),
@@ -171,14 +173,13 @@ async function start() {
       for (const n of ['Tailgate', 'DoorBL', 'DoorBR']) car.door(n, car.bootOpen);
       for (const n in car.parts) if (/^Rolling[A-C][LR]$/.test(n)) car.door(n, car.bootOpen); // a fire engine opens all its lockers
     },
-    carry: () => { // the parcel: walk up to it, or have it put in front of him
-      const m = hero.motion, box = world.parcel, c = hero.position, size = [0.36, 0.26, 0.28];
-      if (m.load) { m.putDown(); return; }
-      if (hero.state !== 'free') return;
-      if (Math.hypot(box.position.x - c.x, box.position.z - c.z) > 1.1 || Math.abs(box.position.y - c.y) > 0.5) { box.position.set(c.x + Math.sin(hero.heading) * 0.5, c.y, c.z + Math.cos(hero.heading) * 0.5); box.rotation.set(0, hero.heading, 0); }
-      const way = Math.atan2(box.position.x - c.x, box.position.z - c.z), far = 0.3 + size[2] / 2;
-      if (m.carry(box, size)) m.warp({ position: at.set(box.position.x - Math.sin(way) * far, 0, box.position.z - Math.cos(way) * far), heading: way, seconds: 0.35 });
+    carry: () => { // the parcel: walk up to it, or put it down where there is room
+      const m = hero.motion;
+      if (m.load) { const to = room(); if (to) m.putDown(to); return; }
+      if (hero.state === 'free') errand = errand ? null : { left: 14 };
     },
+    arena: () => challenge(!race),
+    duck: () => lower('duck'), crouch: () => lower('crouch'),
     natural: () => { natural = !natural; $('[data-do=natural]').setAttribute('aria-pressed', natural); lib.say(null); },
     run: () => {
       runLock = !runLock;
@@ -208,11 +209,122 @@ async function start() {
   };
   const tall = () => hero.height / 1.5; // 1 for a grown-up; the camera comes down to a cat
   /** Height of the floor he walks on. */
-  const floorAt = (p) => (house ? house.floorAt(p) : world.floorAt(p));
+  const SIZE = [0.36, 0.26, 0.28], parcelHeld = () => hero.motion?.load || hero.motion?.loose;
+  let carSolids = [], thingSolid = null, errand = null; // errand: on his way to the parcel
+  /** Everything he can bump into and stand on, measured from what is drawn. */
+  const solids = (parcel = true) => [...world.solids, ...carSolids, ...(race ? race.solids : []), ...(thingSolid ? [thingSolid] : []), ...(parcel && !parcelHeld() ? [world.box] : [])];
+  /** Height of what is under a point: the floor, or a top no higher than `reach`. */
+  const floorAt = (p, reach = p.y + 0.2, parcel = true) => {
+    let y = house ? house.floorAt(spare.set(p.x, reach - 0.2, p.z)) : world.floorAt(p);
+    for (const s of house ? [house, ...solids(parcel)] : solids(parcel)) { const t = s.topAt(p.x, p.z, reach); if (t !== null && t > y) y = t; }
+    return y;
+  };
+  const spare = new THREE.Vector3(), probe = new THREE.Vector3();
+  /** Is there room for a body here? */
+  const free = (x, z, feet, radius, tall, parcel = true) => { probe.set(x, feet, z); return !solids(parcel).some((s) => s.keepOut(probe, radius, feet, tall)) && !house?.keepOut(probe, radius, tall); };
+  /** Where the parcel can go down: in front of him, or a little to the side; on a bench as well. */
+  const room = () => {
+    const c = hero.position, far = 0.3 + hero.motion.load.size[2] / 2;
+    for (const more of [0, 0.12]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8]) {
+      const a = hero.heading + turn, x = c.x + Math.sin(a) * (far + more), z = c.z + Math.cos(a) * (far + more), y = floorAt(probe.set(x, c.y, z), c.y + 0.95, false);
+      if (Math.abs(y - c.y) < 0.95 && [[0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]].every(([i, j]) => Math.abs(floorAt(probe.set(x + i, c.y, z + j), c.y + 0.95, false) - y) < 0.06) && free(x, z, y - 0.15, 0.17, 0.45, false)) return new THREE.Vector3(x, y, z);
+    }
+    return null;
+  };
+  // --- the obstacle course ---
+  let race = null, arena = null; // race: the course while it is on, with how far he is
+  const putAt = (x, y, z, heading) => { hero.state = 'free'; hero.position.set(x, y, z); hero.heading = heading; hero.speed = 0; falling = 0; was.copy(hero.position); errand = null; hero.motion?.posture(null); cam.look.set(x, y + 1.05, z); };
+  async function challenge(on) {
+    if (on && house) await build('taman');
+    if (on && !arena) {
+      const cars = await Promise.all(['mobil-hatchback', 'pikap-biru-tua'].map((id) => load(id))).catch(() => null);
+      busy('');
+      if (!cars) { $('#tip').hidden = false; $('#tip').classList.remove('gone'); $('#tip').textContent = 'Mobil untuk tantangan gagal dimuat. Cek koneksi, lalu coba lagi.'; return; }
+      arena = buildArena(cars.map((c) => c.object.clone(true)));
+      await renderer.compileAsync(arena.root, camera, scene);
+    }
+    if (riding()) getOff();
+    race = on ? arena : null;
+    world.yard(on); world.parcel.visible = !on; for (const b of world.benches) b.visible = !on; world.stool.visible = world.bars.visible = !on;
+    if (on) scene.add(arena.root); else if (arena) scene.remove(arena.root);
+    if (car) { car.object.visible = !on; }
+    $('[data-do=arena]').setAttribute('aria-pressed', on); $('#run').hidden = !on;
+    openSheet(false); lookAtFace(false);
+    if (on) { restart(); } else { putAt(0, 0, 1.5, 0); Object.assign(cam, { yaw: 0.3, pitch: 0.1, dist: 4.2 * near() }); }
+  }
+  const restart = () => {
+    Object.assign(race, { at: 0, time: 0, moving: false }); for (const f of race.flags) f.cloth.material.color.set('#ff8a3d');
+    putAt(START.x, 0, START.z, START.heading); Object.assign(cam, { yaw: START.heading + Math.PI + 0.35, pitch: 0.2, dist: 5 }); $('#run').classList.remove('done');
+  };
+  const again = () => {
+    if (!race) return;
+    if (!race.at || race.at === race.goals.length) return restart();
+    const g = race.goals[race.at - 1], n = race.goals[race.at], x = (g.x0 + g.x1) / 2, z = (g.z0 + g.z1) / 2;
+    const y = floorAt(probe.set(x, 3.2, z), 3.2), a = Math.atan2((n.x0 + n.x1) / 2 - x, (n.z0 + n.z1) / 2 - z);
+    putAt(x, y, z, a); Object.assign(cam, { yaw: a + Math.PI + 0.3, pitch: 0.2, dist: 5 });
+  };
+  $('#again').addEventListener('click', (e) => { again(); e.currentTarget.blur(); });
+  const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+  const judge = (dt) => {
+    const all = race.goals.length, p = hero.position;
+    if (hero.speed > 0.2) race.moving = true;
+    if (race.moving && race.at < all) race.time += dt;
+    race.goals.forEach((g, i) => { // a later one counts as well: whoever jumps over a crate is not sent back
+      if (i < race.at || i > race.at + 1 || !(p.x > g.x0 - 0.1 && p.x < g.x1 + 0.1 && p.z > g.z0 - 0.1 && p.z < g.z1 + 0.1 && p.y > g.y - 0.12)) return;
+      race.at = i + 1; for (let j = 0; j <= i; j++) race.flags[j].cloth.material.color.set('#3fbf7a');
+      if (race.at === all) { $('#run').classList.add('done'); hero.express('happy', 4); const best = Math.min(race.time, race.best ?? Infinity); race.record = best < (race.best ?? Infinity); race.best = best; }
+    });
+    const done = race.at === all, title = done ? `Selesai, ${clock(race.time)}` : `${race.at} dari ${all}`, text = done ? (race.record ? 'Waktu terbaik' : `Terbaik ${clock(race.best)}`) : `${race.goals[race.at].name} · ${clock(race.time)}`;
+    const [b, t, k] = $('#run').children; if (b.textContent !== title) b.textContent = title; if (t.textContent !== text) t.textContent = text;
+    const label = done ? 'Main lagi' : race.at ? 'Ulang dari titik terakhir' : 'Mulai lagi'; if (k.textContent !== label) k.textContent = label;
+  };
+  /** Something in front of him that he can pull himself up on: where he will stand, and its edge. */
+  const ledge = (feet, most = 1.45) => {
+    const p = hero.position, dx = Math.sin(hero.heading), dz = Math.cos(hero.heading), tops = house ? [house, ...solids()] : solids();
+    const top = (d, high) => tops.reduce((y, s) => Math.max(y, s.topAt(p.x + dx * d, p.z + dz * d, high, 0.05) ?? -1), -1);
+    for (let d = 0.12; d < 0.75; d += 0.05) {
+      const y = top(d, feet + most); if (y < feet + 0.25) continue;
+      const on = new THREE.Vector3(p.x + dx * (d + 0.3), y, p.z + dz * (d + 0.3));
+      if (Math.abs(top(d + 0.3, y + 0.15) - y) > 0.16 || !free(on.x, on.z, y, 0.15, 1.5)) continue;
+      on.y = Math.max(top(d + 0.3, y + 0.15), y);
+      return { on, edge: new THREE.Vector3(p.x + dx * d, y, p.z + dz * d) };
+    }
+    return null;
+  };
+  const leap = () => {
+    if (hero.motion.climbing) return;
+    const l = hero.state === 'free' && able() && hero.speed < 1 && !hero.motion.load ? ledge(hero.position.y) : null; // right in front of it he climbs at once
+    if (l && l.on.y - hero.position.y > 0.5) hero.motion.climb(l.on, l.edge); else hero.jump();
+  };
+  const able = () => hero.motion?.ok && natural && !bedah.mode && tall() >= 0.9;
+  const lower = (name) => {
+    const m = hero.motion, now = m.stance === name ? null : name;
+    if (now !== 'crouch' && !free(hero.position.x, hero.position.z, hero.position.y, 0.16, now ? 1.34 : 1.6)) return; // something hangs over him
+    m.posture(now);
+  };
+  /** Walk to the nearest free side of the parcel, turn to it and take it. */
+  const fetch = (dt) => {
+    const box = world.parcel, c = hero.position, d = at.copy(box.position).sub(c);
+    if (hero.state !== 'free' || (errand.left -= dt) < 0) { errand = null; return null; }
+    const sides = [0, 1, 2, 3].map((n) => { const a = box.rotation.y + n * Math.PI / 2, far = 0.3 + SIZE[n % 2 ? 0 : 2] / 2; return { x: box.position.x - Math.sin(a) * far, z: box.position.z - Math.cos(a) * far, a }; })
+      .filter((s) => free(s.x, s.z, c.y, 0.2, 1.6, false)).sort((s, t) => Math.hypot(s.x - c.x, s.z - c.z) - Math.hypot(t.x - c.x, t.z - c.z));
+    const s = sides[0]; if (!s || d.y > 0.95 || d.y < -0.3) { errand = null; return null; }
+    const x = s.x - c.x, z = s.z - c.z, l = Math.hypot(x, z);
+    if (l > 0.22) {
+      const k = Math.min(1, 0.35 + l), past = Math.hypot(d.x, d.z) < 0.55 && l > 0.45 ? 0.9 : 0, a = Math.atan2(x, z) + past; // round the corner of it
+      return [Math.sin(a) * k, Math.cos(a) * k, l > 4];
+    }
+    errand = null; hero.move(0, 0); hero.motion.posture(null);
+    hero.motion.warp({ position: at.set(s.x, 0, s.z), heading: s.a, seconds: 0.35 }); hero.motion.carry(box, SIZE, s.a);
+    return [0, 0, false];
+  };
   let natural = true; // the layer of src/motion.js; the button shows the difference
-  const enliven = () => { if (!hero.motion) new Motion(hero, { ground: (x, z, y) => floorAt(at.set(x, y, z)) }); hero.motion.enabled = natural && !bedah.mode; $('[data-do=natural]').hidden = !hero.motion.ok; $('[data-do=carry]').hidden = !hero.motion.ok || !natural || !!bedah.mode || tall() < 0.9;
+  const enliven = () => { if (!hero.motion) new Motion(hero, { ground: (x, z, y) => floorAt(at.set(x, y, z)) }); hero.motion.enabled = natural && !bedah.mode; $('[data-do=natural]').hidden = !hero.motion.ok; $('[data-do=carry]').hidden = !hero.motion.ok || !natural || !!bedah.mode || tall() < 0.9 || !!race;
     const word = hero.motion.load ? 'Taruh' : 'Angkat'; if ($('[data-do=carry] span').textContent !== word) $('[data-do=carry] span').textContent = word;
-    if (!hero.motion.load && !hero.motion.loose) world.parcel.position.y = floorAt(world.parcel.position); };
+    $('[data-do=arena]').hidden = !able();
+    for (const n of ['duck', 'crouch']) { const b = $(`[data-do=${n}]`); b.hidden = !able(); if (b.getAttribute('aria-pressed') !== String(hero.motion.stance === n)) b.setAttribute('aria-pressed', hero.motion.stance === n); }
+    $('#low').hidden = $('[data-do=crouch]').hidden || riding(); $('#low').setAttribute('aria-pressed', Boolean(hero.motion.stance));
+    if (!parcelHeld()) { const q = world.parcel.position; q.y += (floorAt(q, q.y + 0.1, false) - q.y) * 0.3; if (house) house.keepOut(q, 0.3); } };
   const near = () => Math.max(tall(), hero.height < 0.06 ? 0.06 : hero.height < 0.15 ? 0.12 : 0.4); // closer still to a chick or a sparrow
   let faceCam = false;
   const lookAtFace = (on = !faceCam) => {
@@ -243,7 +355,7 @@ async function start() {
   for (const f of ['happy', 'sad', 'angry', 'surprised', 'laughing', 'afraid', 'disgusted', 'sleepy', 'smug', 'wink']) act[f] = () => setFace(f);
   const bind = { KeyE: 'sit', Space: 'jump', KeyQ: 'spin', Digit1: 'wave', Digit2: 'dance',
     KeyF: 'look', Digit3: 'happy', Digit4: 'sad', Digit5: 'angry', Digit6: 'surprised', Digit7: 'talk',
-    Enter: 'carry', KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', KeyX: 'cheer', KeyC: 'salute', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
+    Enter: 'carry', KeyJ: 'punch', KeyK: 'kick', KeyH: 'hit', KeyL: 'fall', KeyU: 'hands', KeyG: 'float', KeyT: 'stretch', KeyI: 'eat', BracketRight: 'crow', KeyZ: 'scold', Equal: 'cheer', Minus: 'salute', KeyX: 'duck', KeyC: 'crouch', KeyV: 'direct', KeyN: 'phone', KeyM: 'count', KeyY: 'offer', Slash: 'greet', Digit8: 'selfie', Digit9: 'peace', Digit0: 'clothes', Semicolon: 'sweep', Quote: 'hoe', BracketLeft: 'smoke', Period: 'crawl', Comma: 'floor', Backslash: 'arena', KeyR: 'ride', KeyP: 'use', KeyO: 'doors', KeyB: 'boot' };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#gallery').hidden) { 
@@ -286,7 +398,10 @@ async function start() {
   };
   $('#more').addEventListener('click', () => openSheet(true));
   $('#less').addEventListener('click', () => openSheet(false));
-  $('#main').addEventListener('click', () => run(riding() ? 'ride' : 'jump'));
+  // on the press, not on the click: a browser gives no click to a second finger while the first one holds the stick
+  const tap = (b, go) => { b.addEventListener('pointerdown', (e) => { if (e.button === 0) { go(); b.at = e.timeStamp; } }); b.addEventListener('click', (e) => { if (!e.detail) go(); }); };
+  tap($('#main'), () => run(riding() ? 'ride' : 'jump'));
+  tap($('#low'), () => run(hero.motion.stance === 'duck' ? 'duck' : 'crouch'));
   $('#near').addEventListener('click', (e) => { run('ride'); e.currentTarget.blur(); });
   $('#dock').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -434,6 +549,7 @@ async function start() {
     if (part) showPart(part);
   }
   async function bring(name) {
+    if (race) await challenge(false);
     if (name === carItem?.id) return;
     const next = await load(name);
     if (riding()) getOff();
@@ -443,7 +559,8 @@ async function start() {
     park(); // side on and with the sun behind the camera
     car.heading = Math.PI / 2;
     if (car.trailer) car.position.x += car.length / 2 - car.size.z / 2; // the middle of the whole train
-    scene.add(car.object);
+    scene.add(car.object); car.update(1 / 60, hero);
+    carSolids = [new Solid(car.object, { skip: (o) => o === car.trailer?.object || o === hero.object }), ...(car.trailer ? [new Solid(car.trailer.object)] : [])];
     hero.position.set(car.position.x + car.size.z / 2 + 0.75, 0, car.position.z + car.size.x / 2 + 0.6);
     hero.heading = 0.5;
     Object.assign(cam, { yaw: 0.6, pitch: 0.18, dist: far(car) + 1.4 });
@@ -454,6 +571,7 @@ async function start() {
   /** The vehicle's place: on the ring road, or in front of the building. */
   const park = () => { const at = house?.info.slots?.[0]; car.position.set(at?.[0] ?? 0, at?.[1] ?? 0, at ? house.position.z + at[2] : house ? 14 : -14.6); car.heading = at ? at[3] : Math.PI / 2; Object.assign(car, { speed: 0, steer: 0 }); };
   async function build(name) {
+    if (race && name !== 'taman') await challenge(false);
     if (name === (houseItem?.id ?? 'taman')) return;
     const next = item(name).file ? await load(name) : null;
     if (riding()) getOff();
@@ -501,7 +619,7 @@ async function start() {
     if (riding()) getOff();
     if (hero.state === 'sitting') hero.stand();
     if (thing) scene.remove(thing.object);
-    thing = next; thingItem = next && item(name);
+    thing = next; thingItem = next && item(name); thingSolid = null;
     window.demo.thing = thing;
     showUse();
     if (!thing) return;
@@ -512,6 +630,7 @@ async function start() {
     if (big < 0.3 || thing.info.table) thing.position.set(1.9, hero.info.SitIdle?.seat ?? 0.45, 0.6); // a small thing goes on the stool
     if (hung) hangUp(thing);
     scene.add(thing.object);
+    if (!hung) thingSolid = new Solid(thing.object); else thingSolid = thing;
     hero.position.copy(thing.object.localToWorld(new THREE.Vector3(...(hung ? [1.05, 0, 0.9] : thing.info.stand))));
     hero.position.y = 0;
     hero.heading = 0.3;
@@ -543,6 +662,7 @@ async function start() {
 
   // --- loop ----------------------------------------------------------------
   const down = (...c) => (c.some((k) => keys.has(k)) ? 1 : 0);
+  let falling = 0; // speed
   const was = new THREE.Vector3(); // where he was a frame ago
   function drive(dt, x, y) {
     const want = -y * (y < 0 ? carItem.top : 3); // forward, or back up slowly
@@ -551,7 +671,7 @@ async function start() {
     car.steer = -x / (1 + Math.abs(car.speed) * 0.22); // gentler when fast
     const p = car.position;
     const wide = car.size.x / 2;
-    for (const o of world.obstacles) {
+    for (const o of parcelHeld() || !world.parcel.visible ? world.obstacles : [...world.obstacles, { x: world.parcel.position.x, z: world.parcel.position.z, r: 0.2 }]) {
       const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), min = o.r + wide + 0.5;
       if (d < min && d > 1e-5) { p.x += dx / d * (min - d); p.z += dz / d * (min - d); car.speed *= Math.exp(-6 * dt); }
     }
@@ -566,32 +686,19 @@ async function start() {
     const turn = car.heading + Math.PI - cam.yaw; // the camera drifts back behind the vehicle
     if (!fingers.size) cam.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-1.8 * Math.min(Math.abs(car.speed) / 3, 1) * dt));
   }
-  /** Keep a walking hero out of the parked vehicle: a box as long and wide as it is. */
-  function around(p) {
-    if (!car || riding()) return;
-    const parts = [{ object: car.object, half: car.size.x / 2, back: -car.size.z / 2, front: car.size.z / 2 }];
-    if (car.trailer) parts.push(car.trailer);
-    for (const { object, half, back, front } of parts) box(p, object, half + 0.2, back - 0.2, front + 0.2);
-  }
-  function box(p, object, w, back, front) {
-    object.updateWorldMatrix(true, false);
-    object.worldToLocal(at.copy(p));
-    const mid = (front + back) / 2, l = (front - back) / 2;
-    at.z -= mid;
-    if (Math.abs(at.x) >= w || Math.abs(at.z) >= l) return;
-    if (w - Math.abs(at.x) < l - Math.abs(at.z)) at.x = Math.sign(at.x) * w; else at.z = Math.sign(at.z) * l;
-    at.z += mid;
-    object.localToWorld(at);
-    p.x = at.x; p.z = at.z;
-  }
   function step(dt) {
     const x = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + stick.x;
     const y = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp') + stick.y;
     const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
     if (riding()) drive(dt, x, y);
-    else hero.move(x * c + y * s, y * c - x * s, runLock || stick.fast || down('ShiftLeft', 'ShiftRight') === 1);
+    else {
+      if (x || y) errand = null;
+      const go = errand && fetch(dt);
+      if (go) hero.move(...go); else hero.move(x * c + y * s, y * c - x * s, runLock || stick.fast || down('ShiftLeft', 'ShiftRight') === 1);
+    }
     if ((x || y) && !$('#tip').hidden && !$('#tip').classList.contains('gone')) learnt();
     if (car) car.update(dt, hero);
+    if (race) judge(dt);
     if (music) { if (music.beat) car.beat = music.beat; music.loudness(document.hidden ? 0 : 0.5 / (1 + hero.position.distanceTo(car.position) / 9)); }
     enliven();
     bedah.before();
@@ -602,18 +709,24 @@ async function start() {
     // keep him on the square and out of the furniture
     const p = hero.position, kept = { x: p.x, z: p.z };
     if (hero.state === 'free' || hero.state === 'action') {
-      if (!house && world.floorAt(p) - p.y > 0.28) { // the side of the platform is a wall
+      const feet = p.y + (hero.motion.height ?? 0), body = 1.6 * tall() * (hero.motion.tall ?? 1);
+      if (!house && world.floorAt(p) - feet > 0.28) { // the side of the platform is a wall
         const x0 = was.x, z0 = was.z;
-        if (world.floorAt({ x: p.x, z: z0 }) - p.y <= 0.28) p.z = z0; else if (world.floorAt({ x: x0, z: p.z }) - p.y <= 0.28) p.x = x0; else { p.x = x0; p.z = z0; }
+        if (world.floorAt({ x: p.x, z: z0 }) - feet <= 0.28) p.z = z0; else if (world.floorAt({ x: x0, z: p.z }) - feet <= 0.28) p.x = x0; else { p.x = x0; p.z = z0; }
       }
-      for (const o of world.obstacles) {
-        const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.24;
-        if (d < min && d > 1e-5) { p.x += dx / d * (min - d); p.z += dz / d * (min - d); }
+      const loaded = hero.motion.carrying && hero.motion.load.t > 1.15 ? hero.motion.load.size : null, r = 0.24 * Math.min(1, tall());
+      const clear = (who, radius, low, high) => { for (const s of solids()) s.keepOut(who, radius, low, high); };
+      if (!hero.motion.climbing) clear(p, r, feet, body);
+      if (hero.motion.height > 0.05 && !hero.motion.load && able() && hero.wish.length() > 0.3 && hero.motion.rising < 1.2 && Math.hypot(p.x - kept.x, p.z - kept.z) > 1e-3) { // he jumped against something: up he goes, if the edge is within reach
+        const l = ledge(feet); if (l) hero.motion.climb(l.on, l.edge);
       }
-      around(p);
-      house?.keepOut(p);
+      if (loaded) { // what he carries does not go through things either
+        const far = 0.17 + loaded[2] / 2; at.set(p.x + Math.sin(hero.heading) * far, feet, p.z + Math.cos(hero.heading) * far); spare.copy(at);
+        clear(spare, 0.17, feet + 0.62, 0.5); house?.keepOut(spare, 0.17);
+        p.x += spare.x - at.x; p.z += spare.z - at.z;
+      }
       const wall = { x: p.x, z: p.z };
-      thing?.keepOut(p);
+      if (house) { spare.set(p.x, feet, p.z); if (house.keepOut(spare, r, body)) { p.x = wall.x = spare.x; p.z = wall.z = spare.z; } }
       wall.x = house ? wall.x - kept.x : 0; wall.z = house ? wall.z - kept.z : 0;
       hero.motion.blocked(wall.x, wall.z, dt, (way) => { const d = house?.clear(at.set(p.x, p.y + 1.3, p.z), way, 1) ?? 1; return d < 1 ? d : null; });
     }
@@ -621,7 +734,12 @@ async function start() {
     const r = riding() ? 0 : Math.hypot(p.x, p.z);
     if (r > world.radius) { p.x *= world.radius / r; p.z *= world.radius / r; }
 
-    if (!riding()) p.y += (floorAt(p) - p.y) * (1 - Math.exp(-14 * dt)); // up and down the steps
+    if (!riding() && !hero.motion.climbing) {
+      const lift = hero.motion.height ?? 0, y = floorAt(p, p.y + lift + 0.2);
+      if (!hero.motion.settle(y)) {
+        if (p.y - y > 0.2) { falling += 9.8 * dt; p.y = Math.max(y, p.y - falling * dt); } else { falling = 0; p.y += (y - p.y) * (1 - Math.exp(-14 * dt)); } // off an edge, or up and down the steps
+      } else falling = 0;
+    }
     house?.update(dt);
     thing?.update(dt);
 
@@ -636,7 +754,9 @@ async function start() {
     cam.look.lerp(new THREE.Vector3(spot.x, h + up + (riding() ? 0 : p.y), spot.z).addScaledVector(
       new THREE.Vector3(Math.sin(hero.heading), 0, Math.cos(hero.heading)), hero.state === 'sitting' ? hero.info.SitIdle.back : lying && !faceCam ? -0.7 * tall() : 0), 1 - Math.exp(-8 * dt));
     camera.position.set(Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch));
-    camera.position.multiplyScalar(house ? Math.max(house.clear(cam.look, camera.position, view.dist) - 0.2, 0.6) : view.dist).add(cam.look);
+    let open = house ? house.clear(cam.look, camera.position, view.dist) : view.dist;
+    if (race) for (const s of race.solids) open = s.clear(cam.look, camera.position, open);
+    camera.position.multiplyScalar(open < view.dist ? Math.max(open - 0.2, 0.6) : view.dist).add(cam.look);
     camera.position.y = Math.max(camera.position.y, 0.15 * near());
     camera.lookAt(cam.look);
     const close = THREE.MathUtils.clamp(view.dist / 80, 0.05, 2);
@@ -674,7 +794,7 @@ async function start() {
   };
   const frame = (now) => { if (!$('#gallery').hidden && !lib.stageSeen) { last = now; return; } ease(Math.min(now - last, 100)); step(Math.min((now - last) / 1000, 0.1)); last = now; draw(); };
   renderer.setAnimationLoop(frame);
-  window.demo = { hero, car, house, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
+  window.demo = { arena: (on) => challenge(on), race: () => race, hero, car, house, choose, gallery, cam, world, step, draw, renderer, camera, frame }; // handy in the console and for tests
   for (const k of ['bangunan', 'kendaraan', 'perabot', 'lapak', 'properti', 'perintilan']) {
     const one = wanted.find((w) => w.jenis === k);
     if (one) await choose(one.id);

@@ -68,6 +68,14 @@ function study(clip, bones) {
   return out;
 }
 
+/** Fist and foot paths of the blows that are not recorded: start, hit and end as [outwards, up, ahead] in metres, when they start and end around the hit, and where the elbow or the knee points. */
+const PATHS = {
+  hook: { points: [[0.46, 1.2, 0.1], [0.02, 1.36, 0.5], [-0.28, 1.3, 0.34]], times: [-0.17, 0.12], bend: [1, 0.35, -0.2, 0.5] },
+  upper: { points: [[0.24, 0.92, 0.16], [0.05, 1.46, 0.42], [0.04, 1.6, 0.3]], times: [-0.17, 0.12], bend: [0.4, -1, 0, 0.4] },
+  round: { leg: true, points: [[0.55, 0.62, -0.12], [0.02, 1.08, 0.78], [-0.42, 0.8, 0.6]], times: [-0.2, 0.15], bend: [1, 0.2, 0.3, 0.4] },
+  spin: { leg: true, points: [[0.16, 0.5, 0.12], [0.0, 1.14, 0.8], [-0.05, 0.85, 0.66]], times: [-0.14, 0.12], bend: [0.3, 0.6, 0.6, 0.3] },
+};
+const SPRING = 2.1, HOP = 3.9; // speed upwards of the first and the second jump, on top of the clip, in m/s
 const LIFT = 1.15, GRAB = 0.5; // seconds to take something, and when the hands close
 const OFFSET = [['x', 'vx'], ['z', 'vz'], ['yaw', 'vyaw']]; // how far a foot is from its place in the clip, and how fast that changes
 
@@ -103,7 +111,7 @@ export class Motion {
     this.low = (this.walk?.floor ?? 0.042 * this.size) + 0.027 * this.size;
     this.feet = [0, 1].map(() => ({ down: false, lock: new THREE.Vector3(), turn: 0, x: 0, z: 0, yaw: 0, y: 0, last: 0, step: 1, vx: 0, vz: 0, vyaw: 0, from: new THREE.Vector3(), turned: 0, normal: new THREE.Vector3(0, 1, 0), at: new THREE.Vector3(1e9, 0, 0), floor: 0, goal: new THREE.Vector3(), facing: new THREE.Quaternion() }));
     this.hands = [0, 1].map(() => ({ goal: null, at: new THREE.Vector3(), normal: null, k: 0 }));
-    this.springs = { pitch: new Spring(9, 0.85), roll: new Spring(9, 0.8), armPitch: new Spring(11, 0.38), armRoll: new Spring(11, 0.4), forePitch: new Spring(15, 0.35), headPitch: new Spring(13, 0.5), look: new Spring(9, 0.9), twist: new Spring(10, 0.5), sink: new Spring(13, 0.62), slope: new Spring(8, 1), pelvis: new Spring(20, 1) };
+    this.springs = { pitch: new Spring(9, 0.85), roll: new Spring(9, 0.8), armPitch: new Spring(11, 0.38), armRoll: new Spring(11, 0.4), forePitch: new Spring(15, 0.35), headPitch: new Spring(13, 0.5), look: new Spring(9, 0.9), twist: new Spring(10, 0.5), sink: new Spring(13, 0.62), aloft: new Spring(16, 1), sinking: new Spring(9, 1), squat: new Spring(9, 0.95), stoop: new Spring(9, 0.95), slope: new Spring(8, 1), pelvis: new Spring(20, 1) };
     this.world = new THREE.Matrix4(); this.inverse = new THREE.Matrix4();
     this.before = new THREE.Vector3(NaN, 0, 0);
     this.reset();
@@ -116,7 +124,7 @@ export class Motion {
     for (const s of Object.values(this.springs)) s.stop();
     for (const f of this.feet) { Object.assign(f, { down: false, x: 0, z: 0, yaw: 0, y: 0, step: 1, vx: 0, vz: 0, vyaw: 0 }); f.at.x = 1e9; }
     for (const s of [...this.slip, this.slipHips]) { s.x.set(0, 0, 0); s.v.set(0, 0, 0); }
-    Object.assign(this, { key: null, fresh: 0, real: 1, fall: 0, dropped: 0, recover: 0, side: 0, doll: null, goal: null, leg: 1, landed: false, lastSpeed: this.who.speed, lastHeading: this.who.heading, pace: 1, struck: null });
+    Object.assign(this, { key: null, fresh: 0, real: 1, fall: 0, dropped: 0, recover: 0, side: 0, doll: null, goal: null, climbing: null, leg: 1, landed: false, lastSpeed: this.who.speed, lastHeading: this.who.heading, pace: 1, struck: null });
   }
 
   /** True while the last update used this layer. */
@@ -169,9 +177,12 @@ export class Motion {
    * @param {THREE.Object3D} object within reach, in front of him; its origin is in the middle of its underside
    * @param {number[]} size width, height and depth in metres
    */
-  carry(object, size) {
+  carry(object, size, heading = this.who.heading) {
     if (!this.ok || this.load || !this.live || this.who.state !== 'free' || this.detail < 2) return false;
-    this.load = { object, size, t: 0, way: 1, held: false, at: new THREE.Vector3(), turn: new THREE.Quaternion(), to: null };
+    // he takes it by the two sides left and right of him, whichever way it lies
+    object.updateWorldMatrix(true, false); v0.set(0, 0, 1).transformDirection(object.matrixWorld);
+    const quarter = Math.round(wrap(Math.atan2(v0.x, v0.z) - heading) / (PI / 2));
+    this.load = { object, size: quarter % 2 ? [size[2], size[1], size[0]] : size, quarter: quarter * PI / 2, t: 0, way: 1, held: false, at: new THREE.Vector3(), turn: new THREE.Quaternion(), to: null };
     return true;
   }
   /** Put it back: on a point in the world, or on the floor in front of him. */
@@ -188,6 +199,48 @@ export class Motion {
   }
   /** What he has in his hands. */
   get carrying() { return this.load?.held ? this.load.object : null; }
+
+  /**
+   * Pull himself up on something, from the floor or out of a jump: palms on the edge, one knee up, then he stands on it.
+   * @param {THREE.Vector3} to where he will stand @param {THREE.Vector3} edge the nearest point of the edge, at the height of the top
+   */
+  climb(to, edge) {
+    const c = this.who, p = c.position;
+    if (!this.live || this.climbing || this.detail < 2 || !(c.state === 'free' || c.state === 'action' && c.current === 'Jump')) return false;
+    const way = new THREE.Vector3(to.x - p.x, 0, to.z - p.z).normalize(), up = this.height;
+    p.y += up; this.before.y += up; this.hopping = null; this.up = 0; this.goal = null; this.stance = null; this.fall = 0; this.drop();
+    c.state = 'free'; c.speed = 0;
+    this.climbing = { from: p.clone(), to: to.clone(), t: 0, all: 0.42 + 0.3 * clamp(to.y - p.y, 0, 1.6), heading: Math.atan2(way.x, way.z) };
+    ['Left', 'Right'].forEach((n, i) => this.hand(n, v0.copy(edge).addScaledVector(way, 0.07 * this.size).add(v1.set(way.z, 0, -way.x).multiplyScalar((i ? -0.2 : 0.2) * this.size)), Y));
+    this.hands.forEach((h) => { h.along = way.clone(); h.k = max(h.k, 0.35); });
+    return true;
+  }
+  #climbs(dt) {
+    const m = this.climbing, c = this.who; if (!m) return 0;
+    m.t = min(1, m.t + dt / m.all);
+    const up = ease((m.t - 0.06) / 0.62), on = ease((m.t - 0.42) / 0.58), p = c.position, y = p.y;
+    p.set(m.from.x + (m.to.x - m.from.x) * on, m.from.y + (m.to.y - m.from.y) * up, m.from.z + (m.to.z - m.from.z) * on);
+    this.before.copy(p); c.heading += wrap(m.heading - c.heading) * (1 - exp(-16 * dt));
+    if (m.t > 0.44) { this.hand('Left', null); this.hand('Right', null); }
+    if (m.t >= 1) { this.climbing = null; this.land(0.12); for (const f of this.feet) { f.at.x = 1e9; f.down = false; } }
+    const k = hump(m.t, 0.02, 0.42, 1), a = LEG[this.side], b = LEG[1 - this.side];
+    this.#turn(SPINE, 0.75 * k, 0, 0); this.#turn(SPINE2, 0.3 * k, 0, 0); this.#turn(HEAD, -0.6 * k, 0, 0);
+    this.#turn(a, -1.75 * hump(m.t, 0.12, 0.52, 1), 0, 0); this.#turn(a + 1, 2.0 * hump(m.t, 0.1, 0.45, 0.95), 0, 0);
+    this.#turn(b, 0.25 * k - 0.9 * hump(m.t, 0.5, 0.74, 1), 0, 0); this.#turn(b + 1, 0.5 * k + 1.2 * hump(m.t, 0.45, 0.72, 1), 0, 0);
+    return y;
+  }
+
+  /**
+   * Walk and stand lower: 'duck' bends under something at head height, 'crouch' goes down on bent knees, null stands up again.
+   * A jump, a fall or sitting down ends it.
+   */
+  posture(name = null) {
+    if (name && (!this.ok || !this.live || this.who.state !== 'free' || this.detail < 2)) return false;
+    this.stance = name;
+    return true;
+  }
+  /** How tall he is at the moment, as a part of his full height. */
+  get tall() { return !this.ok ? 1 : 1 - 0.17 * this.springs.stoop.x - 0.4 * this.springs.squat.x; }
 
   /** Landing: bend the knees and lose some speed. strength 0..1; jumps and falls call it by themselves. */
   land(strength) {
@@ -238,15 +291,18 @@ export class Motion {
     }
     this.before.copy(p); this.lastDt = dt;
     this.recover = max(0, this.recover - dt / 0.42);
-    this.pace = (1 - 0.5 * min(1, this.recover)) * (this.load && this.load.t < LIFT ? 0 : 1);
+    if (this.climbing && c.state !== 'free') { this.climbing = null; this.hand('Left', null); this.hand('Right', null); }
+    if (this.stance && c.state !== 'free') this.stance = null;
+    this.pace = (this.climbing ? 0 : 1) * (1 - 0.5 * min(1, this.recover)) * (this.stance === 'crouch' ? (c.running ? 0.36 : 0.62) : this.stance ? (c.running ? 0.5 : 0.85) : 1) * (this.load && this.load.t < LIFT ? 0 : 1);
     if (this.load && !(c.state === 'free' || c.state === 'approach' || c.state === 'action' && c.current === 'Jump')) this.drop();
 
     const key = `${c.state === 'action' || c.state === 'pose' || c.state === 'down' ? c.current : c.state === 'approach' ? 'free' : c.state}${c.starts}`;
     if (this.key !== null && key !== this.key) this.fresh = 2; // a cut: this frame takes over what was moving
     if (key !== this.key) {
       if (c.state === 'action' && c.current === 'HitReact') this.push(v0.set(-sin(c.heading), 0.15, -cos(c.heading)).multiplyScalar(2.6));
+      const b = c.blow; if (b && !this.goal && c.combo?.count && c.wish.lengthSq() < 0.01 && this.detail > 1) this.warp({ position: v0.set(c.position.x + sin(c.heading) * 0.16, 0, c.position.z + cos(c.heading) * 0.16), seconds: 0.22 });
       if (c.state === 'down') this.push(v0.set(sin(c.heading), 0, cos(c.heading)).multiplyScalar(c.speed * 0.8 - 1.2), { limp: 0.35 });
-      if (c.current === 'Jump' && c.state === 'action') { this.landed = false; this.hopping = null; }
+      if (c.current === 'Jump' && c.state === 'action') { this.landed = this.hopped = this.sprung = false; this.hopping = null; this.up = 0; }
     }
     this.key = key;
     return true;
@@ -254,7 +310,7 @@ export class Motion {
 
   /** The bare clips take over: whoever is sitting down still has to arrive on the seat. */
   #rest() {
-    const g = this.goal, c = this.who; this.goal = null; this.idle = true; this.hopping = null; this.lying = 0;
+    const g = this.goal, c = this.who; this.goal = null; this.idle = true; this.hopping = null; this.up = 0; this.lying = 0; if (this.climbing) { c.position.copy(this.climbing.to); this.climbing = null; this.hand('Left', null); this.hand('Right', null); }
     const o = this.load?.held ? this.load.object : this.loose?.object;
     if (this.load) this.drop();
     if (o) { this.loose = null; o.position.y = this.ground?.(o.position.x, o.position.z, c.position.y) ?? c.position.y; }
@@ -271,8 +327,28 @@ export class Motion {
   /** A second jump in the air, once per jump. A little too early counts as well: it waits until he has left the floor. */
   hop() {
     const c = this.who;
-    if (!this.live || this.hopping || c.state !== 'action' || c.current !== 'Jump' || c.actions.Jump.time > 0.88) return false;
-    this.hopping = { y: 0, v: 3.3, t: 0 };
+    if (!this.live || this.hopped || c.state !== 'action' || c.current !== 'Jump' || c.actions.Jump.time > 0.88) return false;
+    this.hopped = true;
+    this.hopping = { y: this.hopping?.y ?? 0, v: HOP, t: 0, kick: true }; this.sprung = true;
+    return true;
+  }
+
+  /** How high his feet are above `position` during a jump. What ends below them he can jump over, or land on. */
+  get height() { const c = this.who; return this.live && c.state === 'action' && c.current === 'Jump' ? (this.up ?? 0) * this.scale : 0; }
+
+  /**
+   * Tell him how high the ground or the thing under him is while he jumps: he lands there, and his path through the air does
+   * not change. Returns false when he is not jumping; then the caller moves `position.y`.
+   */
+  settle(y) {
+    const c = this.who, d = y - c.position.y;
+    if (!this.live || !(c.state === 'action' && c.current === 'Jump' || this.hopping)) return false;
+    if (abs(d) < 1e-4) return true;
+    this.hopping ??= { y: 0, v: clamp(this.rising ?? 0, -4, 0), t: 0, kick: false };
+    this.hopping.y -= d / this.size / this.scale; this.hopping.t = max(this.hopping.t, d < 0 ? 1e-3 : 0);
+    c.position.y = y; this.before.y += d; this.up = max(0, (this.up ?? 0) - d / this.scale);
+    this.bones[HIPS].position.y -= d / this.scale; // the pose of this frame may already be made: he stays where he was in the air
+    for (const f of this.feet) f.at.x = 1e9;
     return true;
   }
 
@@ -280,11 +356,12 @@ export class Motion {
   hang(t) {
     const h = this.hopping;
     if (h && (h.t || t > 0.42)) { // the clip waits at the top until the second jump comes down
-      const left = (h.v + sqrt(max(h.v * h.v + 19.6 * h.y, 0))) / 9.8;
-      if (left > 0.28 || h.v > 0) return clamp((0.64 - t) * 9, -1.6, 1.1);
+      const left = h.y > 0 || h.v > 0 ? (h.v + sqrt(max(h.v * h.v + 19.6 * h.y, 0))) / 9.8 : 0;
+      if (left > 0.28 || h.v > 0) return clamp((0.64 - t) * 9, h.kick ? -1.6 : 0.12, 1.1);
+      if (t > 0.6 && t < 0.9 && this.up < 0.03) return 2.6; // already standing on something: the landing starts now
       if (t < 0.9) return 1.05;
     }
-    if (t > 0.93 && !this.landed) { this.landed = true; this.land(h ? (this.who.speed > 2 ? 0.25 : 0.5) : 0.16 + 0.1 * min(1, this.who.speed / 3.9)); }
+    if (t > 0.93 && !this.landed) { this.landed = true; this.land(h ? clamp((this.fell ?? 0) / 9, 0.16, 0.75) * (this.who.speed > 2 ? 0.7 : 1) : 0.16 + 0.1 * min(1, this.who.speed / 3.9)); }
     return t < 0.24 ? 1.15 : t < 0.5 ? 1.25 : t < 0.9 ? 1.25 - 0.62 * hump(t, 0.5, 0.66, 0.84) : 1.1;
   }
 
@@ -327,8 +404,9 @@ export class Motion {
     const push = clamp((c.speed - this.lastSpeed) / dt, -14, 14), turn = clamp(wrap(c.heading - this.lastHeading) / dt, -9, 9), side = clamp(speed * turn, -16, 16);
     this.lastSpeed = c.speed; this.lastHeading = c.heading;
     const jump = c.current === 'Jump' && c.state === 'action' ? c.actions.Jump.time : 0;
-    const air = this.airborne || this.fall > 0 || (jump > 0.38 && jump < 0.9);
+    const air = this.airborne || this.climbing || this.fall > 0 || (jump > 0.38 && jump < 0.9);
     const walking = free ? 1 - c.weights.Idle : 0;
+    const rise = jump ? max(0, min(p[LEG[0] + 3].y, p[LEG[1] + 3].y) - this.low) : 0; // the feet in the clip
 
     // the feet as the clip wants them, before the body is moved
     if (this.detail > 1) this.#plan(dt, { free, air, walking, jump, turn });
@@ -346,6 +424,7 @@ export class Motion {
     const twist = S.twist.to(clamp(-turn * 0.022, -0.14, 0.14), dt);
     const sink = clamp(S.sink.to(0, dt), -0.34 * k, 0.03 * k);
 
+    const squat = S.squat.to(this.stance === 'crouch' ? 1 : 0, dt), stoop = S.stoop.to(this.stance === 'duck' ? 1 : 0, dt); this.low_ = squat;
     const chain = this.#chain();
     p[HIPS].x += -bend * 0.4 * p[HIPS].y; p[HIPS].z += lean * 0.3 * p[HIPS].y;
     const crouch = max(0, -sink / k);
@@ -359,23 +438,53 @@ export class Motion {
       const split = hump(jump, 0.33, 0.58, 0.92) * clamp((c.speed - 1.6) / 1.6, 0, 1), fwd = LEG[this.side], aft = LEG[1 - this.side];
       if (split) { this.#turn(fwd, -0.72 * split, 0, 0); this.#turn(fwd + 1, 0.62 * split, 0, 0); this.#turn(aft, 0.5 * split, 0, 0); this.#turn(aft + 1, 0.55 * split, 0, 0); }
     }
-    const hop = this.hopping;
+    if (jump > 0.36 && !this.sprung && !this.hopping?.kick) { this.sprung = true; this.hopping = { y: this.hopping?.y ?? 0, v: SPRING, t: 1e-3, kick: false }; } // off the floor
+    const hop = this.hopping, was = this.up ?? 0;
     if (hop) {
-      if (jump > 0.42 || hop.t) { hop.t += dt; hop.y = max(0, hop.y + hop.v * dt - 4.9 * dt * dt); hop.v -= 9.8 * dt; }
-      if (!jump && hop.y <= 0) this.hopping = null;
-      const tuck = hump(hop.t, 0, 0.2, 0.55), swing = hump(hop.t, 0, 0.14, 0.5);
+      if (jump > 0.42 || hop.t) {
+        hop.t += dt;
+        if (hop.y > 0 || hop.v > 0) { hop.y += hop.v * dt - 4.9 * dt * dt; hop.v -= 9.8 * dt; }
+        if (hop.y < -rise) { hop.y += (-rise - hop.y) * (1 - exp(-20 * dt)); hop.v = min(hop.v, 0); } // the feet are on it
+        else if (hop.y < 0 && hop.y > -0.02 && hop.v <= 0 && rise < 0.02) hop.y = 0;
+      }
+      if (!jump && hop.y <= 0) { hop.y *= exp(-20 * dt); if (hop.y > -0.004) this.hopping = null; }
+      const since = hop.kick ? hop.t : 9, tuck = hump(since, 0, 0.2, 0.55), swing = hump(since, 0, 0.14, 0.5);
       for (const u of LEG) { this.#turn(u, -0.85 * tuck, 0, 0); this.#turn(u + 1, 1.15 * tuck, 0, 0); }
       this.#turn(SPINE, 0.22 * tuck, 0, 0); this.#turn(ARM[0], -0.7 * swing, 0, 0.35 * swing); this.#turn(ARM[1], -0.7 * swing, 0, -0.35 * swing);
     }
+    // in the air: he opens up on the way up, hangs, then reaches for the floor; arms and legs never stop moving
+    const aloft = S.aloft.to(hop && (this.up ?? 0) > 0.12 ? min(1, (this.up ?? 0) * 2.2) : 0, dt), sinking = S.sinking.to(hop ? clamp(-hop.v / 4, -1, 1) : 0, dt);
+    if (aloft > 0.01) {
+      this.airtime = (this.airtime ?? 0) + dt;
+      const w = this.airtime * 7.5, ahead = clamp(c.speed / 3, 0, 1), rest = 1 - ahead, drop = max(0, sinking), rising = max(0, -sinking), armed = this.load ? 0 : aloft;
+      this.#turn(SPINE, aloft * (0.1 * drop - 0.1 * rising + 0.03 * sin(w * 0.5)), 0.05 * aloft * sin(w * 0.5), 0); this.#turn(HEAD, aloft * (0.2 * drop - 0.08 * rising), 0, 0);
+      ARM.forEach((u, i) => { const sign = i ? -1 : 1, turn = w * 0.8 + i * PI; this.#turn(u, armed * (-0.35 * rising + 0.22 * sin(turn)), 0, sign * armed * (0.55 * drop + 0.25 * rest + 0.16 * sin(turn + PI / 2))); this.#turn(u + 1, armed * (-0.25 - 0.15 * sin(turn)), 0, 0); });
+      LEG.forEach((u, i) => { const turn = w * 0.6 + (i === this.side ? 0 : PI), first = i === this.side ? 1 : 0.35; this.#turn(u, aloft * (0.16 * sin(turn) * (0.4 + 0.6 * ahead) - 0.34 * drop * first), 0, 0); this.#turn(u + 1, aloft * (0.18 * max(0, sin(turn + 1)) + 0.22 * drop * (1.1 - first)), 0, 0); });
+    } else this.airtime = 0;
+    this.up = jump || hop ? max(0, rise + (hop?.y ?? 0) * k) : 0; this.rising = (this.up - was) / dt; if (jump && this.up > 0.05) this.fell = max(0, -this.rising);
     if (this.fall) { const tuck = min(1, this.fall / 6); for (const u of LEG) { this.#turn(u, -0.3 * tuck, 0, 0); this.#turn(u + 1, 0.55 * tuck, 0, 0); } } // ready to take the blow
     const rest = jump || free ? 1 : 0.35;
     this.#turn(ARM[0], armPitch * rest, 0, armRoll * (air ? 1 : 0.8)); this.#turn(ARM[1], armPitch * rest, 0, armRoll * (air ? -1 : 0.8));
     this.#turn(ARM[0] + 1, -abs(fore) * 0.4 + fore * 0.6 * rest, 0, 0); this.#turn(ARM[1] + 1, -abs(fore) * 0.4 + fore * 0.6 * rest, 0, 0);
 
-    const stoop = this.#lift(dt);
-    if (this.detail > 1) this.#stand(dt, sink - 0.42 * k * stoop, air);
+    if (squat > 0.002 || stoop > 0.002) { // low: the back bends, the head still looks ahead, the arms hang in front
+      p[HIPS].z -= (0.13 * squat + 0.12 * stoop) * k; this.#spread(HIPS);
+      this.#turn(HIPS, 0.3 * squat + 0.25 * stoop, 0, 0); this.#turn(SPINE, 0.28 * squat + 0.36 * stoop, 0, 0); this.#turn(SPINE2, 0.14 * squat + 0.24 * stoop, 0, 0);
+      this.#turn(NECK, -0.3 * squat - 0.3 * stoop, 0, 0); this.#turn(HEAD, -0.3 * squat - 0.3 * stoop, 0, 0);
+      const arms = (this.load ? 0 : 1);
+      ARM.forEach((u, i) => { const sign = i ? -1 : 1; this.#turn(u, -(0.75 * squat + 0.45 * stoop) * arms, 0, 0.1 * sign * squat * arms); this.#turn(u + 1, -(1.0 * squat + 0.3 * stoop) * arms, 0, 0); });
+    }
+    this.#climbs(dt);
+    this.#windUp(dt);
+    const bow = this.#lift(dt);
+    if (this.detail > 1) this.#stand(dt, sink - (0.42 * max(bow, squat) + 0.07 * stoop) * k, air);
     if (hop) { p[HIPS].y += hop.y * k; this.#spread(HIPS); }
-    if (this.detail > 1) { this.#hold(dt); this.#reachOut(dt); }
+    if (this.detail > 1) {
+      this.#strikes(dt);
+      const b = c.state === 'action' ? c.blow : null, toe = (i) => p[LEG[i] + 3].y; // from one blow into the next he stays on the floor
+      if (b) { const gap = min(0.16 * k, min(toe(0), toe(1)) - this.low + 0.02 * k); if (gap > 0) { p[HIPS].y -= gap; this.#spread(HIPS); } }
+      this.#hold(dt); this.#reachOut(dt);
+    }
     this.#rests(dt);
     if (this.doll) this.#tumble(dt);
     this.#write();
@@ -436,16 +545,44 @@ export class Motion {
 
   /** Kinetic chain: power starts in the hips and passes through the waist to the chest, each a little later. First a small wind-up. */
   #chain() {
-    const c = this.who, out = { hips: 0, waist: 0, chest: 0 }, strike = c.striking ?? (c.state === 'action' && c.current === 'Punch' ? c.actions.Punch : null);
+    const c = this.who, out = { hips: 0, waist: 0, chest: 0 }, b = c.blow, strike = b?.kind === 'Punch' ? b : null;
     if (strike) {
       const t = strike.time - c.info.Punch.hit, beat = (late) => -0.5 * hump(t - late, -0.2, -0.11, -0.03) + hump(t - late, -0.1, -0.02, 0.24);
-      const big = c.striking ? 1.5 : 1; // on the move the clip of the legs gives no turn at all
+      const big = (c.striking ? 1.5 : 1) * (b.style ? 1.7 : 1) * (b.left ? -1 : 1); // on the move the clip of the legs gives no turn at all
       out.hips = 0.13 * big * beat(-0.05); out.waist = 0.1 * big * beat(-0.02); out.chest = 0.14 * big * beat(0.01);
-    } else if (c.state === 'action' && c.current === 'Kick') {
-      const t = c.actions.Kick.time - c.info.Kick.hit;
+    } else if (b?.kind === 'Kick') {
+      const t = b.time - c.info.Kick.hit;
       out.hips = 0.16 * (hump(t, -0.16, -0.03, 0.25) - 0.4 * hump(t, -0.34, -0.2, -0.1)); out.waist = -0.1 * hump(t, -0.13, 0.01, 0.28); out.chest = -0.2 * hump(t, -0.1, 0.04, 0.3);
+      if (b.left) for (const n in out) out[n] *= -1;
     }
     return out;
+  }
+
+  /** What the whole body does for the hooks, uppercuts and turning kicks of a combo. */
+  #windUp(dt) {
+    const c = this.who, b = c.blow; if (!b?.style) return;
+    const t = b.time - c.info[b.kind].hit, side = b.left ? 1 : -1;
+    if (b.style === 'hook') this.#turn(SPINE, 0.08 * hump(t, -0.2, 0, 0.3), 0, side * 0.12 * hump(t, -0.16, 0.02, 0.3));
+    if (b.style === 'upper') { const dip = hump(t, -0.24, -0.12, 0.02), rise = hump(t, -0.06, 0.05, 0.3); this.springs.sink.v -= dip * 9 * dt * this.size; this.#turn(SPINE, 0.35 * dip - 0.14 * rise, 0, -side * 0.15 * dip); }
+    if (b.style === 'round' || b.style === 'spin') {
+      const open = hump(t, -0.22, 0.02, 0.4), round = b.style === 'round';
+      this.#turn(HIPS, -0.1 * open, -side * (round ? 0.55 : 0.2) * open, 0); this.#turn(SPINE, -0.12 * open, side * 0.2 * open, -side * (round ? 0.34 : 0.2) * open); this.#turn(HEAD, 0.1 * open, side * 0.3 * open, side * 0.2 * open);
+      ARM.forEach((u, i) => { const s = i ? -1 : 1; this.#turn(u, 0, 0, s * 0.35 * open); });
+      if (!round) { const turned = ease((t + 0.31) / 0.33) * 2 * PI, more = turned - (this.turned ?? 0); if (more > 0 && more < 3) c.heading -= side * more; this.turned = turned >= 2 * PI - 1e-3 ? 2 * PI : turned; }
+    }
+  }
+  /** The path of the fist or the foot. */
+  #strikes() {
+    const c = this.who, b = c.blow, way = b?.style && PATHS[b.style];
+    if (!way) { this.turned = 0; return; }
+    const t = b.time - c.info[b.kind].hit, k = this.size, side = b.left ? 1 : -1, { p } = this, [t0, t1] = way.times;
+    const much = ease((t - t0 + 0.1) / 0.1) * (1 - ease((t - t1 + 0.02) / 0.18)); if (much <= 0) return;
+    const [from, hit, past] = way.points, part = t < 0 ? clamp((t - t0) / -t0, 0, 1) : clamp(t / t1, 0, 1), e = t < 0 ? part * part * (1.6 - 0.6 * part) : 1 - (1 - part) ** 2, one = t < 0 ? from : hit, two = t < 0 ? hit : past;
+    const a = (way.leg ? LEG : ARM)[b.left ? 0 : 1], goal = new THREE.Vector3(side * (one[0] + (two[0] - one[0]) * e), one[1] + (two[1] - one[1]) * e, one[2] + (two[2] - one[2]) * e).multiplyScalar(k);
+    if (way.leg) goal.y += p[HIPS].y - this.clipHips.y; else goal.add(v0.set(p[SPINE2].x, p[SPINE2].y - 1.22 * k, p[SPINE2].z));
+    goal.lerp(p[a + 2], 1 - much);
+    this.#limb(a, goal, v5.set(side * way.bend[0], way.bend[1], way.bend[2]), way.bend[3] * much);
+    if (!way.leg) this.q[a + 2].slerp(this.q[a + 1], much * 0.8);
   }
 
   /** Floor height and slope under a foot, asked again only after the foot has moved. */
@@ -548,7 +685,7 @@ export class Motion {
    */
   #leg(a, goal) {
     const { p, bones } = this, b = a + 1, c = a + 2, upper = bones[b].position.length(), lower = bones[c].position.length(), all = upper + lower, soft = all * 0.03;
-    const old = v5.subVectors(p[c], p[a]).normalize(), side = v2.subVectors(p[b], p[a]); side.addScaledVector(old, -side.dot(old)).addScaledVector(Z, 0.03 * this.size);
+    const old = v5.subVectors(p[c], p[a]).normalize(), side = v2.subVectors(p[b], p[a]); side.addScaledVector(old, -side.dot(old)).addScaledVector(Z, 0.03 * this.size).addScaledVector(X, (a === LEG[0] ? 1 : -1) * 0.03 * this.size * (this.low_ ?? 0));
     const way = v1.subVectors(goal, p[a]); let far = way.length(); way.normalize();
     if (far > all - soft) far = all - soft * exp(-(far - all + soft) / soft);
     far = clamp(far, abs(upper - lower) + 0.01, all * 0.9995);
@@ -596,7 +733,7 @@ export class Motion {
     if (first && l.way < 0) { // in front of him, on the floor
       const c = this.who, far = (0.3 + l.size[2] / 2) * this.size; l.at.copy(l.to ?? v0.set(c.position.x + sin(c.heading) * far, c.position.y, c.position.z + cos(c.heading) * far));
       if (!l.to && this.ground) { const y = this.ground(l.at.x, l.at.z, c.position.y); if (Number.isFinite(y) && abs(y - c.position.y) < 0.6) l.at.y = y; }
-      l.turn.setFromAxisAngle(Y, c.heading);
+      l.turn.setFromAxisAngle(Y, c.heading + l.quarter);
     }
     if (l.t >= LIFT) { if (l.way < 0) this.load = null; return 0; }
     const low = clamp((0.72 * this.size - (v0.copy(l.at).applyMatrix4(this.inverse).y + l.size[1] * 0.4)) / (0.6 * this.size), 0, 1); // from a table he hardly bends
@@ -615,13 +752,12 @@ export class Motion {
     const l = this.load; if (!l) return;
     const { p } = this, k = this.size, [w, h, d] = l.size, e = l.t >= LIFT ? 1 : ease((l.t - GRAB) / (LIFT - GRAB - 0.1)), up = l.way > 0 ? e : l.t < GRAB ? 1 - ease(l.t / GRAB) : 0;
     const home = new THREE.Vector3(0, p[SPINE2].y - 0.16 * k - h * 0.5, max(p[SPINE2].z, p[HIPS].z) + 0.17 * k + d / 2).applyMatrix4(this.world);
-    const at = l.at.clone().lerp(home, up), turn = l.turn.clone().slerp(q0.setFromAxisAngle(Y, this.who.heading), up);
+    const at = l.at.clone().lerp(home, up), turn = l.turn.clone().slerp(q0.setFromAxisAngle(Y, this.who.heading + l.quarter), up);
     if (l.way > 0 && l.t >= GRAB) l.held = true;
     const mine = l.held && !(l.way < 0 && l.t > GRAB + 0.06);
     if (l.held || l.way < 0) { const parent = l.object.parent; l.object.position.copy(at); l.object.quaternion.copy(turn); if (parent) { parent.updateWorldMatrix(true, false); parent.worldToLocal(l.object.position); l.object.quaternion.premultiply(parent.getWorldQuaternion(q0).invert()); } }
     if (l.way < 0 && !mine) { this.hand('Left', null); this.hand('Right', null); return; }
-    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(turn), ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(turn), left = v0.set(cos(this.who.heading), 0, -sin(this.who.heading));
-    if (side.dot(left) < 0) { side.negate(); ahead.negate(); }
+    const facing = turn.clone().multiply(q1.setFromAxisAngle(Y, -l.quarter)), side = new THREE.Vector3(1, 0, 0).applyQuaternion(facing), ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(facing);
     ['Left', 'Right'].forEach((n, i) => { const s = i ? -1 : 1, q = at.clone().addScaledVector(side, s * w / 2); q.y += h * 0.38; this.hand(n, q, side.clone().multiplyScalar(s)); this.hands[i].along = ahead.clone().addScaledVector(Y, -0.25).normalize(); });
   }
 

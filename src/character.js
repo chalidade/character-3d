@@ -61,6 +61,20 @@ export const EXPRESSIONS = {
   smug: { smileL: 0.85, browUpR: 0.8, browDownL: 0.2, squint: 0.25 },
   wink: { blinkR: 1, smileR: 0.7, smile: 0.25, browDownR: 0.35 },
 };
+/** The blows of a combo after the first one. */
+const STYLES = { Punch2: { left: true }, Punch3: { style: 'hook' }, Punch4: { left: true, style: 'upper' }, Kick2: { left: true }, Kick3: { style: 'round' }, Kick4: { left: true, style: 'spin' } };
+const mirrors = new WeakMap(); // by clip, shared by everybody who uses it
+/** The same movement with left and right exchanged. The bones of these models rest without a turn, so it is only signs. */
+function mirrored(clip) {
+  if (!mirrors.has(clip)) {
+    mirrors.set(clip, new THREE.AnimationClip(`${clip.name}Left`, clip.duration, clip.tracks.map((t) => {
+      const turn = t.name.endsWith('.quaternion'), values = t.values.slice();
+      if (turn) for (let i = 0; i < values.length; i += 4) { values[i + 1] *= -1; values[i + 2] *= -1; } else if (t.name.endsWith('.position')) for (let i = 0; i < values.length; i += 3) values[i] *= -1;
+      return new t.constructor(t.name.replace(/^(Left|Right)/, (s) => (s === 'Left' ? 'Right' : 'Left')), t.times, values);
+    })));
+  }
+  return mirrors.get(clip).clone();
+}
 const ACTIVITY_FACE = { Wave: 'happy', Dance: 'happy', Punch: 'angry', Kick: 'angry', HitReact: 'surprised', Fall: 'surprised', Lying: 'sad', HandsUp: 'surprised', Scold: 'angry', Cheer: 'happy', Offer: 'happy', Selfie: 'happy', Peace: 'happy' };
 const HANDS = /^(Ride|Drive|Pedal|HandsUp)/; // no hand left for a bag
 const ROUGH = /^(Punch|Kick|HitReact|Fall|Lying|GetUp|Ride|Drive|Pedal)/; // not lent to children
@@ -174,6 +188,9 @@ export class Character extends THREE.EventDispatcher {
     });
   }
 
+  /** The running one-shot without the number of its variant: 'Punch' for every punch of a combo. */
+  get kind() { return this.info[this.current]?.kind ?? this.current; }
+
   get position() { return this.object.position; }
   get heading() { return this.object.rotation.y; }
   set heading(a) { this.object.rotation.y = a; }
@@ -181,7 +198,7 @@ export class Character extends THREE.EventDispatcher {
   /** What he is doing, for a HUD or game logic. */
   get activity() {
     if (this.striking) return 'Punch';
-    if (this.state === 'action') return this.current;
+    if (this.state === 'action') return this.kind;
     if (this.state === 'sitting') return 'SitIdle';
     if (this.state === 'sitDown') return 'SitDown';
     if (this.state === 'standUp') return 'StandUp';
@@ -208,10 +225,10 @@ export class Character extends THREE.EventDispatcher {
     if (this.state === 'sitting') this.stand();
     else if (this.state === 'down') this.getUp();
     else if (this.state === 'approach' || this.state === 'pose') this.state = 'free';
-    else if (this.state === 'action' && this.current === 'Punch' && this.actions.PunchUpper) { // the arms go on by themselves
-      this.#strike(this.actions.Punch.time);
+    else if (this.state === 'action' && this.kind === 'Punch' && this.actions.PunchUpper) { // the arms go on by themselves
+      this.#strike(this.actions[this.current].time, this.current);
       this.state = 'free';
-    } else if (this.state === 'action' && this.current !== 'Jump' && this.current !== 'Kick') this.state = 'free';
+    } else if (this.state === 'action' && this.current !== 'Jump' && this.kind !== 'Kick') this.state = 'free';
   }
 
   /** Jump, standing or on the run. Once more in the air is a double jump, for a character with a Motion. */
@@ -234,17 +251,45 @@ export class Character extends THREE.EventDispatcher {
   eat() { return this.#play('Eat'); }
 
   /**
-   * Hit and kick with the right hand and foot. They land `info.Punch.hit` and `info.Kick.hit` seconds in.
-   * Both work on the move, and he can hit in the middle of a kick.
+   * Hit and kick. They land `info.Punch.hit` and `info.Kick.hit` seconds in. Both work on the move, and he can hit in the
+   * middle of a kick. With a Motion, asking again during or right after a blow makes a combo of different ones: straight
+   * right, straight left, hook, uppercut; front kick right and left, roundhouse, spinning back kick. Mix them freely.
    */
-  punch() {
-    const busy = this.state === 'action' && this.current === 'Kick';
-    if (!this.actions.PunchUpper || !(busy || (this.state === 'free' && !this.floating && !this.crawling && this.wish.length() > 0.1))) return this.#play('Punch');
-    this.spinLeft = 0;
-    this.#strike(0);
+  punch() { return this.#blow('Punch'); }
+  kick() { return this.#blow('Kick'); }
+  #blow(kind) {
+    if (!this.actions[kind]) return false;
+    const now = this.blow, fancy = this.motion?.live && this.motion.detail > 1;
+    if (fancy && now && now.time < this.info[now.kind].hit + 0.1) { this.queued = kind; return true; } // it follows as soon as this one has landed
+    if (!fancy || !this.combo || this.clock > this.combo.until) this.combo = { Punch: 0, Kick: 0, count: 0, until: 0 };
+    const n = fancy ? this.combo[kind]++ % 4 : 0, name = this.#variant(kind, n), at = this.combo.count ? 0.06 : 0;
+    const busy = this.state === 'action' && this.kind === 'Kick' && kind === 'Punch' && !(fancy && now);
+    if (kind === 'Punch' && this.actions.PunchUpper && (busy || (this.state === 'free' && !this.floating && !this.crawling && this.wish.length() > 0.1))) { this.spinLeft = 0; this.#strike(at, name); } else {
+      if (!this.#play(name, at)) return false;
+      if (this.striking) { this.striking.stop(); this.striking = null; }
+    }
+    this.actions[name].timeScale = this.combo.count ? 1.12 : 1;
+    this.combo.count++; this.combo.until = this.clock + 1.2;
+    this.queued = null;
     return true;
   }
-  kick() { return this.#play('Kick'); }
+  /** The blow he is giving: kind, style, whether it is the left hand or foot, and how far it is in seconds. */
+  get blow() {
+    if (this.striking) return { kind: 'Punch', ...STYLES[this.struck] ?? {}, time: this.striking.time };
+    const kind = this.kind;
+    return this.state === 'action' && (kind === 'Punch' || kind === 'Kick') && this.actions[this.current].time < this.info[this.current].duration - 0.05 ? { kind, ...STYLES[this.current] ?? {}, time: this.actions[this.current].time } : null;
+  }
+  /** The n-th blow of a combo; the left ones are the recorded movement in a mirror. */
+  #variant(kind, n) {
+    if (!n) return kind;
+    const name = kind + (n + 1); if (this.actions[name]) return name;
+    const own = this.clips.find((c) => c.name === kind), clip = STYLES[name].left ? mirrored(own) : own.clone(); clip.name = name;
+    const add = (c, to) => { const a = this.actions[to] = this.mixer.clipAction(c).setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; };
+    add(clip, name).play().setEffectiveWeight(0);
+    this.info[name] = { ...this.info[kind], kind }; this.weights[name] = 0;
+    if (kind === 'Punch') add(new THREE.AnimationClip(`${name}Upper`, clip.duration, clip.tracks.filter((t) => UPPER.test(t.name))), `${name}Upper`);
+    return name;
+  }
   /** Stagger back from a blow. */
   hit() { return this.#play('HitReact'); }
 
@@ -418,8 +463,10 @@ export class Character extends THREE.EventDispatcher {
   }
 
   /** The punch of the upper body alone, on top of whatever the legs do. */
-  #strike(at) {
-    this.striking = this.actions.PunchUpper;
+  #strike(at, name = 'Punch') {
+    this.striking?.stop();
+    this.struck = name;
+    this.striking = this.actions[`${name}Upper`];
     this.striking.reset().play();
     this.striking.time = at;
     this.striking.setEffectiveWeight(0);
@@ -432,6 +479,7 @@ export class Character extends THREE.EventDispatcher {
 
   update(dt) {
     dt = Math.min(dt, 0.1);
+    if (this.queued) { const b = this.blow; if (!b || b.time >= this.info[b.kind].hit + 0.1) { const next = this.queued; this.queued = null; if (this.state === 'free' || this.state === 'action' && this.current !== 'Jump') this.#blow(next); } }
     const motion = this.motion?.begin(dt) ? this.motion : null;
     let target = 0;
     let face = null;
@@ -462,10 +510,10 @@ export class Character extends THREE.EventDispatcher {
           this.state = 'sitDown';
         }
       }
-    } else if (this.state === 'free' || this.current === 'Jump' || (this.state === 'action' && this.current === 'Kick')) {
+    } else if (this.state === 'free' || this.current === 'Jump' || (this.state === 'action' && this.kind === 'Kick')) {
       const k = this.wish.length();
       if (k > 0.1) {
-        target = k * (this.current === 'Kick' && this.state === 'action' ? this.pace.walk * 0.7 : this.crawling ? this.info.Crawl.speed * 1.5 : this.floating && this.info.Float.speed ? this.info.Float.speed * (this.running ? 1.6 : 1) : this.running ? this.pace.run : this.pace.walk);
+        target = k * (this.kind === 'Kick' && this.state === 'action' ? this.pace.walk * 0.7 : this.crawling ? this.info.Crawl.speed * 1.5 : this.floating && this.info.Float.speed ? this.info.Float.speed * (this.running ? 1.6 : 1) : this.running ? this.pace.run : this.pace.walk);
         face = Math.atan2(this.wish.x, this.wish.z);
       }
     }

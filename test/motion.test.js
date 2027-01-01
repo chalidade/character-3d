@@ -130,6 +130,41 @@ test('carrying: bends down, lifts, walks with it in both hands, and puts it down
 
 test('lying down no elbow or foot stays in the air', () => { const c = make(); c.fall(); run(c, 2.5); for (const s of ['Left', 'Right']) { assert.ok(at(c, `${s}ForeArm`).y < 0.17); assert.ok(at(c, `${s}Foot`).y < 0.11); } });
 
+test('jumping onto something: he lands on it, and his body makes no jump in the air', () => {
+  for (const H of [0.35, 0.8]) {
+    const c = make(), top = (z) => (z > 2.2 && z < 4 ? H : 0); c.move(0, 1, true); run(c, 0.4); let n = 0, was = null, on = false;
+    for (let i = 0; i < 150; i++) {
+      if (c.position.z > 1.2 && !n) { c.jump(); n = 1; } if (n && n++ === 14 && H > 0.5) c.jump();
+      c.update(1 / 60); const feet = c.position.y + c.motion.height; if (top(c.position.z) > feet + 0.2) c.position.z = 2.2;
+      if (!c.motion.settle(top(c.position.z) <= feet + 0.2 ? top(c.position.z) : 0)) c.position.y = Math.max(top(c.position.z), c.position.y - 0.1);
+      on ||= c.position.y === H; const y = at(c, 'Hips').y; if (was !== null) assert.ok(Math.abs(y - was) < 0.17, `hips ${was.toFixed(2)} to ${y.toFixed(2)}`); was = y;
+    }
+    assert.ok(on, `stood at ${H}`); assert.equal(c.state, 'free'); sane(c);
+  }
+});
+
+test('ducking and crouching: lower head, slower steps, feet stay on the floor, up again for a jump', () => {
+  const head = {}; for (const name of [null, 'duck', 'crouch']) { const c = make(); c.motion.posture(name); run(c, 1); c.move(0, 1); run(c, 2, () => { for (const s of ['Left', 'Right']) assert.ok(at(c, `${s}ToeBase`).y > -0.01); }); head[name] = [at(c, 'Head').y, c.speed]; sane(c); }
+  assert.ok(head.duck[0] < head.null[0] - 0.12 && head.crouch[0] < head.duck[0] - 0.15); assert.ok(head.crouch[1] < head.duck[1] && head.duck[1] < head.null[1]);
+  const c = make(); c.motion.posture('crouch'); run(c, 1); c.jump(); run(c, 0.2); assert.equal(c.motion.stance, null);
+});
+
+test('climbing: both palms on the edge, and he ends exactly where he should', () => {
+  const c = make(), to = new THREE.Vector3(0, 1.1, 0.75); c.motion.ground = () => c.position.y; run(c, 0.2); assert.ok(c.motion.climb(to, new THREE.Vector3(0, 1.1, 0.4)));
+  run(c, 0.2); for (const s of ['Left', 'Right']) assert.ok(Math.abs(at(c, `${s}HandMiddle1`).y - 1.1) < 0.12, `${at(c, `${s}HandMiddle1`).y}`);
+  run(c, 1); assert.ok(c.position.distanceTo(to) < 1e-6); assert.equal(c.motion.climbing, null); sane(c);
+});
+
+test('combo: four different punches and four different kicks, left and right in turn; alone it stays the first one', () => {
+  for (const kind of ['Punch', 'Kick']) {
+    const c = make(), hit = c.info[kind].hit, seen = [], ends = [], what = (n) => (kind === 'Punch' ? `${n}HandMiddle1` : `${n}Foot`);
+    for (let n = 0; n < 4; n++) { assert.ok(c[kind.toLowerCase()]()); let far = { z: 0 }; run(c, hit + 0.13, () => { for (const s of ['Left', 'Right']) { const p = c.object.worldToLocal(at(c, what(s))); if (p.z > far.z && c.blow?.time > hit - 0.08) far = { z: p.z, s, y: p.y }; } }); seen.push(c.current); ends.push(far); }
+    assert.equal(new Set(seen).size, 4, seen.join()); assert.deepEqual(ends.map((e) => e.s), ['Right', 'Left', 'Right', 'Left'], kind); for (const e of ends) assert.ok(e.z > 0.3, `${kind} reaches ${e.z}`);
+    assert.equal(c.activity, kind); run(c, 2.5); assert.equal(c.state, 'free'); c[kind.toLowerCase()](); assert.equal(c.current, kind); sane(c);
+  }
+  const plain = make(null); plain.punch(); run(plain, 0.2); plain.punch(); assert.equal(plain.current, 'Punch'); // without the layer nothing changed
+});
+
 test('ragdoll: a blow throws the chest back and the muscles bring it home', () => {
   const c = make(), b = make(null); let far = 0; c.hit(); b.hit();
   for (let i = 0; i < 60; i++) { c.update(1 / 60); b.update(1 / 60); far = Math.max(far, at(c, 'Spine2').distanceTo(at(b, 'Spine2'))); sane(c); }
