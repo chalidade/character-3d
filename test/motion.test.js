@@ -101,6 +101,35 @@ test('a kerb taken at once is not a fall, and sitting down arrives even when the
   d.motion.paused = true; d.update(1 / 60); assert.ok(Math.hypot(d.position.x - to.x, d.position.z - to.z) < 0.02); assert.equal(d.heading, 1);
 });
 
+test('knees bend forwards and never snap, at any speed of the stick', () => {
+  for (const [name, drive] of Object.entries({ slow: () => [0, 0.4], stick: (t) => [0, 0.55 + 0.4 * Math.sin(t * 3)], stop: (t) => [0, t % 1.6 < 0.9 ? 1 : 0], back: (t) => [0, t % 1.8 < 0.9 ? 1 : -1], run: (t) => [0, 1, t % 1.5 < 0.7] })) {
+    const c = make(); let was = null, speed = null;
+    for (let i = 0; i < 240; i++) {
+      c.move(...drive(i / 30)); c.update(1 / 30); c.object.updateMatrixWorld(true);
+      const [hip, knee, foot] = ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map((n) => c.object.worldToLocal(at(c, n)));
+      const t = (hip.y - knee.y) / (hip.y - foot.y); assert.ok(knee.z > hip.z + (foot.z - hip.z) * t - 0.01, `${name}: knee bends back at ${(i / 30).toFixed(2)} s`);
+      if (was) { const v = knee.clone().sub(was).multiplyScalar(30); if (speed) assert.ok(v.distanceTo(speed) < 4.5, `${name}: knee snaps at ${(i / 30).toFixed(2)} s, ${v.distanceTo(speed).toFixed(1)} m/s`); speed = v; }
+      was = knee;
+    }
+  }
+});
+
+test('double jump: higher, only once, and he comes down', () => {
+  const top = (twice) => { const c = make(); c.move(0, 1, true); run(c, 1); c.jump(); let y = 0, second; for (let i = 0; i < 150; i++) { c.update(1 / 60); if (i === 15 && twice) { second = c.jump(); assert.equal(c.jump(), false); } y = Math.max(y, at(c, 'Hips').y); } assert.equal(second, twice || undefined); assert.equal(c.state, 'free'); assert.equal(c.motion.hopping, null); sane(c); return y; };
+  assert.ok(top(true) > top(false) + 0.35);
+});
+
+test('carrying: bends down, lifts, walks with it in both hands, and puts it down; a blow makes him drop it', () => {
+  const c = make(), box = new THREE.Object3D(), size = [0.36, 0.26, 0.28]; box.position.set(0, 0, 0.45);
+  assert.ok(c.motion.carry(box, size)); let low = 2; for (let i = 0; i < 72; i++) { c.update(1 / 60); low = Math.min(low, at(c, 'Head').y); } assert.ok(low < 1.25, `head at ${low}`);
+  c.move(0, 1); run(c, 1.5); assert.equal(c.motion.carrying, box); assert.ok(box.position.y > 0.8 && box.position.z > c.position.z + 0.2);
+  for (const s of ['Left', 'Right']) assert.ok(Math.abs(Math.abs(at(c, `${s}HandMiddle1`).x - box.position.x) - 0.18) < 0.06);
+  c.move(0, 0); run(c, 0.6); assert.ok(c.motion.putDown()); run(c, 1.4); assert.equal(c.motion.load, null); assert.ok(Math.abs(box.position.y) < 1e-6);
+  c.motion.carry(box, size); run(c, 1.3); c.hit(); run(c, 1); assert.equal(c.motion.carrying, null); assert.ok(Math.abs(box.position.y) < 1e-6);
+});
+
+test('lying down no elbow or foot stays in the air', () => { const c = make(); c.fall(); run(c, 2.5); for (const s of ['Left', 'Right']) { assert.ok(at(c, `${s}ForeArm`).y < 0.17); assert.ok(at(c, `${s}Foot`).y < 0.11); } });
+
 test('ragdoll: a blow throws the chest back and the muscles bring it home', () => {
   const c = make(), b = make(null); let far = 0; c.hit(); b.hit();
   for (let i = 0; i < 60; i++) { c.update(1 / 60); b.update(1 / 60); far = Math.max(far, at(c, 'Spine2').distanceTo(at(b, 'Spine2'))); sane(c); }
