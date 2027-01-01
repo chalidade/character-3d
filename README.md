@@ -146,11 +146,12 @@ pemuda.update(dt);
 | Dapat uang dari iklan atau langganan di game dan aplikasimu | Mengunggah asetnya ke toko aset untuk dijual |
 | Membuat video, film, atau iklan berbayar yang menampilkan asetnya | Memasukkan asetnya ke paket model atau template berbayar |
 | Memakainya di pekerjaan klien yang dibayar | Mengganti warna atau bentuknya, lalu menjual modelnya |
-| Membagikan asetnya gratis, dengan lisensi dan kreditnya | Mengaku sebagai pembuat asetnya |
+| Membagikan asetnya gratis, dengan lisensi dan kreditnya | Menjual mainan atau patung cetak 3D dari modelnya tanpa izin |
+| Mencetak 3D modelnya untuk dipakai sendiri | Mengaku sebagai pembuat asetnya |
 
-**Cara gampang mengingatnya:** kalau yang dibeli orang adalah karya jadimu, boleh. Kalau yang dibeli adalah file 3D-nya, tidak boleh.
+**Cara gampang mengingatnya:** kalau yang dibeli orang adalah karya jadimu, boleh. Kalau yang dibeli adalah file 3D-nya, tidak boleh. Satu pengecualian: barang cetak 3D dari modelnya, misalnya mainan, baru boleh dijual setelah dapat izin.
 
-Tidak ada royalti dan tidak perlu minta izin. Cukup tulis kredit ini di tempat yang terlihat, misalnya layar kredit atau deskripsi:
+Tidak ada royalti, dan selain untuk menjual barang cetak 3D tidak perlu minta izin. Cukup tulis kredit ini di tempat yang terlihat, misalnya layar kredit atau deskripsi:
 
 ```text
 Aset 3D oleh chalidade, https://github.com/chalidade/character-3d

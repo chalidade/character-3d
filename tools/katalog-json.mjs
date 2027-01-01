@@ -11,7 +11,7 @@ const MODUL = { Character: 'src/character.js', Vehicle: 'src/vehicle.js', Buildi
 export function katalog(root = new URL('..', import.meta.url)) {
   return {
     nama: 'character-3d', halaman: PAGE, repo: 'https://github.com/chalidade/character-3d', panduan: `${RAW}AGENTS.md`,
-    lisensi: 'Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya. Lengkapnya di LICENSE.md.',
+    lisensi: 'Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya. Menjual barang cetak 3D dari modelnya perlu izin. Lengkapnya di LICENSE.md.',
     kredit: 'Aset 3D oleh chalidade, https://github.com/chalidade/character-3d',
     jenis: JENIS, modul: MODUL,
     aset: KATALOG.filter((k) => k.file).map((k) => {
