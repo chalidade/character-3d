@@ -4,6 +4,9 @@ import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { Character } from '../src/character.js';
 import { Motion } from '../src/motion.js';
+import { Fight, Hurtboxes, shapes } from '../src/fight.js';
+import { denser } from '../src/skin.js';
+import { Sway } from '../src/sway.js';
 
 const file = await readFile(new URL('../assets/character.glb', import.meta.url));
 const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()), data = file.subarray(28 + file.readUInt32LE(12));
@@ -211,10 +214,10 @@ test('supple skin: every joint is also there as a turn and a place, and that is 
   new Motion(c); c.object.scale.setScalar(0.8); c.kick(); run(c, 0.4); c.object.updateMatrixWorld(true); const s = mesh.skeleton; s.update();
   const d = s.boneMatrices, from = d.length / 2, p = new THREE.Vector3(0.1, 0.9, 0.2);
   for (let i = 0; i < s.bones.length; i++) {
-    const k = from + i * 16, q = new THREE.Quaternion(d[k], d[k + 1], d[k + 2], d[k + 3]), e = new THREE.Quaternion(d[k + 4], d[k + 5], d[k + 6], d[k + 7]).multiply(q.clone().conjugate());
-    const one = p.clone().multiplyScalar(d[from + 8]).applyQuaternion(q).add(new THREE.Vector3(e.x, e.y, e.z).multiplyScalar(2)), two = p.clone().applyMatrix4(new THREE.Matrix4().fromArray(d, i * 16)); assert.ok(one.distanceTo(two) < 1e-4, `bone ${i}`);
+    const k = from + 4 + i * 20, q = new THREE.Quaternion(d[k], d[k + 1], d[k + 2], d[k + 3]), e = new THREE.Quaternion(d[k + 4], d[k + 5], d[k + 6], d[k + 7]).multiply(q.clone().conjugate());
+    const one = p.clone().multiplyScalar(d[from]).applyQuaternion(q).add(new THREE.Vector3(e.x, e.y, e.z).multiplyScalar(2)), two = p.clone().applyMatrix4(new THREE.Matrix4().fromArray(d, i * 16)); assert.ok(one.distanceTo(two) < 1e-4, `bone ${i}`);
   }
-  assert.ok(d[from + 9] > 7); c.motion.enabled = false; run(c, 0.1); s.update(); assert.equal(d[from + 9], 0);
+  assert.ok(d[from + 1] > 7); c.motion.enabled = false; run(c, 0.1); s.update(); assert.equal(d[from + 1], 0);
 });
 
 test('ragdoll: a blow throws the chest back and the muscles bring it home', () => {
@@ -229,4 +232,63 @@ test('paused or switched off it leaves the clip alone', () => {
   c.move(0, 1); run(c, 1); c.move(0, 0); c.motion.paused = true; run(c, 2); run(b, 3); same();
   c.motion.paused = false; c.motion.enabled = false; run(c, 1); same();
   const bare = new Character({ scene: new THREE.Group(), animations: clips.map((k) => Object.assign(new THREE.AnimationClip(k.name, k.duration, []), { userData: k.userData })) }); assert.equal(new Motion(bare).ok, false); bare.move(0, 1); run(bare, 0.5); assert.ok(bare.speed > 1);
+});
+
+/** Two people with a body: a tube of skin round every limb, so that there is something to measure. */
+function dressed() {
+  const c = make(null), bones = []; c.object.traverse((o) => { if (o.isBone) bones.push(o); }); c.object.updateMatrixWorld(true);
+  const pos = [], idx = [], wgt = [], tri = [], tube = (name, to, r, x = 1) => {
+    const i = bones.findIndex((b) => b.name === name), from = bones[i].getWorldPosition(new THREE.Vector3()), end = typeof to === 'string' ? c.object.getObjectByName(to).getWorldPosition(new THREE.Vector3()) : from.clone().add(to), q = new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, end.clone().sub(from).normalize());
+    for (let k = 0; k <= 8; k++) for (let a = 0; a < 12; a++) { const p = new THREE.Vector3(Math.cos(a / 6 * Math.PI) * r * x, 0, Math.sin(a / 6 * Math.PI) * r).applyQuaternion(q).add(from.clone().lerp(end, k / 8)); if (k < 8) { const u = pos.length / 3, v = u - a + (a + 1) % 12; tri.push(u, v, u + 12, v, v + 12, u + 12); } pos.push(...p); idx.push(i, 0, 0, 0); wgt.push(1, 0, 0, 0); }
+  };
+  for (const s of ['Left', 'Right']) { tube(`${s}Arm`, `${s}ForeArm`, 0.05); tube(`${s}ForeArm`, `${s}Hand`, 0.04); tube(`${s}UpLeg`, `${s}Leg`, 0.08); tube(`${s}Leg`, `${s}Foot`, 0.055); }
+  tube('Head', new THREE.Vector3(0, 0.2, 0.02), 0.09); tube('Spine2', 'Neck', 0.11, 1.5); tube('Spine1', 'Spine2', 0.11, 1.4); tube('Hips', 'Spine', 0.12, 1.4);
+  const g = new THREE.BufferGeometry(); g.setIndex(tri); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wgt, 4));
+  const mesh = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial()); mesh.material.name = 'Clothes'; c.object.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones)); new Motion(c); return c;
+}
+const ring = (far) => { const a = dressed(), b = dressed(); b.position.z = far; b.heading = Math.PI; const fight = new Fight([a, b]), hits = []; fight.addEventListener('hit', (e) => hits.push(Object.assign(e, { gap: Math.hypot(e.point.x - e.who.position.x, e.point.z - e.who.position.z) }))); for (let i = 0; i < 20; i++) fight.update(1 / 60); return { a, b, fight, hits }; };
+
+test('hurtboxes are as thick as the body, each on its own joint', () => {
+  const h = new Hurtboxes(dressed()).follow().list, of = (n) => h.find((o) => o.name === n); assert.equal(h.length, 12);
+  for (const [n, r] of [['LeftArm', 0.05], ['RightForeArm', 0.04], ['LeftUpLeg', 0.08], ['Head', 0.09]]) assert.ok(Math.abs(of(n).thick - r) < 0.012, `${n} ${of(n).thick}`);
+});
+
+test('every blow of a combo lands once, on the body it is aimed at, and both stand still for a moment', () => {
+  for (const kind of ['punch', 'kick']) for (const fps of [60, 30]) {
+    const { a, b, fight, hits } = ring(1.3); let still = 0, last = null;
+    for (let i = 0; i < 3.6 * fps; i++) { if (hits.length < 4 && i % Math.round(fps / 8) === 0 && (a.combo?.[kind === 'punch' ? 'Punch' : 'Kick'] ?? 0) < 4) a[kind](); fight.update(1 / fps); sane(a); sane(b); const t = b.object.getObjectByName('LeftForeArm').quaternion.toArray().join(); if (t === last) still++; last = t; }
+    assert.equal(hits.length, 4, `${kind} at ${fps}: ${hits.map((h) => h.blow)}`); assert.ok(still >= 2, 'freeze frames');
+    for (const h of hits) assert.ok(h.by === a && h.who === b && h.gap < 0.6, `${h.blow} ${h.gap}`);
+    assert.ok(b.position.z > 1.35, 'thrown back'); assert.ok(a.position.z > 0.1, 'and followed');
+  }
+});
+
+test('a blow at nobody, or at somebody out of reach, hits nothing', () => {
+  const { a, fight, hits } = ring(3.4); a.punch(); for (let i = 0; i < 60; i++) fight.update(1 / 60); a.kick(); for (let i = 0; i < 60; i++) fight.update(1 / 60); assert.equal(hits.length, 0);
+});
+
+test('in a kick the weight stays above the foot he stands on', () => {
+  const c = make(); c.kick(); run(c, 0.33); const f = at(c, 'LeftFoot'), m = c.motion.com; assert.ok(Math.hypot(m.x - f.x, m.z - f.z) < 0.16, `${m.x - f.x} ${m.z - f.z}`); assert.ok(f.y < 0.14);
+});
+
+test('guard: both fists in front of the chin, and they go down again', () => {
+  const c = make(); c.motion.ready = true; run(c, 1); const head = at(c, 'Head').y; for (const s of ['Left', 'Right']) { const h = at(c, `${s}Hand`); assert.ok(Math.abs(h.y - head) < 0.2 && h.z > 0.15, `${s} ${h.y - head} ${h.z}`); } c.motion.ready = false; run(c, 1.5); assert.ok(at(c, 'LeftHand').y < 1);
+});
+
+test('more points at the joints, and the shape stays the same', () => {
+  const g = new THREE.PlaneGeometry(0.2, 1, 2, 10), n = g.attributes.position.count, at_ = new Uint16Array(n * 4), w = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const k = THREE.MathUtils.smoothstep(g.attributes.position.getY(i), -0.15, 0.15); at_[i * 4 + 1] = 1; w[i * 4] = 1 - k; w[i * 4 + 1] = k; }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(at_, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); const o = new THREE.SkinnedMesh(g, new THREE.MeshBasicMaterial()), before = g.index.count / 3, more = denser(o);
+  const h = o.geometry, area = (x) => { let s = 0; const t = new THREE.Triangle(); for (let i = 0; i < x.index.count; i += 3) { t.setFromAttributeAndIndices(x.attributes.position, x.index.getX(i), x.index.getX(i + 1), x.index.getX(i + 2)); s += t.getArea(); } return s; };
+  assert.ok(more > 4 && h.index.count / 3 === before + more); assert.ok(Math.abs(area(h) - area(g)) < 1e-6);
+  for (let i = 0; i < h.attributes.position.count; i++) assert.ok(Math.abs([0, 1, 2, 3].reduce((s, k) => s + h.attributes.skinWeight.getComponent(i, k), 0) - 1) < 1e-5);
+});
+
+test('cloth comes after the body and comes to rest', () => {
+  const c = dressed(), s = new Sway(c.object, c.motion.skin); assert.ok(s.joints.length > 2); let far = 0; const go = (t) => run(c, t, () => { c.object.updateMatrixWorld(true); s.update(1 / 60); far = Math.max(far, ...s.joints.map((j) => j.out.length())); });
+  c.move(0, 1, true); go(1); assert.ok(far > 0.02 && far < 0.086, far); c.move(0, 0); go(2); assert.ok(Math.max(...s.joints.map((j) => j.out.length())) < 0.02);
+});
+
+test('distance between two line pieces', () => {
+  const v = (...a) => new THREE.Vector3(...a), p = v(), q = v(); assert.ok(Math.abs(shapes.between(v(0, 0, 0), v(1, 0, 0), v(0.5, 1, -1), v(0.5, 1, 1), p, q) - 1) < 1e-9); assert.ok(Math.abs(shapes.between(v(0, 0, 0), v(1, 0, 0), v(2, 0, 0), v(3, 0, 0), p, q) - 1) < 1e-9);
 });

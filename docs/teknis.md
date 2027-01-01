@@ -103,6 +103,34 @@ bangku.topAt(x, z, tinggiKaki + 0.2);                                       // p
 bangku.clear(mata, arah, 5);                                                // jarak bebas untuk kamera
 ```
 
+### Berkelahi (`Fight`)
+
+```js
+import { Fight } from './aset-3d/src/fight.js';
+import { Sway } from './aset-3d/src/sway.js';
+
+const laga = new Fight([pemain, lawan]);          // dua-duanya sudah punya Motion
+laga.addEventListener('hit', (e) => suara(e.blow)); // e.by, e.who, e.part, e.point, e.force, e.guarded; isi e.down = true supaya dia jatuh
+const kain = new Sway(pemain.object, pemain.motion.skin);
+
+laga.update(dt);  // menggantikan pemain.update(dt) dan lawan.update(dt)
+kain.update(dt);
+pemain.motion.ready = Boolean(laga.near(pemain, 3)); // kuda-kuda
+```
+
+| Hal | Hasilnya |
+| --- | --- |
+| Silhouette | Satu garis dari kaki belakang sampai kepalan; kuda-kuda badan menyamping; di demo kamera melihat dari samping |
+| Deformation topology | `denser(orang.object)` dari `src/skin.js` menambah baris titik di sendi, bentuk diamnya tetap |
+| Center of gravity | Saat menendang, pinggul bergeser sampai titik berat ada di atas kaki tumpuan |
+| Anticipation, follow-through | Ancang-ancang lambat, pukulan cepat, badan lewat sedikit lalu kembali |
+| Smear, scale distortion | Kepalan dan kaki yang cepat meninggalkan jejak dan membesar sesaat; bagian yang kena tertekan |
+| Freeze frame | Keduanya berhenti 0,05 sampai 0,14 detik, tergantung kerasnya |
+| IK/FK switching | Gerakan rekaman berpindah ke titik sasaran menjelang kena, lalu kembali (`motion.aim`) |
+| Cloth, hair | Ujung baju, lengan, celana, dan rambut menyusul badan. Dihitung di kartu grafis, sekitar sepuluh pegas per orang |
+| Hitbox, hurtbox | 12 hurtbox per orang, diukur dari bentuk badannya; hitbox cuma di kepalan atau kaki, cuma aktif sekitar saat kena. `FightView` menggambarnya |
+| Root motion | Tiap serangan melangkah sejauh yang dibutuhkan, kaki belakang menyusul |
+
 Yang lain:
 
 - `motion.blocked(x, z, dt, jarak)` dipanggil setelah tabrakan dengan pergeseran akibat dinding. Orangnya berhenti melangkah di tempat dan menaruh tangan di dinding. `jarak(arah)` memberi jarak ke dinding, atau `null`.
