@@ -76,8 +76,21 @@ Setelah itu `orang.update(dt)` mengurus semuanya. Yang dikerjakan:
 
 Gerakan tambahan:
 
+- **Mendarat di atas benda:** selagi melompat, `motion.height` adalah tinggi kakinya di atas `position.y`. Beri tahu tinggi lantai atau benda di bawahnya dengan `motion.settle(y)` setiap frame: dia mendarat di situ tanpa tersentak. Nilainya `false` kalau dia tidak sedang melompat.
+- **Memanjat:** `motion.climb(tujuan, tepi)`: telapak di tepi benda, satu lutut naik, lalu berdiri di `tujuan`.
+- **Menunduk dan jongkok:** `motion.posture('duck')`, `motion.posture('crouch')`, `motion.posture(null)`. Jalannya ikut pelan, dan `motion.tall` bagian tinggi badan yang tersisa.
+- **Kombo:** panggil `orang.punch()` atau `orang.kick()` lagi selagi atau sesaat sesudah serangan sebelumnya. Urutannya: lurus kanan, lurus kiri, hook, uppercut; tendangan depan kanan, kiri, tendangan samping, tendangan putar. Boleh dicampur. Yang kiri dicerminkan dari gerakan yang sama, jadi tidak ada berkas tambahan. `orang.blow` berisi serangan yang sedang berjalan.
 - **Lompat dua kali:** panggil `orang.jump()` sekali lagi selagi di udara. Lompat sambil lari sudah termasuk: `orang.move(x, z, true)` lalu `orang.jump()`.
 - **Membawa benda:** `motion.carry(benda, [lebar, tinggi, tebal])` membuat orangnya jongkok, mengangkat, dan membawanya dengan dua tangan. `motion.putDown()` menaruhnya, `motion.drop()` menjatuhkannya, `motion.carrying` benda yang sedang dipegang. Titik asal benda ada di tengah alasnya, dan orangnya berdiri di depannya.
+
+Benda yang padat diukur dari bentuk yang terlihat dengan `src/solid.js`, untuk apa saja sampai setinggi 3,2 meter:
+
+```js
+const bangku = new Solid(benda);
+bangku.keepOut(orang.position, 0.24, tinggiKaki, 1.6 * orang.motion.tall); // tidak bisa ditembus
+bangku.topAt(x, z, tinggiKaki + 0.2);                                       // permukaan yang bisa dipijak, atau null
+bangku.clear(mata, arah, 5);                                                // jarak bebas untuk kamera
+```
 
 Yang lain:
 

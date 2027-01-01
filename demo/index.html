@@ -60,6 +60,10 @@
   #tabs svg { width: 20px; height: 20px; }
   #near { position: fixed; left: 50%; bottom: calc(168px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 20px 6px 16px; border-radius: 24px; background: var(--pop); color: #151613; font-weight: 700; white-space: nowrap; }
   #thumb, #less { display: none; }
+  #run { position: fixed; left: 50%; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 18px; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #run button { min-height: 40px; padding: 0 14px; border-radius: 13px; background: rgba(255, 255, 255, .14); color: #fff; }
+  #run.done { background: #1f7a4d; }
+  .touch.sheet #run { display: none; }
 
   #stick { position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%;
     background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); color: rgba(255, 255, 255, .6); touch-action: none; user-select: none; -webkit-user-select: none; display: none; }
@@ -73,6 +77,8 @@
   .touch kbd { display: none; }
   .touch #thumb { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 14px; }
   .touch #thumb button, .touch #near { display: grid; justify-items: center; align-content: center; gap: 1px; width: 62px; height: 62px; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 1px var(--rim); font-size: 12px; font-weight: 600; line-height: 1.15; }
+  .touch #thumb button[aria-pressed="true"] { background: #fff; color: #12181c; }
+  .touch #thumb #low { position: absolute; right: 98px; bottom: 76px; }
   .touch #thumb #main { width: 84px; height: 84px; font-size: 13px; }
   .touch #thumb button:active { transform: scale(.94); }
   .touch #near { left: auto; transform: none; right: calc(29px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); background: var(--pop); color: #151613; box-shadow: none; }
@@ -237,10 +243,12 @@
   <button id="open" aria-label="Buka pustaka aset"><img id="face" alt="" width="46" height="46"><span><b id="name"></b><small id="status" aria-live="polite">Diam</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
   <p id="tip"></p>
 </div>
+<div id="run" hidden><b></b><span></span><button id="again">Ulang dari titik terakhir</button></div>
 <button id="near" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="17" r="3"/><circle cx="18.500" cy="17" r="3"/><path d="M8.500 17h5.500l3-7h-3M5 11.500h6l2.500 5.500M16.800 10.500l1.700 6.500"/></svg><span>Naik <i></i></span></button>
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 132 132"><path d="M60 14l6-6 6 6M60 118l6 6 6-6M14 60l-6 6 6 6M118 60l6 6-6 6"/></svg><div id="knob"></div></div>
 <div id="thumb">
   <button id="more" aria-expanded="false" aria-controls="dock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Aksi</span></button>
+  <button id="low" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.500" cy="6" r="2"/><path d="M13 9l-4 3.500 5 2-1.500 5.500M9 12.500L6.500 16l3 4.500M13 9.500l4.500 3"/></svg><span>Jongkok</span></button>
   <button id="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></svg><span>Lompat</span></button>
 </div>
 <div id="dock">
@@ -249,6 +257,9 @@
     <button data-do="run" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="M6 10.5L10 7.5l4 1 2.5 3.5H20M13 8.5l-3 6 4 2.5V22M10 14.500l-2 4H4"/></svg><span>Lari</span><kbd>Shift</kbd></button>
     <button data-do="natural" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M12.500 8L11 14l4 2.500V21M11 14l-3.500 7M8 11.500L12.500 8l4 3M3.500 8c1.300-1 1.300-2.500 0-3.500M20.500 15c-1.300 1-1.300 2.500 0 3.500"/></svg><span>Gerak alami</span></button>
     <button data-do="carry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.500l7-3.500 7 3.500v8L12 21l-7-3.500zM5 9.500l7 3.500 7-3.500M12 13v8M12 1.500v3M10 3l2-1.500L14 3"/></svg><span>Angkat</span><kbd>Enter</kbd></button>
+    <button data-do="duck" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.500" cy="8" r="2"/><path d="M14.500 8.500L9 9.500v5.500l3 2v4.500M9 15l-2.500 6.500M14 9l1.500 4.500"/></svg><span>Menunduk</span><kbd>X</kbd></button>
+    <button data-do="crouch" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.500" cy="6" r="2"/><path d="M13 9l-4 3.500 5 2-1.500 5.500M9 12.500L6.500 16l3 4.500M13 9.500l4.500 3"/></svg><span>Jongkok</span><kbd>C</kbd></button>
+    <button data-do="arena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-5h5v5M8 20v-9h6v9M14 20V6h7v14M2 20h20M17.500 6V2l3 1.300-3 1.200"/></svg><span>Tantangan</span><kbd>\</kbd></button>
     <button data-do="sit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.500" cy="4.500" r="2"/><path d="M9.500 8.500V15H16v6M9.500 11.500H14M5.500 10v11M5.500 17.500H12"/></svg><span>Duduk</span><kbd>E</kbd></button>
     <button data-do="clothes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3.500L3 7l2 4 2.500-1.200V20.500h9V9.800L19 11l2-4-5.500-3.500a3.600 3.600 0 0 1-7 0z"/></svg><span>Ganti baju</span><kbd>0</kbd></button>
     <button data-do="use" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500v8M7 6.500a7.500 7.500 0 1010 0"/></svg><span>Pakai</span><kbd>P</kbd></button>
@@ -259,8 +270,8 @@
     <button data-do="wave"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="6.500" r="2"/><path d="M11 10.500V16l-2.500 5M11 16l2.500 5M11 11.500l5-1.500 1.500-5M11 11.500L7 15M19.500 3l1.200 1.200M20 7h1.500"/></svg><span>Lambai</span><kbd>1</kbd></button>
     <button data-do="dance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/></svg><span>Joget</span><kbd>2</kbd></button>
     <button data-do="scold" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="5.500" r="2"/><path d="M9 8.500V21M9 12l8-3M17 9l2.500-.500M9 11.500L5.500 14 9 16M15.500 3l1 2M19.500 4l-1.500 1.500"/></svg><span>Marah-marah</span><kbd>Z</kbd></button>
-    <button data-do="cheer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="5.500" r="2"/><path d="M10 9v12M10 11l6-5M14 3.500l5 5M16 2l5 5M14 3.500L16 2M19 8.500L21 7M10 11l-4 5"/></svg><span>Angkat ijazah</span><kbd>X</kbd></button>
-    <button data-do="salute" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="5.500" r="2"/><path d="M11 9v12M11 11H4.500L9 5M11 11l4 5"/></svg><span>Hormat</span><kbd>C</kbd></button>
+    <button data-do="cheer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="5.500" r="2"/><path d="M10 9v12M10 11l6-5M14 3.500l5 5M16 2l5 5M14 3.500L16 2M19 8.500L21 7M10 11l-4 5"/></svg><span>Angkat ijazah</span><kbd>=</kbd></button>
+    <button data-do="salute" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="5.500" r="2"/><path d="M11 9v12M11 11H4.500L9 5M11 11l4 5"/></svg><span>Hormat</span><kbd>-</kbd></button>
     <button data-do="direct" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="5.500" r="2"/><path d="M11 9v12M11 11H5V4M11 11h9M17.500 8.500L20 11l-2.500 2.500"/></svg><span>Atur parkir</span><kbd>V</kbd></button>
     <button data-do="phone" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.500h8v19H8zM11 18.500h2"/></svg><span>Menelepon</span><kbd>N</kbd></button>
     <button data-do="count" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h15v9H3zM6 6h15v9M10.500 11.500a2 2 0 100 4 2 2 0 000-4z"/></svg><span>Hitung uang</span><kbd>M</kbd></button>

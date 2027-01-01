@@ -8,6 +8,7 @@ Catatan teknis per kelompok: apa yang bisa bergerak, dibuka, atau dinyalakan, da
 - `assets/motor-matic-ramping.glb`, `motor-anti-banjir.glb`, `motor-ojek-paket.glb`: matic ramping untuk macet, bebek trail anti banjir, dan motor ojek dengan tas kirim.
 - `src/character.js`: kontrol siap pakai untuk three.js.
 - `src/motion.js`: lapisan gerak alami di atas klip (lihat [teknis.md](teknis.md)).
+- `src/solid.js`: membuat benda tidak bisa ditembus dan bisa dinaiki, diukur dari bentuknya.
 - `assets/motor-polisi.glb`: motor polisi. `use()` menyalakan lampu biru dan merah bergantian; bunyi sirene di demo ada di `demo/sirene.js`.
 - `assets/sound-horeg.glb`: pikap yang menarik gandengan sound horeg. `use()` menyalakan pertunjukan lampu dan layar, `tempo` mengatur ketukannya, `beat` bisa disamakan dengan musik, dan gandengan ikut berbelok lewat node `Trailer`.
 - `assets/spbu.glb`, `reklame-jam.glb`, dan lapak lain di kelompok "Lapak dan papan": gambar iklannya memakai material bernama `Iklan`, jadi mudah diganti. Jam di papan reklame menunjukkan waktu sebenarnya (`showTime()` untuk waktu lain).
