@@ -10,6 +10,7 @@ Catatan teknis per kelompok: apa yang bisa bergerak, dibuka, atau dinyalakan, da
 - `assets/motor-polisi.glb`: motor polisi. `use()` menyalakan lampu biru dan merah bergantian; bunyi sirene di demo ada di `demo/sirene.js`.
 - `assets/sound-horeg.glb`: pikap yang menarik gandengan sound horeg. `use()` menyalakan pertunjukan lampu dan layar, `tempo` mengatur ketukannya, `beat` bisa disamakan dengan musik, dan gandengan ikut berbelok lewat node `Trailer`.
 - `assets/spbu.glb`, `reklame-jam.glb`, dan lapak lain di kelompok "Lapak dan papan": gambar iklannya memakai material bernama `Iklan`, jadi mudah diganti. Jam di papan reklame menunjukkan waktu sebenarnya (`showTime()` untuk waktu lain).
+- `web/`: seluruh pustaka dalam satu skrip, untuk halaman yang tidak boleh mengambil file, misalnya pratinjau Claude web. Dibuat dengan `node tools/paket.mjs`; lihat [claude-web.md](claude-web.md).
 - `src/vehicle.js`: kontrol kendaraan untuk three.js.
 - `src/building.js`: bangunan yang bisa didatangi: dinding, tangga, dan bendera berkibar.
 - `src/materials.js`: pori kulit, cahaya yang menembus kulit, kilau rambut dan mata, serta anyaman kain. Dipasang otomatis oleh `Character.load()`.

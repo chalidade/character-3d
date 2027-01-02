@@ -1,6 +1,6 @@
 // Smaller copies of the models for the demo page that look the same: JPEG pictures get a tighter code for the same pixels, places are
 // rounded to 0.03 mm and directions to 0.01 degrees, numbers are laid out so that they compress better, what several models share is kept once, and the rest is compressed.
-// demo/pak.js puts a model together again. The models in assets/ stay as they are.
+// src/susun.js and demo/pak.js put a model together again. The models in assets/ stay as they are.
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { execFile } from 'node:child_process';
-import { shuffle } from '../demo/pak.js';
+import { shuffle } from '../src/susun.js';
 
 const SMALLEST = 30000; // a shared part under this size is not worth a download of its own
 const zip = promisify(gzip), hash = (b) => createHash('sha1').update(b).digest('hex').slice(0, 16);

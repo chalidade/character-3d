@@ -1,0 +1,80 @@
+# Panduan character-3d untuk AI di browser (Claude di claude.ai, juga paket gratis)
+
+Kamu akan membuat SATU halaman HTML 3D yang memakai aset dari https://github.com/chalidade/character-3d (506 aset khas Indonesia).
+Pratinjau artifact memblokir fetch ke situs mana pun. Jadi JANGAN memakai fetch, GLTFLoader, atau link raw.githubusercontent.com di halaman. Jangan membuat model sendiri dari kotak dan bola kalau asetnya ada di daftar bawah.
+
+## Cara membuatnya (butuh alat terminal/bash)
+
+1. Ambil alatnya, kecil, tidak mengunduh semua aset:
+   git clone -q --depth 1 --filter=blob:none --sparse https://github.com/chalidade/character-3d && git -C character-3d sparse-checkout set web tools src
+2. Tulis halaman.html seperti contoh di bawah. Baris <script src="pakai.js"></script> harus ada persis begitu.
+3. Rakit, supaya semua kode dan model masuk ke dalam halamannya:
+   node character-3d/tools/satu-halaman.mjs halaman.html jadi.html
+4. Berikan jadi.html ke pengguna sebagai file HTML hasil (di Claude: simpan di /mnt/user-data/outputs/ lalu tampilkan filenya). Jangan membuka atau menyalin isi jadi.html ke obrolan, ukurannya beberapa MB.
+
+Pakai paling banyak sekitar 8 aset per halaman supaya tetap ringan. Kalau perlu mengubah sesuatu, ubah halaman.html lalu rakit lagi.
+
+Kalau kamu tidak punya alat terminal, katakan ke pengguna: nyalakan "Code execution and file creation" di Settings > Capabilities, lalu kirim ulang pesannya.
+
+## Contoh lengkap
+
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Di depan warung</title></head>
+<body>
+<script src="pakai.js"></script>
+<script type="module">
+const { panggung, muat } = Character3D;
+const dunia = panggung();                       // langit, matahari, tanah, kamera, kredit
+const [pemuda, tini, motor, warung] = await Promise.all(['pemuda', 'bu-tini', 'motor-matic', 'warung-bu-tini'].map((id) => muat(id)));
+warung.position.set(0, 0, -7);
+motor.position.set(3, 0, 0);
+tini.position.set(-1.6, 0, 0);
+dunia.scene.add(pemuda.object, tini.object, motor.object, warung.object);
+tini.wave();
+dunia.setiap((dt) => { motor.update(dt); warung.update(dt); tini.update(dt); });
+dunia.mainkan(pemuda, { halangan: [warung] });  // WASD/panah, Shift lari, Spasi lompat, geser untuk melihat, sentuh di HP
+</script>
+</body></html>
+
+## Kalau pengguna melampirkan file karakter sendiri (.glb)
+
+Salin filenya ke sebelah halaman.html (di Claude, lampiran ada di /mnt/user-data/uploads/), beri nama pendek seperti budi.glb, lalu tulis muat('./budi.glb').
+Karakter itu bisa semua yang bisa dilakukan orang di daftar: jalan, lari, lompat, melambai, naik motor. Halamannya harus dirakit dengan satu-halaman.mjs.
+Filenya milik pengguna dan bisa memuat wajah orang sungguhan. Jangan mengunggahnya ke tempat lain.
+
+## Yang tersedia
+
+- Character3D berisi: THREE (three.js lengkap), panggung(), muat(id), cari('motor') untuk mencari id.
+- Tulis id aset sebagai teks utuh di kode, misalnya 'motor-matic'. Jangan merangkainya dari potongan.
+- Jangan memuat three.js lagi dari tempat lain. Ambil dari Character3D.THREE.
+- panggung({ langit: '#a9d4f5', tanah: '#8f9a7a' }) mengembalikan { scene, camera, renderer, sun, ground, setiap(fn), mainkan(orang, { jarak, halangan }), lihat(benda) }. Pakai salah satu: mainkan() untuk pemain, lihat() untuk memamerkan satu benda.
+- Satuan meter. Semua menghadap ke +z. Posisi: benda.position. Arah: benda.heading (radian). Objek untuk scene: benda.object.
+- Panggil update(dt) tiap frame untuk semua benda yang dimuat, KECUALI orang yang dipakai di mainkan().
+- Orang, hantu, hewan: move(x, z, lari), jump(), wave(), dance(), punch(), kick(), sit(kursi), stand(), express('happy' | 'sad' | 'angry' | 'surprised'), talk(detik), act('NamaKlip'). Hantu: float(). Yang tidak punya gerakannya mengembalikan false.
+- Kendaraan: parked = false, speed (meter per detik), steer (-1 kanan sampai 1 kiri), use() untuk sirene atau lampu, update(dt, pengendara).
+  Naik: masukkan dulu orangnya ke scene (scene.add), BARU orang.ride(motor.body, 'RideScooter', motor.info.seat), karena ride() menempelkannya ke motor. Turun: orang.leave(). Klip lain: RideTrail (motor trail), Pedal (becak), Drive (mobil).
+  Yang mengendarai tetap perlu orang.update(dt), setelah motor.update(dt, orang). Jangan pakai mainkan() untuk orang yang sedang naik.
+- Bangunan dan perabot: use() membuka atau menyalakan, seats (tempat duduk untuk sit), keepOut(titik) supaya tidak tembus dinding, lights = 1 untuk lampu malam.
+- Kredit "Aset 3D oleh chalidade" tampil otomatis di pojok. Jangan dihapus, itu syarat lisensinya. Gratis dan boleh komersial, tetapi aset 3D-nya tidak boleh dijual.
+
+## Daftar id
+
+karakter: pemuda ranger bapak-koko bapak-rompi pengemudi-ojol mbak-hijab ibu-mukena mbak-rambut-panjang pegawai-negeri polisi-lalu-lintas pengantar-makanan pria-batik karyawan pria-bertato pria-topi karyawati mbak-pink mbak-bergo mbak-kemeja ibu-kos bu-tini bayi kakek-darmo dodi bang-rompal bang-jek bang-udin mandor-gino pak-hansip wisudawan wisudawati manusia-silver tukang-parkir anak-sd-cepak anak-sd-poni anak-sd-kuncir anak-sd-bob ibu bapak-petani om-gun pencopet anak-sma ibu-belanja mbak-kaus-garis mbak-hijab-cokelat mbak-kebaya mbak-kardigan-biru mbak-kardigan-pink mbak-sweter-biru mbak-rajut-krem mbak-terakota mbak-jamu mbak-kaus-hitam mbak-mustard bapak-kuli pemulung adik pegawai-berkas pegawai-hijab maling anak-matematika streamer-game spg-stand spb-stand penjaga-kopi penjaga-pesanan preman-jalanan bandar-togel copet-pria copet-wanita maling-malam kru-dapur-marun kru-dapur-merah perampok-topeng preman-penagih maling-panjat perampok-bandana bandar-judi bos-mafia tangan-kanan-mafia freekitiew pawang-hujan pekerja-apd
+
+baju: pemuda-surjan pemuda-pns pemuda-sma pemuda-pedagang pemuda-ojol pemuda-satpam pemuda-kuli pemuda-batik pemuda-komuter pemuda-koko pemuda-pramuka
+
+hantu: pocong kuntilanak tuyul-klasik tuyul-gaib tuyul-maling buto-ijo-klasik buto-ijo-raksasa buto-ijo-hutan genderuwo-hutan suster-ngesot-klasik suster-ngesot-perban suster-ngesot-gaib genderuwo-beringin genderuwo-pendekar banaspati-kepala banaspati-merangkak banaspati-raksasa pembunuh-jubah pembunuh-taktis pembunuh-compang biarawati-retak biarawati-cakar biarawati-bayangan jeruk-purut-jubah jeruk-purut-penjaga jeruk-purut-kabut kuyang-klasik kuyang-cahaya kuyang-legenda rangda-calonarang rangda-pura rangda-murka kuntilanak-sobek
+
+hewan: kucing-oren anjing-kampung anjing-kintamani anjing-hitam anak-anjing sapi-bali sapi-po sapi-limosin kambing-kacang kambing-etawa anak-kambing ayam-jago ayam-betina anak-ayam-krem anak-ayam-belang anak-ayam-kuning bebek-jawa bebek-putih anak-bebek burung-gereja burung-perkutut burung-kutilang ular-sanca ular-naga ular-kobra ular-king-kobra ular-kobra-jawa ular-hijau ular-welang komodo buaya biawak bunglon-hijau tokek cicak cicak-terbang penyu-hijau kura-kura-kotak kura-kura-darat
+
+kendaraan: motor-matic motor-trail motor-sport motor-polisi motor-patroli motor-bebek-standar motor-bebek-pedagang motor-bebek-harian motor-matic-ramping motor-anti-banjir motor-ojek-paket motor-sate-keliling becak mobil-hatchback mobil-keluarga angkot-biru angkot-merah bus-kuning bus-putih sound-horeg pikap-bak pikap-terpal pikap-warung mobil-lcgc mobil-kotak mobil-hatchback-merah mobil-listrik-mini mobil-crossover-retro mobil-suv mobil-mpv-besar mobil-kabin-ganda mobil-keluarga-putih angkot-hijau pikap-biru-tua mobil-polisi mobil-ambulans mobil-damkar mobil-boks sepeda-onthel sepeda-jengki sepeda-angkut sepeda-lipat sepeda-gunung sepeda-bmx sepeda-balap
+
+bangunan: kantor-polisi menara-kaca kantor-tiga-lantai spbu warung-bu-tini warteg kedai-kopi minimarket sekolah-sd puskesmas kantor-lurah masjid-kampung rental-mobil bengkel-tanpa-papan simpul-transit halte-bis terminal-penumpang pangkalan-ojol toko-lama ruko-4-lantai kos-kosan ruko-hook ruko-sempit-rolling-door ruko-sempit-kanopi-seng ruko-sempit-balkon rumah-kampung-tradisional rumah-kampung-semi-permanen rumah-kampung-modern rumah-ibu markas-pinjol rumah-padat-kampung rumah-padat-moderen jpo rumah-gang-bata rumah-gang-kayu rumah-gang-warung kuburan-kampung gapura-makam makam-beratap makam-cungkup rumah-angker-belanda rumah-angker-kampung rumah-angker-kota bengkel-tambal-ban cuci-motor-steam cuci-motor-hidrolik cuci-motor-24-jam toko-ahli-kunci kios-pangkas-rambut barbershop warung-madura warung-madura-pom warung-madura-gubuk warung-kelontong toko-kelontong-pojok warung-teras warung-penyetan warteg-bahari minimarket-sebelah minimarket-sebelah-kafe minimarket-sebelah-ruko minimarket-seberang minimarket-seberang-kafe minimarket-seberang-ruko restoran-bistro-industrial restoran-nusantara restoran-kaca-kayu restoran-lantatur kafe-sangrai kafe-taman-kaca kafe-ruko rumah-makan-padang restoran-joglo-saung kafe-joglo kafe-rumah-gadang kafe-bambu ruang-tamu-sederhana ruang-tamu-kampung ruang-tamu-klasik ruang-tamu-minimalis ruang-keluarga-dapur ruang-rumah-modern kamar-tidur-kampung kamar-kost kamar-tidur-modern kamar-mandi-tradisional kamar-mandi-keluarga toilet-umum-dalam toilet-umum-taman toilet-umum-rest-area toilet-umum-pasar koperasi-desa-tutup koperasi-desa-buka koperasi-desa-rusak dealer-motor-bekas dealer-motor-resmi dealer-motor-listrik bengkel-sepeda toko-sepeda-ruko toko-sepeda-modern lapangan-bola-kampung lapangan-mini-soccer stadion-lokal kanal-lurus kanal-tikungan kanal-outlet kanal-pintu-air kanal-tangga kanal-dok
+
+lapak: reklame-jam lapak-sayur kios-sayur booth-risol stand-teh kios-kopi gerobak-es gerobak-nasi-goreng gerobak-bakso gerobak-bakso-mie gerobak-gorengan gerobak-es-teh gerobak-martabak gerobak-nasgor gerobak-warkop gerobak-sate-madura stand-martabak-mini stand-kopi-susu stand-sate-bakar stand-bazar-bambu stand-geprek stand-kontainer tenda-martabak tenda-nasgor kios-martabak kios-nasgor tenda-sate-padang pikulan-sate warkop-kayu sepeda-kopi angkringan-jogja angkringan-lesehan angkringan-modern tambal-ban-pohon gerobak-tambal-ban kios-duplikat-kunci gerobak-duplikat-kunci pangkas-rambut-pohon tenda-penyetan tenda-pecel-lele stand-penyetan angkringan-tikar lapak-ikan
+
+perabot: kipas-angin kasur-busa pintu-kayu rice-cooker bangku-kayu kursi-kayu ac-dinding blower-ac ac-plafon ac-portable remote-ac kipas-berdiri kipas-meja kipas-dinding kursi-plastik bangku-bakso bangku-anyaman tumpukan-kursi perabot-ruang-tamu perabot-kamar perabot-dapur televisi meja-televisi elektronik-ruang-tamu elektronik-dapur elektronik-cuci perabot-kantor
+
+properti: lampu-merah tiang-listrik angsana ketapang-kencana pohon-mangga pohon-pisang lidah-mertua bougenville paku-hias sirih-gading koper koper-lawas galon-air meja-bensin tas-antar celengan payung-pelangi payung-kotak payung-lusuh jemuran-lipat jemuran-tali jemuran-bulat jemuran-tarik toren-atap toren-menara toren-gang sangkar-burung sumur-timba sumur-genteng sumur-pompa makam-klasik kijing-semen kijing-putih nisan-kayu pohon-kamboja kursi-goyang lentera-tua gembok-tua pintu-lapuk pintu-rumah pintu-toko pintu-pagar sepeda-lipat-terlipat pohon-kelapa pohon-sawit pohon-pinang pohon-bakau pohon-beringin pohon-jati pohon-meranti pohon-durian pohon-nangka pohon-pepaya rumpun-bambu
+
+perintilan: perintilan-masak perintilan-saji perintilan-kasir perintilan-es perintilan-cuci perintilan-pajang perintilan-martabak-masak perintilan-martabak-isi perintilan-martabak-kemas perintilan-angkringan-tungku perintilan-angkringan-makanan perintilan-angkringan-minum perintilan-tenda perintilan-gudang perintilan-malam perintilan-cuci-steam perintilan-cuci-sabun perintilan-cuci-tunggu perintilan-kunci-mesin perintilan-kunci-gembok perintilan-kunci-lapak perintilan-cukur-alat perintilan-cukur-rawat perintilan-cukur-ruang perintilan-tukar-uang perintilan-uang-koin perintilan-uang-lapak perintilan-rambu perintilan-tiang perintilan-trotoar perintilan-televisi perintilan-rumah-tamu perintilan-rumah-dapur perintilan-rumah-bersih perintilan-sajadah perintilan-simpan-sajadah perintilan-ibadah perintilan-mukena perintilan-tas-mukena perintilan-ibadah-wanita ikan-laut ikan-tawar ikan-karang ikan-segar perintilan-penjual-ikan gawang-bola perintilan-bola perintilan-latihan-bola perintilan-pinggir-lapangan perintilan-alat-gawang joran-pancing dudukan-joran perintilan-pancing perintilan-kantor alat-maling keamanan-rumah aksesoris-mobil alat-mobil perintilan-sepeda perintilan-payung perintilan-tas perintilan-jas-hujan

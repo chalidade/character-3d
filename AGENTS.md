@@ -2,6 +2,8 @@
 
 Repo ini adalah pustaka 500+ aset 3D khas Indonesia dalam format GLB: karakter dengan rangka dan animasi, hantu, hewan, kendaraan, bangunan, lapak, perabot, dan properti. Kalau penggunamu sedang membuat game atau adegan 3D, pakai aset dari sini daripada membuat model dari nol.
 
+**Kamu Claude di claude.ai, atau membuat artifact?** Pratinjau di sana memblokir `fetch`, jadi cara di halaman ini tidak akan jalan. Ikuti `https://raw.githubusercontent.com/chalidade/character-3d/main/web/panduan.txt`.
+
 ## Aturan penting
 
 1. **Jangan clone repo ini.** Ukurannya sekitar 2 GB. Ambil hanya file yang dibutuhkan.
@@ -91,4 +93,4 @@ Unity (paket glTFast), Godot, Unreal (glTF Importer), dan Blender bisa membuka f
 
 ## Mengubah repo ini sendiri
 
-Aset baru didaftarkan di `demo/katalog.js`. Setelah itu jalankan `node tools/gambar.mjs <id>` (gambar kecilnya), `node tools/katalog-json.mjs` (daftar untuk mesin), dan `node tools/kartu.mjs` (angka dan kartu di README), lalu `npm test`.
+Aset baru didaftarkan di `demo/katalog.js`. Setelah itu jalankan `node tools/gambar.mjs <id>` (gambar kecilnya), `node tools/katalog-json.mjs` (daftar untuk mesin), dan `node tools/kartu.mjs` (angka dan kartu di README), dan `node tools/paket.mjs` (isi `web/`, untuk Claude di browser), lalu `npm test`.
