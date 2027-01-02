@@ -17,6 +17,17 @@ Yang saya mau: [pemuda berjalan di depan warung, Bu Tini melambai, ada motor mat
 
 Cara main: panah atau WASD untuk jalan, Shift untuk lari, Spasi untuk lompat, geser layar untuk melihat sekeliling. Di HP, geser di sisi kiri layar untuk jalan.
 
+## Cuma mau satu karakter?
+
+Bisa, tidak perlu mengambil seluruh isi repo.
+
+1. Buka [3d.covatom.com](https://3d.covatom.com/), cari asetnya, lalu tekan tombol unduh di pojok gambarnya.
+2. Unggah ZIP itu ke obrolan Claude-mu, tempel pesan yang muncul di halaman itu, dan tulis yang kamu mau.
+
+Di dalam ZIP ada `langsung-main.html` yang bisa langsung dibuka di browser, model `.glb` untuk engine lain, dan semua yang dibutuhkan Claude. Claude tidak perlu mengambil apa pun dari internet.
+
+**Mau beberapa aset?** Unggah beberapa ZIP sekaligus.
+
 ## Kenapa cara biasa tidak jalan di sana?
 
 Pratinjau di Claude web tidak mengizinkan halaman mengambil file dari situs lain, termasuk dari GitHub. Karena itu muncul pesan "Tidak bisa mengambil repo". Repo-nya tidak rusak. Cara di atas memasukkan karakter dan kodenya ke dalam halaman, jadi tidak ada lagi yang perlu diambil.

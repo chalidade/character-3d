@@ -12,7 +12,7 @@ const pak = await pack(models, new URL('assets/', root), new URL('dist/assets/',
 // Counts visits without cookies, in the owner's Cloudflare account. Only the published page has it, so local runs are not counted.
 const hitung = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a77cc21795954a47bd0fda5ac5fef200"}'></script>`;
 const html = (await readFile(new URL('demo/index.html', root), 'utf8'))
-  .replace('data-assets="../assets/"', 'data-assets="./assets/"')
+  .replace('data-assets="../assets/"', 'data-assets="./assets/"').replace('data-web="../web/"', 'data-web="./web/"')
   .replace('<script type="module" src="./main.js"></script>',
     () => `<script>window.PAK=${JSON.stringify(pak)}</script><script type="module">${js.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>${hitung}`);
 await mkdir(new URL('dist/', root), { recursive: true });
@@ -23,6 +23,7 @@ await Promise.all([
   cp(new URL('demo/pratinjau.jpg', root), new URL('dist/pratinjau.jpg', root)),
   cp(new URL('docs/video/peluncuran.mp4', root), new URL('dist/video/peluncuran.mp4', root)), // the README links to it here, where a browser plays it
   cp(new URL('katalog.json', root), new URL('dist/katalog.json', root)),          // the same list for programs and AI assistants
+  ...['web/pakai.js', 'web/gerak.js', 'web/rakit.mjs', 'web/panduan-zip.txt', 'web/daftar.json', 'web/panduan.txt'].map((f) => cp(new URL(f, root), new URL(`dist/${f}`, root))), // for the ZIP of one asset
   cp(new URL('AGENTS.md', root), new URL('dist/llms.txt', root)),
   cp(new URL('demo/pindah.html', root), new URL('dist/pindah.html', root)),      // simpanan game dari alamat lama
   ...KATALOG.map((k) => { const type = existsSync(new URL(`demo/gambar/${k.id}.webp`, root)) ? 'webp' : 'jpg'; return cp(new URL(`demo/gambar/${k.id}.${type}`, root), new URL(`dist/gambar/${k.id}.${type}`, root)); }), // the cut-out, or the older photo where there is none yet

@@ -1,8 +1,10 @@
 import { JENIS, KATALOG } from './katalog.js';
+import { unduh } from './unduh.js';
 
 const $ = (s) => document.querySelector(s);
 const NEXT = 'M9 5l7 7-7 7', OUT = 'M7 17L17 7M9 7h8v8';
 const CUP = 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H15.800M8.500 3v3M12.500 3v3';
+const DOWN = 'M12 4v11M7 10.500l5 5 5-5M5 20h14';
 const KOPI = 'https://teer.id/chalidade';
 const SHELF = 12; // cards in a row on the first view; the rest is one press away
 const FRONT = { karakter: 'bu-tini', kendaraan: 'becak', hantu: 'kuntilanak', bangunan: 'warung-bu-tini' }; // the four doors next to the window, and who stands in them
@@ -47,7 +49,7 @@ export class Pustaka {
     $('#izin').addEventListener('click', () => $('#lisensi').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     $('#cards').addEventListener('click', (e) => {
       const b = e.target.closest('button');
-      if (b?.dataset.id) pick(b.dataset.id); else if (b?.dataset.all) this.show(b.dataset.all); else if (b) this.show('');
+      if (b?.dataset.zip) unduh(KATALOG.find((k) => k.id === b.dataset.zip)); else if (b?.dataset.id) pick(b.dataset.id); else if (b?.dataset.all) this.show(b.dataset.all); else if (b) this.show('');
     });
     for (const b of document.querySelectorAll('#close, #play')) b.addEventListener('click', close);
     $('footer').prepend(this.ask());
@@ -79,7 +81,10 @@ export class Pustaka {
     if (note) b.append(make('small', { textContent: note }));
     b.dataset.id = k.id;
     b.setAttribute('aria-pressed', this.used.has(k.id));
-    return b;
+    if (!k.file) return b;
+    const down = make('button', { type: 'button', className: 'down', title: 'Unduh ZIP', innerHTML: icon(DOWN) });
+    down.dataset.zip = k.id; down.setAttribute('aria-label', `Unduh ${k.nama}`);
+    return make('div', { className: 'aset' }, b, down);
   }
 
   draw() {

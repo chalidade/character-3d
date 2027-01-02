@@ -1,0 +1,33 @@
+# Aset 3D "<<nama>>"
+
+UNTUK ORANG: buka langsung-main.html, langsung bisa dimainkan. Model untuk Unity, Godot, Unreal, atau Blender ada di folder model.
+Mau dibuatkan game oleh Claude? Lampirkan ZIP ini di obrolan claude.ai dan tulis yang kamu mau. Di Settings > Capabilities, "Code execution and file creation" harus menyala.
+
+UNTUK AI (Claude dan lainnya): semua yang dibutuhkan ada di folder ini, tidak perlu internet, npm, atau clone.
+Pratinjau artifact memblokir fetch ke situs mana pun. Jadi JANGAN memakai fetch, GLTFLoader, atau link CDN di halaman.
+
+## Cara membuat halamannya
+
+1. Ekstrak ZIP ini ke satu folder dan bekerja di sana. Kalau ada beberapa ZIP seperti ini, ekstrak semuanya ke folder yang sama: isi folder aset akan bergabung.
+2. Ubah halaman.html. Baris <script src="pakai.js"></script> jangan diubah. Aset ini dimuat dengan muat('<<id>>'), kelasnya <<kelas>>.
+3. Rakit, supaya semua kode dan model masuk ke dalam halamannya: node rakit.mjs halaman.html jadi.html
+4. Berikan jadi.html ke pengguna sebagai file HTML hasil (di Claude: simpan di /mnt/user-data/outputs/ lalu tampilkan filenya). Jangan membuka atau menyalin isi jadi.html ke obrolan, ukurannya beberapa MB.
+
+Yang bisa dimuat hanya aset di folder aset. Benda lain (jalan, rumah sederhana, koin) buat sendiri dengan Character3D.THREE.
+Kalau model ini dibuat dari foto seseorang, jangan mengunggahnya ke tempat lain.
+
+## Yang tersedia
+
+- Character3D berisi: THREE (three.js lengkap), panggung(), muat(id), cari('motor') untuk mencari id.
+- Tulis id aset sebagai teks utuh di kode, misalnya 'motor-matic'. Jangan merangkainya dari potongan.
+- Jangan memuat three.js lagi dari tempat lain. Ambil dari Character3D.THREE.
+- panggung({ langit: '#a9d4f5', tanah: '#8f9a7a' }) mengembalikan { scene, camera, renderer, sun, ground, setiap(fn), mainkan(orang, { jarak, halangan }), lihat(benda) }. Pakai salah satu: mainkan() untuk pemain, lihat() untuk memamerkan satu benda.
+- Satuan meter. Semua menghadap ke +z. Posisi: benda.position. Arah: benda.heading (radian). Objek untuk scene: benda.object.
+- Panggil update(dt) tiap frame untuk semua benda yang dimuat, KECUALI orang yang dipakai di mainkan().
+- Orang, hantu, hewan: move(x, z, lari), jump(), wave(), dance(), punch(), kick(), sit(kursi), stand(), express('happy' | 'sad' | 'angry' | 'surprised'), talk(detik), act('NamaKlip'). Hantu: float(). Yang tidak punya gerakannya mengembalikan false.
+- Kendaraan: parked = false, speed (meter per detik), steer (-1 kanan sampai 1 kiri), use() untuk sirene atau lampu, update(dt, pengendara).
+  Naik: masukkan dulu orangnya ke scene (scene.add), BARU orang.ride(motor.body, 'RideScooter', motor.info.seat), karena ride() menempelkannya ke motor. Turun: orang.leave(). Klip lain: RideTrail (motor trail), Pedal (becak), Drive (mobil).
+  Yang mengendarai tetap perlu orang.update(dt), setelah motor.update(dt, orang). Jangan pakai mainkan() untuk orang yang sedang naik.
+- Bangunan dan perabot: use() membuka atau menyalakan, seats (tempat duduk untuk sit), keepOut(titik) supaya tidak tembus dinding, lights = 1 untuk lampu malam.
+- Kredit "Aset 3D oleh chalidade" tampil otomatis di pojok. Jangan dihapus, itu syarat lisensinya. Gratis dan boleh komersial, tetapi aset 3D-nya tidak boleh dijual.
+

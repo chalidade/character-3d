@@ -24,25 +24,33 @@ const script = (src) => new Promise((done, fail) => {
 });
 
 async function glb(id, pack) {
-  for (const host of CDN) {
+  for (const host of pack ? CDN : []) {
     if (bytes[id]) break;
     await (waiting[id] ??= script(`${host}${pack}@${VERSI}/aset/${id}.js`)).catch(() => {});
     delete waiting[id];
   }
+  if (!bytes[id] && !pack) throw new Error(`File "${id}" belum ada di dalam halaman. Rakit dulu dengan tools/satu-halaman.mjs.`);
   if (!bytes[id]) throw new Error(`Aset "${id}" tidak bisa dimuat. Pratinjau ini mungkin memblokir cdn.jsdelivr.net dan unpkg.com; pakai cara "satu halaman" di docs/claude-web.md.`);
   const raw = Uint8Array.from(atob(bytes[id]), (c) => c.charCodeAt(0));
   return restore(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 
-/** Load an asset by its id in katalog.json and give back its `Character`, `Vehicle`, `Building` or `Furniture`. */
+const lender = () => people[GERAK] ??= glb(GERAK, 'character-3d').then((b) => Character.load(b));
+
+/**
+ * Load an asset by its id in katalog.json and give back its `Character`, `Vehicle`, `Building` or `Furniture`.
+ * A character of your own, such as './budi.glb', works in a page put together by tools/satu-halaman.mjs or from a ZIP of tools/zip.mjs:
+ * a person on the library's skeleton, who borrows the movements.
+ */
 export async function muat(id) {
+  if (/\.glb$/i.test(id) || (bytes[id] && !Object.hasOwn(DAFTAR, id))) return Character.load(await glb(id, ''), { clips: await lender() });
   const row = Object.hasOwn(DAFTAR, id) && DAFTAR[id];
   if (!row) {
     const near = cari(id.split('-')[0]).slice(0, 8);
     throw new Error(`Tidak ada aset "${id}".${near.length ? ` Yang mirip: ${near.join(', ')}` : ''}`);
   }
   const [kind, pack, borrows] = row;
-  const clips = borrows ? await (people[GERAK] ??= glb(GERAK, 'character-3d').then((b) => Character.load(b))) : undefined;
+  const clips = borrows ? await lender() : undefined;
   return KELAS[kind].load(await glb(id, pack), { clips });
 }
 
@@ -134,7 +142,24 @@ export function panggung({ langit = '#a9d4f5', tanah = '#8f9a7a', kredit = true 
       camera.lookAt(at);
     });
   }
-  return { scene, camera, renderer, sun, ground, setiap: (fn) => { jobs.push(fn); }, mainkan };
+
+  /** Look at one thing: the camera goes round it until someone drags, and keeps all of it in the picture. */
+  function lihat(thing) {
+    const box = new THREE.Box3().setFromObject(thing.object ?? thing), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length() / 2;
+    let yaw = 0.6, pitch = 0.18, drag = false;
+    const view = renderer.domElement;
+    view.addEventListener('pointerdown', (e) => { drag = true; view.setPointerCapture(e.pointerId); });
+    view.addEventListener('pointermove', (e) => { if (drag) { yaw -= e.movementX * 0.006; pitch = THREE.MathUtils.clamp(pitch + e.movementY * 0.004, 0.02, 1.2); } });
+    for (const name of ['pointerup', 'pointercancel']) view.addEventListener(name, () => { drag = false; });
+    jobs.push((dt) => {
+      if (!drag) yaw += dt * 0.25;
+      const far = size / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(camera.aspect, 1);
+      focus.set(middle.x, 0, middle.z);
+      camera.position.set(middle.x + Math.sin(yaw) * Math.cos(pitch) * far, Math.max(middle.y + Math.sin(pitch) * far, 0.3), middle.z + Math.cos(yaw) * Math.cos(pitch) * far);
+      camera.lookAt(middle);
+    });
+  }
+  return { scene, camera, renderer, sun, ground, setiap: (fn) => { jobs.push(fn); }, mainkan, lihat };
 }
 
 export { Building, Character, Furniture, THREE, Vehicle };

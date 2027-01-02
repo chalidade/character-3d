@@ -36,12 +36,18 @@ dunia.mainkan(pemuda, { halangan: [warung] });  // WASD/panah, Shift lari, Spasi
 </script>
 </body></html>
 
+## Kalau pengguna melampirkan file karakter sendiri (.glb)
+
+Salin filenya ke sebelah halaman.html (di Claude, lampiran ada di /mnt/user-data/uploads/), beri nama pendek seperti budi.glb, lalu tulis muat('./budi.glb').
+Karakter itu bisa semua yang bisa dilakukan orang di daftar: jalan, lari, lompat, melambai, naik motor. Halamannya harus dirakit dengan satu-halaman.mjs.
+Filenya milik pengguna dan bisa memuat wajah orang sungguhan. Jangan mengunggahnya ke tempat lain.
+
 ## Yang tersedia
 
 - Character3D berisi: THREE (three.js lengkap), panggung(), muat(id), cari('motor') untuk mencari id.
 - Tulis id aset sebagai teks utuh di kode, misalnya 'motor-matic'. Jangan merangkainya dari potongan.
 - Jangan memuat three.js lagi dari tempat lain. Ambil dari Character3D.THREE.
-- panggung({ langit: '#a9d4f5', tanah: '#8f9a7a' }) mengembalikan { scene, camera, renderer, sun, ground, setiap(fn), mainkan(orang, { jarak, halangan }) }.
+- panggung({ langit: '#a9d4f5', tanah: '#8f9a7a' }) mengembalikan { scene, camera, renderer, sun, ground, setiap(fn), mainkan(orang, { jarak, halangan }), lihat(benda) }. Pakai salah satu: mainkan() untuk pemain, lihat() untuk memamerkan satu benda.
 - Satuan meter. Semua menghadap ke +z. Posisi: benda.position. Arah: benda.heading (radian). Objek untuk scene: benda.object.
 - Panggil update(dt) tiap frame untuk semua benda yang dimuat, KECUALI orang yang dipakai di mainkan().
 - Orang, hantu, hewan: move(x, z, lari), jump(), wave(), dance(), punch(), kick(), sit(kursi), stand(), express('happy' | 'sad' | 'angry' | 'surprised'), talk(detik), act('NamaKlip'). Hantu: float(). Yang tidak punya gerakannya mengembalikan false.
