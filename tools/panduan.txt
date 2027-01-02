@@ -1,0 +1,72 @@
+# Panduan character-3d untuk AI di browser (Claude di claude.ai, juga paket gratis)
+
+Kamu akan membuat SATU halaman HTML 3D yang memakai aset dari https://github.com/chalidade/character-3d (<<jumlah>> aset khas Indonesia).
+Pratinjau artifact memblokir fetch ke situs mana pun. Jadi JANGAN memakai fetch, GLTFLoader, atau link raw.githubusercontent.com di halaman. Jangan membuat model sendiri dari kotak dan bola kalau asetnya ada di daftar bawah.
+
+<<npm>>
+## Cara membuatnya
+
+Buat artifact HTML (bukan React). Muat pustaka ini, three.js sudah ada di dalamnya:
+<script src="https://cdn.jsdelivr.net/npm/character-3d@1/pakai.js"></script>
+Model dimuat sendiri oleh muat('id'). Kalau pratinjau tetap menolak, rakit jadi satu halaman dengan langkah ini di terminal (bash):
+git clone -q --depth 1 --filter=blob:none --sparse https://github.com/chalidade/character-3d && cd character-3d && git sparse-checkout set web tools src
+node tools/satu-halaman.mjs ../halaman.html ../jadi.html
+<</npm>>
+<<git>>
+## Cara membuatnya (butuh alat terminal/bash)
+
+1. Ambil alatnya, kecil, tidak mengunduh semua aset:
+   git clone -q --depth 1 --filter=blob:none --sparse https://github.com/chalidade/character-3d && git -C character-3d sparse-checkout set web tools src
+2. Tulis halaman.html seperti contoh di bawah. Baris <script src="pakai.js"></script> harus ada persis begitu.
+3. Rakit, supaya semua kode dan model masuk ke dalam halamannya:
+   node character-3d/tools/satu-halaman.mjs halaman.html jadi.html
+4. Berikan jadi.html ke pengguna sebagai file HTML hasil (di Claude: simpan di /mnt/user-data/outputs/ lalu tampilkan filenya). Jangan membuka atau menyalin isi jadi.html ke obrolan, ukurannya beberapa MB.
+
+Pakai paling banyak sekitar 8 aset per halaman supaya tetap ringan. Kalau perlu mengubah sesuatu, ubah halaman.html lalu rakit lagi.
+
+Kalau kamu tidak punya alat terminal, katakan ke pengguna: nyalakan "Code execution and file creation" di Settings > Capabilities, lalu kirim ulang pesannya.
+<</git>>
+
+## Contoh lengkap
+
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Di depan warung</title></head>
+<body>
+<<npm>>
+<script src="https://cdn.jsdelivr.net/npm/character-3d@1/pakai.js"></script>
+<</npm>>
+<<git>>
+<script src="pakai.js"></script>
+<</git>>
+<script type="module">
+const { panggung, muat } = Character3D;
+const dunia = panggung();                       // langit, matahari, tanah, kamera, kredit
+const [pemuda, tini, motor, warung] = await Promise.all(['pemuda', 'bu-tini', 'motor-matic', 'warung-bu-tini'].map((id) => muat(id)));
+warung.position.set(0, 0, -7);
+motor.position.set(3, 0, 0);
+tini.position.set(-1.6, 0, 0);
+dunia.scene.add(pemuda.object, tini.object, motor.object, warung.object);
+tini.wave();
+dunia.setiap((dt) => { motor.update(dt); warung.update(dt); tini.update(dt); });
+dunia.mainkan(pemuda, { halangan: [warung] });  // WASD/panah, Shift lari, Spasi lompat, geser untuk melihat, sentuh di HP
+</script>
+</body></html>
+
+## Yang tersedia
+
+- Character3D berisi: THREE (three.js lengkap), panggung(), muat(id), cari('motor') untuk mencari id.
+- Tulis id aset sebagai teks utuh di kode, misalnya 'motor-matic'. Jangan merangkainya dari potongan.
+- Jangan memuat three.js lagi dari tempat lain. Ambil dari Character3D.THREE.
+- panggung({ langit: '#a9d4f5', tanah: '#8f9a7a' }) mengembalikan { scene, camera, renderer, sun, ground, setiap(fn), mainkan(orang, { jarak, halangan }) }.
+- Satuan meter. Semua menghadap ke +z. Posisi: benda.position. Arah: benda.heading (radian). Objek untuk scene: benda.object.
+- Panggil update(dt) tiap frame untuk semua benda yang dimuat, KECUALI orang yang dipakai di mainkan().
+- Orang, hantu, hewan: move(x, z, lari), jump(), wave(), dance(), punch(), kick(), sit(kursi), stand(), express('happy' | 'sad' | 'angry' | 'surprised'), talk(detik), act('NamaKlip'). Hantu: float(). Yang tidak punya gerakannya mengembalikan false.
+- Kendaraan: parked = false, speed (meter per detik), steer (-1 kanan sampai 1 kiri), use() untuk sirene atau lampu, update(dt, pengendara).
+  Naik: orang.ride(motor.body, 'RideScooter', motor.info.seat); turun: orang.leave(). Klip lain: RideTrail (motor trail), Pedal (becak), Drive (mobil).
+  Yang mengendarai tetap perlu orang.update(dt), setelah motor.update(dt, orang). Jangan pakai mainkan() untuk orang yang sedang naik.
+- Bangunan dan perabot: use() membuka atau menyalakan, seats (tempat duduk untuk sit), keepOut(titik) supaya tidak tembus dinding, lights = 1 untuk lampu malam.
+- Kredit "Aset 3D oleh chalidade" tampil otomatis di pojok. Jangan dihapus, itu syarat lisensinya. Gratis dan boleh komersial, tetapi aset 3D-nya tidak boleh dijual.
+
+## Daftar id
+
+<<daftar>>

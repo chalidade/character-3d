@@ -67,6 +67,8 @@ Tulis juga kredit untuk chalidade di halaman kredit.
 
 Claude akan membaca [panduan khusus AI](AGENTS.md) dan [daftar semua aset](katalog.json), jadi dia tahu file mana yang dipakai dan cara menggerakkannya.
 
+**Pakai Claude di browser, termasuk yang gratis?** Ada pesan khusus yang hasilnya satu halaman siap main, tanpa mengunduh aset: **[Pakai di Claude web](docs/claude-web.md)**.
+
 **Supaya selalu ingat**, simpan baris ini di `CLAUDE.md` project-mu (atau `AGENTS.md` untuk AI lain):
 
 ```text
@@ -130,6 +132,7 @@ pemuda.update(dt);
 | Mau tahu lebih banyak? | |
 | --- | --- |
 | [Tutorial lengkap](docs/pakai.md) | dari memilih aset sampai muncul di layar |
+| [Pakai di Claude web](docs/claude-web.md) | satu pesan, langsung jadi halaman 3D, juga di paket gratis |
 | [Catatan teknis](docs/teknis.md) | animasi, ekspresi, cahaya, naik kendaraan |
 | [Penjelasan tiap aset](docs/aset.md) | mana yang bisa dibuka, dinyalakan, atau diduduki |
 | [Membuat model sendiri](tools/character/README.md) | alat yang dipakai untuk membuat karakternya |
@@ -163,4 +166,4 @@ Lengkapnya di [LICENSE.md](LICENSE.md) ([English](LICENSE.md#in-english)). Bahan
 
 <p align="center">Terbantu? <a href="https://teer.id/chalidade"><b>Traktir kopi</b></a> supaya koleksinya terus bertambah, atau beri bintang di repo ini.</p>
 
-<sub>Menjalankan demo di komputer sendiri: <code>npm install</code>, lalu <code>npm run dev</code>. Setelah menambah aset di <code>demo/katalog.js</code>: <code>node tools/gambar.mjs &lt;id&gt;</code>, <code>node tools/katalog-json.mjs</code>, <code>node tools/kartu.mjs</code>, lalu <code>npm test</code>.</sub>
+<sub>Menjalankan demo di komputer sendiri: <code>npm install</code>, lalu <code>npm run dev</code>. Setelah menambah aset di <code>demo/katalog.js</code>: <code>node tools/gambar.mjs &lt;id&gt;</code>, <code>node tools/katalog-json.mjs</code>, <code>node tools/kartu.mjs</code>, <code>node tools/paket.mjs</code>, lalu <code>npm test</code>.</sub>

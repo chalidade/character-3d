@@ -4,7 +4,7 @@ Ada 500+ aset 3D khas Indonesia di sini. Kamu tidak perlu membuat karakter, moto
 
 **Boleh dipakai untuk apa?** Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya. [Lihat contohnya](#syarat-pakai).
 
-Ada dua cara: menyuruh AI-mu, atau memasang sendiri.
+Ada dua cara: menyuruh AI-mu, atau memasang sendiri. Kalau kamu memakai Claude di browser (claude.ai, juga yang gratis), ikuti [panduan yang lebih pendek ini](claude-web.md).
 
 ## Cara 1: suruh AI-mu (Claude, ChatGPT, Cursor, dan lainnya)
 

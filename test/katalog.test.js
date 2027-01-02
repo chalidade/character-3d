@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { isi, jumlah } from '../tools/kartu.mjs';
 import { katalog } from '../tools/katalog-json.mjs';
+import { daftar, pakai, panduan } from '../tools/paket.mjs';
 
 test('katalog.json lists what demo/katalog.js has', () => {
   const saved = JSON.parse(readFileSync(new URL('../katalog.json', import.meta.url), 'utf8'));
@@ -17,4 +18,11 @@ test('the README and its cards show the right numbers', () => {
 test('the licence says the same thing everywhere', () => {
   const say = 'Gratis dipakai, termasuk untuk karya yang kamu jual, asal menulis kredit. Yang tidak boleh: menjual aset 3D-nya.';
   for (const f of ['LICENSE.md', 'README.md', 'docs/pakai.md', 'AGENTS.md', 'katalog.json', 'demo/index.html']) assert.ok(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes(say), f);
+});
+
+test('the one-script library in web/ is up to date', async () => {
+  const read = (f) => readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8'), list = daftar();
+  assert.deepEqual(JSON.parse(read('daftar.json')), list, 'run: node tools/paket.mjs');
+  assert.ok(read('pakai.js') === await pakai(list), 'run: node tools/paket.mjs');
+  assert.equal(read('panduan.txt'), panduan(list), 'run: node tools/paket.mjs');
 });

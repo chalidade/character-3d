@@ -1,0 +1,26 @@
+name: Terbitkan ke npm
+# Run by hand after raising "version" in package.json and running `node tools/paket.mjs`. Needs the repository secret NPM_TOKEN.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  terbit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      - run: node tools/paket.mjs --npm
+      - name: Publish what is not there yet, the main package last
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for dir in paket/character-3d-* paket/character-3d; do
+            name=$(basename "$dir"); version=$(node -p "require('./$dir/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version sudah ada"; else npm publish "./$dir" --access public; fi
+          done
